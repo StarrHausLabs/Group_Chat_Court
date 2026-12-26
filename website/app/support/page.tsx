@@ -3,7 +3,7 @@ import { Shell } from "@/components/site/shell";
 
 export const metadata: Metadata = { title: "Support · The Group Chat Court" };
 
-const EMAIL = "Leah.starr.b@gmail.com";
+const EMAIL = "misslilamist@gmail.com";
 
 export default function Support() {
   return (

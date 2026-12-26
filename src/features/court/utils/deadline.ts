@@ -6,16 +6,20 @@ export function isClosed(closesAt: string | null, now: number): boolean {
   return closesAt !== null && Date.parse(closesAt) <= now;
 }
 
-/** "Closes in 3h 24m", "Closes in 2d 4h", "Voting closed". */
-export function closesIn(closesAt: string, now: number): string {
-  const left = Date.parse(closesAt) - now;
-  if (left <= 0) return 'Voting closed';
-  if (left < MINUTE) return 'Closes in under a minute';
+/** "2d 4h", "3h 24m", "12m", "under a minute". */
+export function duration(until: string, now: number): string {
+  const left = Date.parse(until) - now;
+  if (left < MINUTE) return 'under a minute';
   const days = Math.floor(left / DAY);
   const hours = Math.floor((left % DAY) / HOUR);
   const minutes = Math.floor((left % HOUR) / MINUTE);
-  if (days) return `Closes in ${days}d ${hours}h`;
-  return hours ? `Closes in ${hours}h ${minutes}m` : `Closes in ${minutes}m`;
+  if (days) return `${days}d ${hours}h`;
+  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+/** "Closes in 3h 24m", "Voting closed". */
+export function closesIn(closesAt: string, now: number): string {
+  return isClosed(closesAt, now) ? 'Voting closed' : `Closes in ${duration(closesAt, now)}`;
 }
 
 export function closingTime(closesAt: string): string {

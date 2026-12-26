@@ -10,7 +10,7 @@ import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
-import { choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
+import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
 
 export default function RecordScreen() {
   const s = useRecordScreen();
@@ -39,7 +39,7 @@ export default function RecordScreen() {
           <View className="flex-row gap-3">
             {[
               { label: 'VOTES', value: String(r.votes) },
-              { label: 'WITH MAJORITY', value: r.majorityRate === null ? 'TBD' : `${r.majorityRate}%` },
+              { label: 'MATCH', value: r.match === null ? 'TBD' : `${r.match}%` },
               { label: 'FILED', value: String(r.filed) },
             ].map((stat) => (
               <View key={stat.label} className="flex-1">
@@ -50,6 +50,40 @@ export default function RecordScreen() {
               </View>
             ))}
           </View>
+
+          <Card>
+            <MonoText className="text-xs tracking-widest text-muted">YOUR RANK</MonoText>
+            <SerifText className="text-2xl font-bold text-foreground">{r.rank ?? 'Not ranked yet'}</SerifText>
+            {r.rebel ? (
+              <View className="self-start rounded-lg bg-guilty px-2.5 py-1">
+                <Text className="text-xs font-semibold text-danger-foreground">Rebel Juror</Text>
+              </View>
+            ) : null}
+            <Text className="text-sm leading-5 text-muted">
+              {r.rank
+                ? `Your vote matched the majority on ${r.match}% of ${r.counted} closed cases. Hung juries don’t count.`
+                : `${r.counted} of ${RANKED_VOTES} counted votes. A vote counts when its case closes without a hung jury.`}
+            </Text>
+            <Input
+              className="leading-none"
+              testID="juror-nickname"
+              placeholder="Nickname for the leaderboard"
+              maxLength={NICKNAME_MAX}
+              value={s.nickname ?? r.nickname ?? ''}
+              onChangeText={s.setNickname}
+            />
+            <Text className="text-sm text-muted">Only jurors who pick a nickname are listed. Clear it to leave.</Text>
+            {s.nicknameError ? <Text className="text-sm text-danger">{s.nicknameError}</Text> : null}
+            {s.nickname !== null && s.nickname !== (r.nickname ?? '') ? (
+              <Button onPress={() => (pressHaptic(), s.saveNickname())}>Save nickname</Button>
+            ) : null}
+          </Card>
+
+          <Card list>
+            <ListRow title="Leaderboard" onPress={() => router.push('/leaderboard')} />
+            <ListRow title="Judges" onPress={() => router.push('/judges')} />
+            {s.isAdmin ? <ListRow title="Cases to review" onPress={() => router.push('/moderation')} /> : null}
+          </Card>
 
           {r.mostControversial ? (
             <Section title="Your most controversial call">
@@ -66,7 +100,7 @@ export default function RecordScreen() {
           {r.votes > 0 ? (
             <Section title="How you vote">
               <Card>
-                <TallyBars counts={r.split} total={r.votes} myVote={null} footer={`${r.votes} ${r.votes === 1 ? 'VOTE' : 'VOTES'} CAST`} />
+                <TallyBars counts={r.split} total={r.votes} myVote={null} names={{ sideA: 'Whoever filed', sideB: 'The other side' }} footer={`${r.votes} ${r.votes === 1 ? 'VOTE' : 'VOTES'} CAST`} />
               </Card>
             </Section>
           ) : null}
@@ -78,7 +112,7 @@ export default function RecordScreen() {
                   <ListRow
                     key={h.id}
                     title={h.title}
-                    subtitle={`You said ${choiceLabel(h.choice)} · ${h.share}% agreed`}
+                    subtitle={`You said ${choiceLabel(h.choice, h)} · ${h.share}% agreed`}
                     onPress={() => router.push(`/case/${h.id}`)}
                   />
                 ))}

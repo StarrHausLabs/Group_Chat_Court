@@ -1,24 +1,34 @@
 import { Button, Chip } from 'heroui-native';
 import { router } from 'expo-router';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
+import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
-import { HotCases } from '@/features/court/components/hot-cases';
+import { Section } from '@/components/section';
+import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
+import { SidesBadge } from '@/features/court/components/sides-badge';
 import { TallyBars } from '@/features/court/components/tally-bars';
-import { VerdictCard } from '@/features/court/components/verdict-card';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCourtScreen } from '@/features/court/hooks/use-court-screen';
 import { useNow } from '@/features/court/hooks/use-now';
+import type { News } from '@/features/court/types/court';
 import { closesIn } from '@/features/court/utils/deadline';
 import { caseNumber } from '@/features/court/utils/verdicts';
-import { fadeIn } from '@/lib/motion';
+
+const NEWS: Record<News, string> = {
+  answered: 'The other side answered. Voting is open.',
+  declined: 'The other side declined your summons.',
+  private: 'The other side asked to keep this private.',
+  expired: 'Your summons ran out of time.',
+  rate: 'The sentence is in. Is it fair?',
+  ruled: 'The jury has decided. Open it for the sentence.',
+};
 
 export default function CourtScreen() {
-  const { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, rule, onRefresh } = useCourtScreen();
+  const { daily, news, voting, refreshing, error, castVote, onRefresh } = useCourtScreen();
   const now = useNow();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -43,11 +53,22 @@ export default function CourtScreen() {
         </Button>
       </View>
 
+      {news.length ? (
+        <Section title="News from the court">
+          <Card list>
+            {news.map((d) => (
+              <ListRow key={d.id} title={d.title} subtitle={d.news ? NEWS[d.news] : undefined} onPress={() => router.push(`/case/${d.id}`)} />
+            ))}
+          </Card>
+        </Section>
+      ) : null}
+
       {daily ? (
         <View className="gap-6">
           <View className="flex-row gap-4">
             <View className="w-0.5 rounded-full bg-guilty" />
             <View className="flex-1 gap-3">
+              <SidesBadge sides={daily.sides} />
               <View className="flex-row items-center gap-2">
                 <MonoText className="text-xs tracking-widest text-muted">{caseNumber(daily.id)}</MonoText>
                 <Chip size="sm" variant="secondary">
@@ -56,67 +77,33 @@ export default function CourtScreen() {
               </View>
               <SerifText className="text-3xl font-semibold leading-10 text-foreground">{daily.title}</SerifText>
               <Text className="text-base leading-6 text-foreground">{daily.story}</Text>
-              <MonoText className="text-xs tracking-widest text-muted">FILED BY {daily.plaintiff.toUpperCase()}</MonoText>
+              <MonoText className="text-xs tracking-widest text-muted">{`${daily.sideA} VS. ${daily.sideB}`.toUpperCase()}</MonoText>
               {daily.closesAt ? (
                 <MonoText className="text-xs font-bold text-guilty">
-                  {daily.total} {daily.total === 1 ? 'vote' : 'votes'} · {closesIn(daily.closesAt, now)}
+                  {daily.total === null ? '' : `${daily.total} ${daily.total === 1 ? 'vote' : 'votes'} · `}
+                  {closesIn(daily.closesAt, now)}
                 </MonoText>
               ) : null}
             </View>
           </View>
 
-          {daily.myVote ? null : (
+          {daily.myVote || daily.closed || daily.role !== 'juror' ? null : (
             <View className="gap-3">
               <Text className="text-sm font-semibold uppercase tracking-wide text-muted">How does the jury find?</Text>
-              <VoteGrid onVote={castVote} pending={pending} />
+              <VoteGrid key={daily.id} names={daily} onVote={castVote} busy={voting} />
             </View>
           )}
 
-          {ruling ? (
-            <Card>
-              <View className="flex-row items-center gap-3">
-                <ActivityIndicator />
-                <Text className="text-base text-foreground">The judge is deliberating…</Text>
-              </View>
-            </Card>
-          ) : null}
-
-          {daily.myVote && !daily.verdict && !ruling ? (
+          {daily.counts && daily.total !== null ? (
             <Card>
               <Text className="text-sm font-semibold uppercase tracking-wide text-muted">The jury so far</Text>
-              <TallyBars counts={daily.counts} total={daily.total} myVote={daily.myVote} />
-              {daily.closesAt ? (
-                <Text className="text-sm text-muted">Your vote is in. The judge rules when voting closes.</Text>
-              ) : null}
-              <Button
-                variant="secondary"
-                testID="daily-next"
-                onPress={() => (pressHaptic(), daily.closesAt ? router.push(`/case/${daily.id}`) : rule(daily))}>
-                {daily.closesAt ? 'Open the courtroom' : 'Call the verdict'}
-              </Button>
+              <TallyBars counts={daily.counts} total={daily.total} myVote={daily.myVote} names={daily} />
+              <Text className="text-sm text-muted">Your vote is in. Come back when voting closes for the verdict.</Text>
             </Card>
           ) : null}
-
-          {daily.myVote && daily.verdict && !ruling ? (
-            <View className="gap-6">
-              <VerdictCard verdict={daily.verdict} counts={daily.counts} total={daily.total} animate={justRuled} />
-              {seated ? (
-                <Animated.View entering={fadeIn}>
-                  <Card>
-                    <MonoText className="text-xs tracking-widest text-innocent">SEATED ON THE JURY</MonoText>
-                    <Text className="text-base text-foreground">You called it the same way the judge did. Welcome to the bench.</Text>
-                  </Card>
-                </Animated.View>
-              ) : null}
-              <Card>
-                <Text className="text-sm font-semibold uppercase tracking-wide text-muted">The jury’s split</Text>
-                <TallyBars counts={daily.counts} total={daily.total} myVote={daily.myVote} />
-              </Card>
-              <Button variant="secondary" onPress={() => (pressHaptic(), router.push(`/case/${daily.id}`))}>
-                Open the courtroom
-              </Button>
-            </View>
-          ) : null}
+          <Button variant="secondary" testID="daily-next" onPress={() => (pressHaptic(), router.push(`/case/${daily.id}`))}>
+            Open the courtroom
+          </Button>
         </View>
       ) : (
         <Card>
@@ -126,6 +113,8 @@ export default function CourtScreen() {
       )}
 
       {daily && error ? <Text className="text-sm text-danger">{error}</Text> : null}
+
+      <JuicyCases excludeID={daily?.id ?? null} />
 
       <HotCases excludeID={daily?.id ?? null} />
 

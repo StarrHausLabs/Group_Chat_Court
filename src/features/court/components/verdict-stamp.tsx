@@ -9,10 +9,11 @@ import { cn } from '@/lib/cn';
 import { durations, timing } from '@/lib/motion';
 
 const BORDER: Record<Ruling, string> = {
-  guilty: 'border-guilty',
-  not_guilty: 'border-innocent',
+  side_a: 'border-guilty',
+  side_b: 'border-guilty',
   both: 'border-split',
-  dismissed: 'border-muted',
+  no_one: 'border-innocent',
+  hung: 'border-muted',
 };
 
 interface VerdictStampProps {
@@ -56,7 +57,7 @@ export function VerdictStamp({ ruling, animate, onLanded }: VerdictStampProps) {
 
   return (
     <Animated.View style={style} className={cn('self-center rounded-lg border-4 px-5 py-2', BORDER[ruling])}>
-      <Text className={cn('text-3xl font-black tracking-widest', RULING_INK[ruling])}>{RULING_STAMP[ruling]}</Text>
+      <Text className={cn('text-center text-3xl font-black tracking-widest', RULING_INK[ruling])}>{RULING_STAMP[ruling]}</Text>
     </Animated.View>
   );
 }

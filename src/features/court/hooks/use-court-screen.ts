@@ -2,28 +2,28 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
-import type { Choice, CourtCase } from '@/features/court/types/court';
-import { rulingToChoice } from '@/features/court/utils/verdicts';
+import type { Choice } from '@/features/court/types/court';
+
+const text = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 export function useCourtScreen() {
   const dailyID = useCourtStore((s) => s.dailyID);
   const daily = useCourtStore((s) => (s.dailyID ? s.cases[s.dailyID] : undefined));
-  const seatedCelebrated = useCourtStore((s) => s.seatedCelebrated);
-  const { vote, callVerdict, markSeated } = useCourtStore.getState();
-  const [pending, setPending] = useState<Choice | null>(null);
-  const [ruling, setRuling] = useState(false);
-  const [justRuled, setJustRuled] = useState(false);
+  const docket = useCourtStore((s) => s.docket);
+  const [voting, setVoting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [seated, setSeated] = useState(false);
 
   const refresh = useCallback(async () => {
     setError(null);
+    // The docket only feeds the news card, so losing it isn't an error here.
+    const news = useCourtStore.getState().loadDocket().catch(() => {});
     try {
       await useCourtStore.getState().loadDaily();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The court is unreachable right now.');
+      setError(text(e, 'The court is unreachable right now.'));
     }
+    await news;
   }, []);
 
   useFocusEffect(
@@ -34,42 +34,23 @@ export function useCourtScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refresh(), useCourtStore.getState().loadHot('trending').catch(() => {})]);
+    const { loadHot } = useCourtStore.getState();
+    await Promise.all([refresh(), loadHot('juicy').catch(() => {}), loadHot('trending').catch(() => {})]);
     setRefreshing(false);
-  };
-
-  const rule = async (c: CourtCase) => {
-    setRuling(true);
-    setError(null);
-    try {
-      const ruled = c.verdict ? c : await callVerdict(c.id);
-      setJustRuled(true);
-      if (ruled.verdict && rulingToChoice(ruled.verdict.ruling) === c.myVote && !seatedCelebrated) {
-        setSeated(true);
-        markSeated();
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'The judge stepped out. Try again.');
-    } finally {
-      setRuling(false);
-    }
   };
 
   const castVote = async (choice: Choice) => {
     if (!dailyID) return;
-    setPending(choice);
+    setVoting(true);
     setError(null);
     try {
-      const voted = await vote(dailyID, choice);
-      setPending(null);
-      // With a deadline, the verdict waits until voting closes.
-      if (!voted.closesAt) await rule(voted);
+      await useCourtStore.getState().vote(dailyID, choice);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Your vote didn’t reach the court.');
+      setError(text(e, 'Your vote didn’t reach the court.'));
     } finally {
-      setPending(null);
+      setVoting(false);
     }
   };
 
-  return { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, rule, onRefresh };
+  return { daily, news: docket.filter((d) => d.news).slice(0, 3), voting, refreshing, error, castVote, onRefresh };
 }

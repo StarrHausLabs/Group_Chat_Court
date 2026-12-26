@@ -681,7 +681,7 @@ courtRoutes.get('/court/record', async (c) => {
     const total = totalOf(tally)
     const share = total ? Math.round((tally[choice] / total) * 100) : 100
     split[choice] += 1
-    if (total > 1 && (!mostControversial || share < mostControversial.share)) mostControversial = { id: m.case_id, title: m.title, share }
+    if (total > 1 && share < 50 && (!mostControversial || share < mostControversial.share)) mostControversial = { id: m.case_id, title: m.title, share }
     history.push({ id: m.case_id, title: m.title, choice, share, total, ruling: m.ruling, sideA: m.sideA, sideB: m.sideB })
   }
   const matched = results.filter((r) => r.matched).length

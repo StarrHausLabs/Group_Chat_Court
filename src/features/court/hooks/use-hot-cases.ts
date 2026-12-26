@@ -1,23 +1,27 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { useCourtStore } from '@/features/court/store/court-store';
+import { hotKey, useCourtStore } from '@/features/court/store/court-store';
 import type { HotSort } from '@/features/court/types/court';
 
-export function useHotCases() {
-  const [sort, setSort] = useState<HotSort>('trending');
-  const cases = useCourtStore((s) => s.hot[sort]);
+export function useHotCases(sort: HotSort, bothOnly = false) {
+  const cases = useCourtStore((s) => s.hot[hotKey(sort, bothOnly)]);
   const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      await useCourtStore.getState().loadHot(sort, bothOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Public cases couldn’t load.');
+    }
+  }, [sort, bothOnly]);
 
   useFocusEffect(
     useCallback(() => {
-      setError(null);
-      useCourtStore
-        .getState()
-        .loadHot(sort)
-        .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Hot cases couldn’t load.'));
-    }, [sort]),
+      load();
+    }, [load]),
   );
 
-  return { sort, setSort, cases, error };
+  return { cases, error, load };
 }

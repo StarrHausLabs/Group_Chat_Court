@@ -10,6 +10,7 @@ import { Newly } from '@newly/sdk-react-native';
 
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 
@@ -98,15 +99,24 @@ export default function RootLayout() {
 function RootStack() {
   const { user, loading } = useAuth();
   if (loading) return null;
+  return <Screens signedIn={!!user} />;
+}
+
+function Screens({ signedIn }: { signedIn: boolean }) {
+  usePendingLink(signedIn);
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!user}>
+      <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="case/[id]" />
         <Stack.Screen name="file-case" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/[code]" />
+        <Stack.Screen name="claim/[key]" />
+        <Stack.Screen name="judges" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="leaderboard" />
+        <Stack.Screen name="moderation" />
       </Stack.Protected>
-      <Stack.Protected guard={!user}>
+      <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
     </Stack>

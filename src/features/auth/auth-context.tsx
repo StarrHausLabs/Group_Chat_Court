@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Platform } from "react-native";
 import * as Linking from "expo-linking";
+import { useCourtStore } from "@/features/court/store/court-store";
 import { APP_SCHEME, authClient, clearAuthTokens } from "@/lib/auth";
 
 interface User {
@@ -44,9 +45,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // The saved cases belong to this account, so they leave the phone with it.
+  const endSession = async () => {
+    setUser(null);
+    useCourtStore.getState().reset();
+    await clearAuthTokens();
+  };
+
+  // `loading` covers only the first check: raising it again would unmount every
+  // screen, and lose whatever is being typed, on each background refresh.
   const fetchUser = async () => {
     try {
-      setLoading(true);
       // The bearer is stored by authClient's `onSuccess` hook (lib/auth.ts)
       // from the `set-auth-jwt` header this call brings back. Do NOT store
       // session.data.session.token: that is the session id and the
@@ -57,12 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else if (!session?.error || session.error.status === 401) {
         // Signed out for real. A 5xx, 402 or network error says nothing about
         // the session, and on web the stored token is the only credential.
-        setUser(null);
-        await clearAuthTokens();
+        await endSession();
       }
     } catch (error) {
       console.error("Failed to fetch user:", error);
-      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -102,8 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Sign out failed (API):", error);
     } finally {
-      setUser(null);
-      await clearAuthTokens();
+      await endSession();
     }
   };
 

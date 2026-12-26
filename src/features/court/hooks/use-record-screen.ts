@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
@@ -14,17 +14,20 @@ export function useRecordScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  // Memoized: an unstable callback makes useFocusEffect refetch after every render.
+  const load = useCallback(async () => {
     try {
       await useCourtStore.getState().loadRecord();
     } catch {
       // keep the last record on screen
     }
-  };
+  }, []);
 
-  useFocusEffect(() => {
-    load();
-  });
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -41,9 +44,12 @@ export function useRecordScreen() {
       confirmLabel: 'Delete account',
       onConfirm: async () => {
         try {
+          // Check the password before erasing anything: the wipe can't be undone.
+          const { error: passwordError } = await authClient.signIn.email({ email: user?.email ?? '', password });
+          if (passwordError) throw new Error(passwordError.message ?? 'That password didn’t match.');
           await useCourtStore.getState().wipe();
           const { error: authError } = await authClient.deleteUser({ password });
-          if (authError) throw new Error(authError.message ?? 'That password didn’t match.');
+          if (authError) throw new Error(authError.message ?? 'The account couldn’t be deleted.');
           await signOut();
         } catch (e) {
           setError(e instanceof Error ? e.message : 'The account couldn’t be deleted.');

@@ -23,6 +23,7 @@ interface CourtState {
   fileCase: (input: NewCaseInput) => Promise<CourtCase>;
   join: (code: string) => Promise<string>;
   markSeated: () => void;
+  reset: () => void;
   wipe: () => Promise<void>;
 }
 
@@ -87,9 +88,10 @@ export const useCourtStore = create<CourtState>()(
           return id;
         },
         markSeated: () => set({ seatedCelebrated: true }),
+        reset: () => set({ cases: {}, dailyID: null, docket: [], record: null, seatedCelebrated: false }),
         wipe: async () => {
           await apiDelete('/court/me');
-          set({ cases: {}, dailyID: null, docket: [], record: null, seatedCelebrated: false });
+          get().reset();
         },
       };
     },

@@ -22,7 +22,7 @@ const env = {
   NEWLY_ENV: 'test',
   LOG_LEVEL: 'silent',
   DATABASE_URL: 'postgres://test',
-  BETTER_AUTH_SECRET: 'test-secret',
+  BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
   BETTER_AUTH_URL: 'http://localhost',
 } as unknown as Parameters<NonNullable<typeof server.fetch>>[1]
 

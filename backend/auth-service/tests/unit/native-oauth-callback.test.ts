@@ -14,11 +14,11 @@ import { createAuth, type AuthEnv } from '../../src/auth'
 
 const BASE = 'https://auth.test.example'
 const env: AuthEnv = {
-  DATABASE_URL: 'postgresql://user:pass@db.invalid/neondb',
-  BETTER_AUTH_SECRET: 'test-secret-that-is-long-enough-for-hmac-signing',
+  DATABASE_URL: `postgresql://test:${crypto.randomUUID()}@db.invalid/neondb`,
+  BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
   BETTER_AUTH_URL: BASE,
   GOOGLE_CLIENT_ID: 'google-client',
-  GOOGLE_CLIENT_SECRET: 'google-secret',
+  GOOGLE_CLIENT_SECRET: crypto.randomUUID() + crypto.randomUUID(),
 }
 
 function unsignedIdToken(claims: Record<string, unknown>): string {

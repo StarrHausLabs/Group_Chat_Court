@@ -8,8 +8,8 @@ import server from '../../src/server'
 const env = {
   NEWLY_ENV: 'test',
   LOG_LEVEL: 'silent',
-  DATABASE_URL: 'postgresql://u:p@db.invalid/neondb',
-  BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret',
+  DATABASE_URL: `postgresql://test:${crypto.randomUUID()}@db.invalid/neondb`,
+  BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
   BETTER_AUTH_URL: 'https://auth-p1-dev.api-dev.newlyapp.com',
   TRUSTED_ORIGINS: 'https://shop.example.com',
 } as unknown as Parameters<NonNullable<typeof server.fetch>>[1]
@@ -28,7 +28,7 @@ function call(origin: string | null, method = 'GET') {
 
 describe('auth-service CORS', () => {
   it("never grants credentials to Apple's form-post origin, even with Apple sign-in on", async () => {
-    const appleEnv = { ...(env as object), APPLE_CLIENT_ID: 'com.example.web', APPLE_CLIENT_SECRET: 'apple-secret' }
+    const appleEnv = { ...(env as object), APPLE_CLIENT_ID: 'com.example.web', APPLE_CLIENT_SECRET: crypto.randomUUID() + crypto.randomUUID() }
     for (const method of ['GET', 'OPTIONS']) {
       const headers: Record<string, string> = { Origin: 'https://appleid.apple.com' }
       if (method === 'OPTIONS') headers['Access-Control-Request-Method'] = 'GET'

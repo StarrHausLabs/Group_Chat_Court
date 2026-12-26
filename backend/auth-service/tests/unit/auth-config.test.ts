@@ -1,6 +1,9 @@
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const GOOGLE_TEST_SECRET = crypto.randomUUID()
+const APPLE_TEST_SECRET = crypto.randomUUID()
+
 // Avoid touching the real Neon driver / drizzle adapter during unit tests —
 // we only care about how `createAuth` shapes its config from env vars.
 const db = vi.hoisted(() => ({ appleRows: [] as { refreshToken: string | null }[], execute: vi.fn(async (_query: unknown) => ({})) }))
@@ -42,7 +45,7 @@ import { createAuth, type AuthEnv } from '../../src/auth'
 
 const baseEnv: AuthEnv = {
   DATABASE_URL: 'postgres://test',
-  BETTER_AUTH_SECRET: 'secret',
+  BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
   BETTER_AUTH_URL: 'https://auth.test',
 }
 
@@ -52,7 +55,7 @@ function lastConfig() {
 
 describe('createAuth', () => {
   it('omits google from socialProviders when GOOGLE_CLIENT_ID is missing', () => {
-    createAuth({ ...baseEnv, GOOGLE_CLIENT_SECRET: 'only-secret' })
+    createAuth({ ...baseEnv, GOOGLE_CLIENT_SECRET: crypto.randomUUID() + crypto.randomUUID() })
     expect(lastConfig().socialProviders.google).toBeUndefined()
   })
 
@@ -60,16 +63,16 @@ describe('createAuth', () => {
     createAuth({
       ...baseEnv,
       GOOGLE_CLIENT_ID: 'gid',
-      GOOGLE_CLIENT_SECRET: 'gsecret',
+      GOOGLE_CLIENT_SECRET: GOOGLE_TEST_SECRET,
     })
     expect(lastConfig().socialProviders.google).toEqual({
       clientId: 'gid',
-      clientSecret: 'gsecret',
+      clientSecret: GOOGLE_TEST_SECRET,
     })
   })
 
   it('omits apple from socialProviders when APPLE_CLIENT_ID is missing', () => {
-    createAuth({ ...baseEnv, APPLE_CLIENT_SECRET: 'only-secret' })
+    createAuth({ ...baseEnv, APPLE_CLIENT_SECRET: crypto.randomUUID() + crypto.randomUUID() })
     expect(lastConfig().socialProviders.apple).toBeUndefined()
   })
 
@@ -202,7 +205,7 @@ describe('createAuth', () => {
   })
 
   describe('deleting an account signed in with Apple', () => {
-    const appleEnv = { ...baseEnv, APPLE_CLIENT_ID: 'com.example.web', APPLE_CLIENT_SECRET: 'apple-jwt' }
+    const appleEnv = { ...baseEnv, APPLE_CLIENT_ID: 'com.example.web', APPLE_CLIENT_SECRET: APPLE_TEST_SECRET }
     afterEach(() => {
       vi.unstubAllGlobals()
       db.appleRows = []
@@ -220,7 +223,7 @@ describe('createAuth', () => {
       expect(init.method).toBe('POST')
       expect(Object.fromEntries(new URLSearchParams(String(init.body)))).toEqual({
         client_id: 'com.example.web',
-        client_secret: 'apple-jwt',
+        client_secret: APPLE_TEST_SECRET,
         token: 'r-apple',
         token_type_hint: 'refresh_token',
       })

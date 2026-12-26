@@ -40,8 +40,8 @@ describe.each(['connection limit reached', 'relation "auth.user" does not exist'
     }
     const base = 'http://localhost:8787'
     const auth = createAuth({
-      DATABASE_URL: 'postgresql://user:pass@db.example.com/app',
-      BETTER_AUTH_SECRET: 'x9F!2kLm#7Qp$4Rt&8Wv*1Zy@5Bn^3Cd',
+      DATABASE_URL: `postgresql://test:${crypto.randomUUID()}@db.example.com/app`,
+      BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
       BETTER_AUTH_URL: base,
     })
     const post = (path: string, body: unknown) =>
@@ -101,8 +101,8 @@ describe('sign-up fails while saving the password', () => {
     }
     const base = 'http://localhost:8787'
     const auth = createAuth({
-      DATABASE_URL: 'postgresql://user:pass@db.example.com/app',
-      BETTER_AUTH_SECRET: 'x9F!2kLm#7Qp$4Rt&8Wv*1Zy@5Bn^3Cd',
+      DATABASE_URL: `postgresql://test:${crypto.randomUUID()}@db.example.com/app`,
+      BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
       BETTER_AUTH_URL: base,
     })
     await auth
@@ -130,7 +130,7 @@ describe('a failed batch', () => {
   it('hides the row values in the Postgres detail', async () => {
     neonConfig.fetchFunction = async () =>
       Response.json({ message: 'update or delete violates a constraint', code: '23503', detail: `Key (email)=(${EMAIL}) is still referenced.` }, { status: 400 })
-    const db = createDb('postgresql://user:pass@db.example.com/app')
+    const db = createDb(`postgresql://test:${crypto.randomUUID()}@db.example.com/app`)
     const err = await db.batch([db.delete(user).where(eq(user.email, EMAIL))]).then(
       () => undefined,
       (e: unknown) => e,

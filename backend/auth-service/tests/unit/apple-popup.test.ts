@@ -12,11 +12,11 @@ import { createAuth } from '../../src/auth'
 
 const BASE = 'https://auth.test.example'
 const auth = createAuth({
-  DATABASE_URL: 'postgresql://user:pass@db.invalid/neondb',
-  BETTER_AUTH_SECRET: 'test-secret-that-is-long-enough-for-hmac-signing',
+  DATABASE_URL: `postgresql://test:${crypto.randomUUID()}@db.invalid/neondb`,
+  BETTER_AUTH_SECRET: crypto.randomUUID() + crypto.randomUUID(),
   BETTER_AUTH_URL: BASE,
   APPLE_CLIENT_ID: 'com.example.web',
-  APPLE_CLIENT_SECRET: 'apple-secret',
+  APPLE_CLIENT_SECRET: crypto.randomUUID() + crypto.randomUUID(),
 })
 
 function cookiesOf(res: Response): Map<string, string> {

@@ -53,3 +53,13 @@ export function juryPersonality(record: CourtRecord): { title: string; blurb: st
   if (top === both) return { title: 'The Diplomat', blurb: 'In your courtroom, nobody walks out clean.' };
   return { title: 'The Skeptic', blurb: 'Receipts, screenshots, timestamps. Then we’ll talk.' };
 }
+
+export function timeLeft(closesAt: string | null | undefined): string | null {
+  if (!closesAt) return null;
+  const ms = new Date(closesAt).getTime() - Date.now();
+  if (ms <= 0) return 'Voting closed';
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 48) return `Closes in ${Math.floor(hours / 24)} days`;
+  if (hours >= 1) return `Closes in ${hours}h`;
+  return `Closes in ${Math.max(1, Math.floor(ms / 60_000))}m`;
+}

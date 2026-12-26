@@ -33,6 +33,9 @@ export interface CourtCase {
   appeals: number;
   appealsLeft: number;
   isDaily: boolean;
+  isPublic: boolean;
+  closesAt: string | null;
+  closed: boolean;
   role: CaseRole;
   myVote: Choice | null;
   counts: Record<Choice, number>;
@@ -48,7 +51,21 @@ export interface DocketEntry {
   role: CaseRole;
   ruling: Ruling | null;
   total: number;
+  isPublic?: boolean;
+  closesAt?: string | null;
   createdAt: string;
+}
+
+export type Deadline = 24 | 72 | 168;
+
+export interface HotCase {
+  id: string;
+  title: string;
+  category: string;
+  total: number;
+  recent: number;
+  closesAt: string;
+  mine: boolean;
 }
 
 export interface RecordEntry {
@@ -76,4 +93,6 @@ export interface NewCaseInput {
   defendantName: string;
   anonymous: boolean;
   authorName: string;
+  isPublic: boolean;
+  deadlineHours: Deadline;
 }

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
@@ -13,6 +13,12 @@ const CHOICES = ['guilty', 'not_guilty', 'both', 'evidence'] as const
 type Choice = (typeof CHOICES)[number]
 const CATEGORIES = ['Dating', 'Marriage', 'Family', 'Roommates', 'Friendships', 'Work', 'Money']
 const MAX_APPEALS = 2
+const DEADLINE_HOURS = [24, 72, 168]
+const HIDE_AFTER_REPORTS = 3
+
+function isClosed(row: { closes_at: Date | null }): boolean {
+  return Boolean(row.closes_at && row.closes_at.getTime() <= Date.now())
+}
 
 type CaseRow = typeof cases.$inferSelect
 
@@ -95,6 +101,9 @@ async function present(db: DB, row: CaseRow, userId: string) {
     appeals: row.appeals,
     appealsLeft: Math.max(0, MAX_APPEALS - row.appeals),
     isDaily: row.daily_day !== null,
+    isPublic: row.is_public === 1,
+    closesAt: row.closes_at ? row.closes_at.toISOString() : null,
+    closed: isClosed(row),
     role,
     myVote: (mine?.choice as Choice | undefined) ?? null,
     counts,
@@ -125,7 +134,27 @@ async function loadVisible(db: DB, id: string, userId: string): Promise<CaseRow 
   if (hiddenBy(row, userId, await blockedSet(db, userId))) return null
   if (row.daily_day !== null) return row
   if (row.author_id === userId || row.defendant_id === userId) return row
+  if (row.is_public === 1) return row
   return (await roleOf(db, id, userId)) ? row : null
+}
+
+// Once the deadline passes, whoever opens the case first gets the judge to rule.
+async function settle(env: HonoEnv['Bindings'], db: DB, row: CaseRow, userId: string): Promise<CaseRow> {
+  if (row.verdict || row.daily_day !== null || !isClosed(row)) return row
+  const counts = (await tally(db, [row.id]))[row.id]!
+  try {
+    const verdict = await rule(env, userId, row, counts)
+    const [updated] = await db
+      .update(cases)
+      .set({ verdict })
+      .where(and(eq(cases.id, row.id), isNull(cases.verdict)))
+      .returning()
+    if (updated) return updated
+    const [current] = await db.select().from(cases).where(eq(cases.id, row.id))
+    return current ?? row
+  } catch {
+    return row
+  }
 }
 
 function extractJson(text: string): Record<string, unknown> | null {
@@ -224,9 +253,61 @@ courtRoutes.get('/court/cases', async (c) => {
           role: r.author_id === userId ? 'plaintiff' : r.defendant_id === userId ? 'defendant' : 'juror',
           ruling: (r.verdict as Verdict | null)?.ruling ?? null,
           total: k.guilty + k.not_guilty + k.both + k.evidence,
+          isPublic: r.is_public === 1,
+          closesAt: r.closes_at ? r.closes_at.toISOString() : null,
           createdAt: r.created_at,
         }
       }),
+  })
+})
+
+// Hot cases: open public cases, ranked by votes in the last two days, then all-time votes.
+courtRoutes.get('/court/hot', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const open = await db
+    .select()
+    .from(cases)
+    .where(and(eq(cases.is_public, 1), isNull(cases.daily_day), isNull(cases.verdict), gt(cases.closes_at, new Date())))
+    .orderBy(desc(cases.created_at))
+    .limit(200)
+  if (open.length === 0) return c.json({ cases: [] })
+  const ids = open.map((r) => r.id)
+  const reportRows = await db
+    .select({ case_id: reports.case_id, n: sql<number>`count(*)::int`, mine: sql<number>`sum(case when ${reports.user_id} = ${userId} then 1 else 0 end)::int` })
+    .from(reports)
+    .where(inArray(reports.case_id, ids))
+    .groupBy(reports.case_id)
+  const flagged = new Set(reportRows.filter((r) => Number(r.n) >= HIDE_AFTER_REPORTS || Number(r.mine) > 0).map((r) => r.case_id))
+  const since = new Date(Date.now() - 48 * 3_600_000)
+  const recentRows = await db
+    .select({ case_id: votes.case_id, n: sql<number>`count(*)::int` })
+    .from(votes)
+    .where(and(inArray(votes.case_id, ids), gte(votes.created_at, since)))
+    .groupBy(votes.case_id)
+  const recent = new Map(recentRows.map((r) => [r.case_id, Number(r.n)]))
+  const counts = await tally(db, ids)
+  const blocked = await blockedSet(db, userId)
+  const ranked = open
+    .filter((r) => !flagged.has(r.id) && !hiddenBy(r, userId, blocked))
+    .map((r) => {
+      const k = counts[r.id]!
+      const total = k.guilty + k.not_guilty + k.both + k.evidence
+      return { row: r, total, heat: (recent.get(r.id) ?? 0) * 3 + total }
+    })
+    .sort((a, b) => b.heat - a.heat || b.row.created_at.getTime() - a.row.created_at.getTime())
+    .slice(0, 10)
+  return c.json({
+    cases: ranked.map(({ row, total, heat }) => ({
+      id: row.id,
+      title: row.title,
+      category: row.category,
+      total,
+      recent: recent.get(row.id) ?? 0,
+      heat,
+      closesAt: row.closes_at!.toISOString(),
+      mine: row.author_id === userId,
+    })),
   })
 })
 
@@ -241,6 +322,7 @@ courtRoutes.post('/court/cases', async (c) => {
   const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Friendships'
   if (title.length < 8) return c.json({ error: 'invalid', message: 'Give the court a question of at least 8 characters.' }, 400)
   if (story.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
+  const hours = DEADLINE_HOURS.includes(Number(body.deadlineHours)) ? Number(body.deadlineHours) : 24
   const id = newId()
   const [row] = await db
     .insert(cases)
@@ -254,6 +336,8 @@ courtRoutes.post('/court/cases', async (c) => {
       category,
       story,
       defendant_name: defendantName,
+      is_public: body.isPublic ? 1 : 0,
+      closes_at: new Date(Date.now() + hours * 3_600_000),
     })
     .returning()
   await addMember(db, id, userId, 'plaintiff')
@@ -277,7 +361,7 @@ courtRoutes.get('/court/cases/:id', async (c) => {
   const userId = c.get('userId')
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
-  return c.json({ case: await present(db, row, userId) })
+  return c.json({ case: await present(db, await settle(c.env, db, row, userId), userId) })
 })
 
 courtRoutes.post('/court/cases/:id/vote', async (c) => {
@@ -286,13 +370,14 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  if (isClosed(row) || (row.verdict && row.daily_day === null)) return c.json({ error: 'closed', message: 'The jury is closed. Voting has ended on this case.' }, 409)
   const choice = String(body.choice)
   if (!(CHOICES as readonly string[]).includes(choice)) return c.json({ error: 'invalid', message: 'Pick a verdict.' }, 400)
   await db
     .insert(votes)
     .values({ case_id: row.id, user_id: userId, choice })
     .onConflictDoUpdate({ target: [votes.case_id, votes.user_id], set: { choice, created_at: new Date() } })
-  if (row.daily_day !== null && !(await roleOf(db, row.id, userId))) await addMember(db, row.id, userId, 'juror')
+  if ((row.daily_day !== null || row.is_public === 1) && !(await roleOf(db, row.id, userId))) await addMember(db, row.id, userId, 'juror')
   return c.json({ case: await present(db, row, userId) })
 })
 
@@ -302,6 +387,7 @@ courtRoutes.post('/court/cases/:id/defense', async (c) => {
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row || row.daily_day !== null) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
   if (row.author_id === userId) return c.json({ error: 'forbidden', message: 'The plaintiff can’t also be the defendant.' }, 403)
+  if (isClosed(row)) return c.json({ error: 'closed', message: 'This case has closed. The defense can’t be added now.' }, 409)
   if (row.defendant_id && row.defendant_id !== userId) return c.json({ error: 'taken', message: 'The defendant has already responded.' }, 409)
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const defense = clean(body.defense, 2000)

@@ -4,18 +4,20 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
+import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
+import { Section } from '@/components/section';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { VerdictCard } from '@/features/court/components/verdict-card';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCourtScreen } from '@/features/court/hooks/use-court-screen';
-import { caseNumber } from '@/features/court/utils/verdicts';
+import { caseNumber, timeLeft } from '@/features/court/utils/verdicts';
 import { fadeIn } from '@/lib/motion';
 
 export default function CourtScreen() {
-  const { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh } = useCourtScreen();
+  const { daily, hot, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh } = useCourtScreen();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
@@ -101,6 +103,32 @@ export default function CourtScreen() {
       )}
 
       {daily && error ? <Text className="text-sm text-danger">{error}</Text> : null}
+
+      <Section title="Hot cases">
+        {hot.length > 0 ? (
+          <View testID="hot-cases" collapsable={false}>
+            <Card list>
+              {hot.map((h) => (
+                <ListRow
+                  key={h.id}
+                  title={h.title}
+                  subtitle={`${h.category} · ${h.total} ${h.total === 1 ? 'vote' : 'votes'} · ${timeLeft(h.closesAt) ?? ''}${h.mine ? ' · Yours' : ''}`}
+                  left={<Text className="text-lg">{h.recent >= 5 ? '🔥' : '⚖️'}</Text>}
+                  onPress={() => router.push(`/case/${h.id}`)}
+                />
+              ))}
+            </Card>
+          </View>
+        ) : (
+          <View testID="hot-cases" collapsable={false}>
+            <Card>
+              <Text className="text-base text-muted">
+                No open public cases right now. File one with “Let strangers vote” on and it’ll show up here.
+              </Text>
+            </Card>
+          </View>
+        )}
+      </Section>
 
       <Card>
         <SerifText className="text-xl font-semibold text-foreground">Got a dispute of your own?</SerifText>

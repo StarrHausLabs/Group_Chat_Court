@@ -10,7 +10,7 @@ import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useDocketScreen } from '@/features/court/hooks/use-docket-screen';
 import type { DocketEntry } from '@/features/court/types/court';
-import { RULING_STAMP } from '@/features/court/utils/verdicts';
+import { RULING_STAMP, timeLeft } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 
 const ROLE: Record<DocketEntry['role'], string> = { plaintiff: 'You filed', defendant: 'You’re the defendant', juror: 'You’re on the jury' };
@@ -60,7 +60,7 @@ export default function DocketScreen() {
               <ListRow
                 key={d.id}
                 title={d.title}
-                subtitle={`${d.category} · ${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'}`}
+                subtitle={`${d.category} · ${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'}${d.ruling ? '' : d.closesAt ? ` · ${timeLeft(d.closesAt)}` : ''}`}
                 right={
                   <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? 'text-guilty' : 'text-innocent')}>
                     {d.ruling ? RULING_STAMP[d.ruling] : 'OPEN'}

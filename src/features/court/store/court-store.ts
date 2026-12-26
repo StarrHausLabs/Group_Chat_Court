@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Choice, CourtCase, CourtRecord, DocketEntry, NewCaseInput } from '@/features/court/types/court';
+import type { Choice, CourtCase, CourtRecord, DocketEntry, HotCase, NewCaseInput } from '@/features/court/types/court';
 import { apiDelete, apiGet, apiPost } from '@/lib/api';
 import { zustandStorage } from '@/lib/storage';
 
@@ -9,9 +9,11 @@ interface CourtState {
   cases: Record<string, CourtCase>;
   dailyID: string | null;
   docket: DocketEntry[];
+  hot: HotCase[];
   record: CourtRecord | null;
   seatedCelebrated: boolean;
   loadDaily: () => Promise<void>;
+  loadHot: () => Promise<void>;
   loadCase: (id: string) => Promise<void>;
   loadDocket: () => Promise<void>;
   loadRecord: () => Promise<void>;
@@ -35,12 +37,17 @@ export const useCourtStore = create<CourtState>()(
         cases: {},
         dailyID: null,
         docket: [],
+        hot: [],
         record: null,
         seatedCelebrated: false,
         loadDaily: async () => {
           const { case: c } = await apiGet<{ case: CourtCase }>('/court/daily');
           put(c);
           set({ dailyID: c.id });
+        },
+        loadHot: async () => {
+          const { cases } = await apiGet<{ cases: HotCase[] }>('/court/hot');
+          set({ hot: cases });
         },
         loadCase: async (id) => {
           const { case: c } = await apiGet<{ case: CourtCase }>(`/court/cases/${id}`);
@@ -98,14 +105,14 @@ export const useCourtStore = create<CourtState>()(
         markSeated: () => set({ seatedCelebrated: true }),
         wipe: async () => {
           await apiDelete('/court/me');
-          set({ cases: {}, dailyID: null, docket: [], record: null, seatedCelebrated: false });
+          set({ cases: {}, dailyID: null, docket: [], hot: [], record: null, seatedCelebrated: false });
         },
       };
     },
     {
       name: 'court',
       storage: createJSONStorage(() => zustandStorage),
-      partialize: (s) => ({ cases: s.cases, dailyID: s.dailyID, docket: s.docket, record: s.record, seatedCelebrated: s.seatedCelebrated }),
+      partialize: (s) => ({ cases: s.cases, dailyID: s.dailyID, docket: s.docket, hot: s.hot, record: s.record, seatedCelebrated: s.seatedCelebrated }),
     },
   ),
 );

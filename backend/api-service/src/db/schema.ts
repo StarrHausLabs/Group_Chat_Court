@@ -97,9 +97,13 @@ export const cases = apiSchema.table(
     verdict: jsonb('verdict'),
     appeals: integer('appeals').notNull().default(0),
     daily_day: integer('daily_day'),
+    // 1 = strangers can find it on Hot cases and vote.
+    is_public: integer('is_public').notNull().default(0),
+    // Voting closes at this time and the judge rules automatically. Null = no deadline.
+    closes_at: timestamp('closes_at', { withTimezone: true }),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({ dailyIdx: index('cases_daily_idx').on(t.daily_day) }),
+  (t) => ({ dailyIdx: index('cases_daily_idx').on(t.daily_day), publicIdx: index('cases_public_idx').on(t.is_public, t.closes_at) }),
 );
 
 export const caseMembers = apiSchema.table(

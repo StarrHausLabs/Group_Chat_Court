@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
+import type { Deadline } from '@/features/court/types/court';
 import { CATEGORIES } from '@/features/court/utils/verdicts';
 
 export function useFileCaseScreen() {
@@ -12,6 +13,8 @@ export function useFileCaseScreen() {
   const [story, setStory] = useState('');
   const [defendantName, setDefendantName] = useState('');
   const [anonymous, setAnonymous] = useState(true);
+  const [isPublic, setIsPublic] = useState(false);
+  const [deadline, setDeadline] = useState<Deadline>(24);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,6 +32,8 @@ export function useFileCaseScreen() {
         defendantName: defendantName.trim(),
         anonymous,
         authorName: user?.name || 'A plaintiff',
+        isPublic,
+        deadlineHours: deadline,
       });
       router.replace(`/case/${c.id}`);
     } catch (e) {
@@ -38,5 +43,5 @@ export function useFileCaseScreen() {
     }
   };
 
-  return { category, setCategory, title, setTitle, story, setStory, defendantName, setDefendantName, anonymous, setAnonymous, error, busy, submit };
+  return { category, setCategory, title, setTitle, story, setStory, defendantName, setDefendantName, anonymous, setAnonymous, isPublic, setIsPublic, deadline, setDeadline, error, busy, submit };
 }

@@ -7,8 +7,9 @@ import { rulingToChoice } from '@/features/court/utils/verdicts';
 export function useCourtScreen() {
   const dailyID = useCourtStore((s) => s.dailyID);
   const daily = useCourtStore((s) => (s.dailyID ? s.cases[s.dailyID] : undefined));
+  const hot = useCourtStore((s) => s.hot);
   const seatedCelebrated = useCourtStore((s) => s.seatedCelebrated);
-  const { loadDaily, vote, callVerdict, markSeated } = useCourtStore.getState();
+  const { loadDaily, loadHot, vote, callVerdict, markSeated } = useCourtStore.getState();
   const [pending, setPending] = useState<Choice | null>(null);
   const [ruling, setRuling] = useState(false);
   const [justRuled, setJustRuled] = useState(false);
@@ -19,7 +20,7 @@ export function useCourtScreen() {
   const refresh = async () => {
     setError(null);
     try {
-      await loadDaily();
+      await Promise.all([loadDaily(), loadHot()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The court is unreachable right now.');
     }
@@ -57,5 +58,5 @@ export function useCourtScreen() {
     }
   };
 
-  return { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh };
+  return { daily, hot, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh };
 }

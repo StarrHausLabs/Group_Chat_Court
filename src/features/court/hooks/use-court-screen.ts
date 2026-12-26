@@ -8,8 +8,9 @@ export function useCourtScreen() {
   const dailyID = useCourtStore((s) => s.dailyID);
   const daily = useCourtStore((s) => (s.dailyID ? s.cases[s.dailyID] : undefined));
   const hot = useCourtStore((s) => s.hot);
+  const featured = useCourtStore((s) => (s.featuredID ? s.cases[s.featuredID] : undefined));
   const seatedCelebrated = useCourtStore((s) => s.seatedCelebrated);
-  const { loadDaily, loadHot, vote, callVerdict, markSeated } = useCourtStore.getState();
+  const { loadDaily, loadHot, loadFeatured, vote, callVerdict, markSeated } = useCourtStore.getState();
   const [pending, setPending] = useState<Choice | null>(null);
   const [ruling, setRuling] = useState(false);
   const [justRuled, setJustRuled] = useState(false);
@@ -20,7 +21,7 @@ export function useCourtScreen() {
   const refresh = async () => {
     setError(null);
     try {
-      await Promise.all([loadDaily(), loadHot()]);
+      await Promise.all([loadDaily(), loadHot(), loadFeatured()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The court is unreachable right now.');
     }
@@ -58,5 +59,5 @@ export function useCourtScreen() {
     }
   };
 
-  return { daily, hot, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh };
+  return { daily, hot, featured, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh };
 }

@@ -50,6 +50,13 @@
       "when": 1798308178758,
       "tag": "0006_useful_joshua_kane",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798308990495,
+      "tag": "0007_deep_genesis",
+      "breakpoints": true
     }
   ]
 }

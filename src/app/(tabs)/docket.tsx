@@ -60,7 +60,7 @@ export default function DocketScreen() {
               <ListRow
                 key={d.id}
                 title={d.title}
-                subtitle={`${d.category} · ${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'}${d.ruling ? '' : d.closesAt ? ` · ${timeLeft(d.closesAt)}` : ''}`}
+                subtitle={d.ruling || !d.closesAt ? `${d.category} · ${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'}` : `${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'} · ${timeLeft(d.closesAt)}`}
                 right={
                   <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? 'text-guilty' : 'text-innocent')}>
                     {d.ruling ? RULING_STAMP[d.ruling] : 'OPEN'}

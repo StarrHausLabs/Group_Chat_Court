@@ -3,7 +3,7 @@ import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or, sql } from 'dri
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
-import { blocks, caseMembers, cases, reports, votes } from '../db/schema'
+import { blocks, caseMembers, cases, featuredDays, reports, votes } from '../db/schema'
 import { newlyAi, NewlyAiError } from '../platform/ai'
 
 export const courtRoutes = new Hono<HonoEnv>()
@@ -144,8 +144,15 @@ async function loadVisible(db: DB, id: string, userId: string): Promise<CaseRow 
   if (hiddenBy(row, userId, await blockedSet(db, userId))) return null
   if (row.daily_day !== null) return row
   if (row.author_id === userId || row.defendant_id === userId) return row
-  if (row.is_public === 1) return row
-  return (await roleOf(db, id, userId)) ? row : null
+  if (await roleOf(db, id, userId)) return row
+  if (row.is_public !== 1) return null
+  // Strangers lose sight of a public case once it is reported often, or once they report it.
+  const [flags] = await db
+    .select({ n: sql<number>`count(*)::int`, mine: sql<number>`coalesce(sum(case when ${reports.user_id} = ${userId} then 1 else 0 end), 0)::int` })
+    .from(reports)
+    .where(eq(reports.case_id, id))
+  if (Number(flags?.n ?? 0) >= HIDE_AFTER_REPORTS || Number(flags?.mine ?? 0) > 0) return null
+  return row
 }
 
 // Once the deadline passes, whoever opens the case first gets the judge to rule.
@@ -239,6 +246,54 @@ courtRoutes.get('/court/daily', async (c) => {
   const [row] = await db.select().from(cases).where(eq(cases.daily_day, day))
   if (!row) return c.json({ case: null })
   return c.json({ case: await present(db, row, userId) })
+})
+
+// Picks today's Case of the Day once: the most-voted open public case filed in the last
+// three days that nobody has flagged heavily. Everyone sees the same pick until tomorrow.
+async function pickFeatured(db: DB, day: number): Promise<string | null> {
+  const [existing] = await db.select().from(featuredDays).where(eq(featuredDays.day, day))
+  if (existing) return existing.case_id
+  const since = new Date(Date.now() - 3 * 86_400_000)
+  const pool = await db
+    .select({ id: cases.id })
+    .from(cases)
+    .where(and(eq(cases.is_public, 1), isNull(cases.daily_day), isNull(cases.verdict), gt(cases.closes_at, new Date()), gte(cases.created_at, since)))
+    .limit(200)
+  if (pool.length === 0) return null
+  const ids = pool.map((r) => r.id)
+  const reportRows = await db
+    .select({ case_id: reports.case_id, n: sql<number>`count(*)::int` })
+    .from(reports)
+    .where(inArray(reports.case_id, ids))
+    .groupBy(reports.case_id)
+  const flagged = new Set(reportRows.filter((r) => Number(r.n) > 0).map((r) => r.case_id))
+  const pastPicks = await db.select({ id: featuredDays.case_id }).from(featuredDays).where(inArray(featuredDays.case_id, ids))
+  const used = new Set(pastPicks.map((r) => r.id))
+  const counts = await tally(db, ids)
+  const best = ids
+    .filter((id) => !flagged.has(id) && !used.has(id))
+    .map((id) => {
+      const k = counts[id]!
+      const total = k.guilty + k.not_guilty + k.both + k.evidence
+      // A close split makes a better Case of the Day than a landslide.
+      const split = total ? 1 - Math.abs(k.guilty - k.not_guilty) / total : 0
+      return { id, score: total + split * 2 }
+    })
+    .sort((a, b) => b.score - a.score)[0]
+  if (!best) return null
+  await db.insert(featuredDays).values({ day, case_id: best.id }).onConflictDoNothing()
+  const [chosen] = await db.select().from(featuredDays).where(eq(featuredDays.day, day))
+  return chosen?.case_id ?? best.id
+}
+
+courtRoutes.get('/court/featured', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const id = await pickFeatured(db, dayIndex())
+  if (!id) return c.json({ case: null })
+  const row = await loadVisible(db, id, userId)
+  if (!row) return c.json({ case: null })
+  return c.json({ case: await present(db, await settle(c.env, db, row, userId), userId) })
 })
 
 courtRoutes.get('/court/cases', async (c) => {

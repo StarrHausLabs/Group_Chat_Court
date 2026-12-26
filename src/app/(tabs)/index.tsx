@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { CaseOfTheDay } from '@/features/court/components/case-of-the-day';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
@@ -17,7 +18,7 @@ import { caseNumber, timeLeft } from '@/features/court/utils/verdicts';
 import { fadeIn } from '@/lib/motion';
 
 export default function CourtScreen() {
-  const { daily, hot, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh } = useCourtScreen();
+  const { daily, hot, featured, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh } = useCourtScreen();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
@@ -28,7 +29,7 @@ export default function CourtScreen() {
       <View className="flex-row items-end justify-between gap-3">
         <View className="flex-1 gap-1">
           <MonoText className="text-xs tracking-widest text-guilty">THE GROUP CHAT COURT</MonoText>
-          <Text className="text-3xl font-bold text-foreground">Today’s case</Text>
+          <Text className="text-3xl font-bold text-foreground">Today in court</Text>
           <Text className="text-sm text-muted">{today}</Text>
         </View>
         <Button
@@ -40,6 +41,8 @@ export default function CourtScreen() {
           File a case
         </Button>
       </View>
+
+      {featured ? <CaseOfTheDay courtCase={featured} /> : null}
 
       {daily ? (
         <View className="gap-6">

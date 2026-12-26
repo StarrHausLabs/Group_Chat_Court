@@ -8,12 +8,14 @@ import { zustandStorage } from '@/lib/storage';
 interface CourtState {
   cases: Record<string, CourtCase>;
   dailyID: string | null;
+  featuredID: string | null;
   docket: DocketEntry[];
   hot: HotCase[];
   record: CourtRecord | null;
   seatedCelebrated: boolean;
   loadDaily: () => Promise<void>;
   loadHot: () => Promise<void>;
+  loadFeatured: () => Promise<void>;
   loadCase: (id: string) => Promise<void>;
   loadDocket: () => Promise<void>;
   loadRecord: () => Promise<void>;
@@ -36,6 +38,7 @@ export const useCourtStore = create<CourtState>()(
       return {
         cases: {},
         dailyID: null,
+        featuredID: null,
         docket: [],
         hot: [],
         record: null,
@@ -44,6 +47,11 @@ export const useCourtStore = create<CourtState>()(
           const { case: c } = await apiGet<{ case: CourtCase }>('/court/daily');
           put(c);
           set({ dailyID: c.id });
+        },
+        loadFeatured: async () => {
+          const { case: c } = await apiGet<{ case: CourtCase | null }>('/court/featured');
+          if (c) put(c);
+          set({ featuredID: c ? c.id : null });
         },
         loadHot: async () => {
           const { cases } = await apiGet<{ cases: HotCase[] }>('/court/hot');
@@ -105,14 +113,14 @@ export const useCourtStore = create<CourtState>()(
         markSeated: () => set({ seatedCelebrated: true }),
         wipe: async () => {
           await apiDelete('/court/me');
-          set({ cases: {}, dailyID: null, docket: [], hot: [], record: null, seatedCelebrated: false });
+          set({ cases: {}, dailyID: null, featuredID: null, docket: [], hot: [], record: null, seatedCelebrated: false });
         },
       };
     },
     {
       name: 'court',
       storage: createJSONStorage(() => zustandStorage),
-      partialize: (s) => ({ cases: s.cases, dailyID: s.dailyID, docket: s.docket, hot: s.hot, record: s.record, seatedCelebrated: s.seatedCelebrated }),
+      partialize: (s) => ({ cases: s.cases, dailyID: s.dailyID, featuredID: s.featuredID, docket: s.docket, hot: s.hot, record: s.record, seatedCelebrated: s.seatedCelebrated }),
     },
   ),
 );

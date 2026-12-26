@@ -147,3 +147,10 @@ export const blocks = apiSchema.table(
     blockedIdx: index('blocks_blocked_idx').on(t.blocked_id),
   }),
 );
+
+// Case of the Day: one public case picked per day (days since epoch, UTC), the same for everyone.
+export const featuredDays = apiSchema.table('featured_days', {
+  day: integer('day').primaryKey(),
+  case_id: text('case_id').notNull(),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

@@ -22,26 +22,86 @@
 /* @newly:tokens:start — the lock_design step and the refine path rewrite EVERYTHING
  * between these markers. Hand-edits here are allowed but will be replaced on refine. */
 
-/* Brand accent (primary action color), per color scheme. OKLCH like HeroUI.
- * The scaffold default is Newly pink (the app icon's magenta) so the Welcome
- * screen is on-brand out of the box; lock_design replaces it with the app's own. */
+/* "Legal pad & rubber stamp" — yellow legal pad by day, night docket navy by night.
+ * Verdict colors: guilty (stamp red), innocent (acquittal green), split (both wrong
+ * amber), rule (ruled-line blue, also "more evidence"). */
 @layer theme {
   :root {
     @variant light {
-      --accent: oklch(0.66 0.26 325);
-      --accent-foreground: oklch(0.99 0 0);
+      --background: #f8efa8;
+      --foreground: #1c2550;
+      --surface: #fff9d6;
+      --surface-foreground: #1c2550;
+      --surface-secondary: #f3e796;
+      --surface-secondary-foreground: #1c2550;
+      --surface-tertiary: #ecdf86;
+      --overlay: #fff9d6;
+      --overlay-foreground: #1c2550;
+      --muted: #5d6288;
+      --default: #efe39a;
+      --default-foreground: #1c2550;
+      --accent: #1c2550;
+      --accent-foreground: #fff9d6;
+      --field-background: #fff9d6;
+      --field-foreground: #1c2550;
+      --field-placeholder: #8a8daa;
+      --segment: #fff9d6;
+      --segment-foreground: #1c2550;
+      --border: #d9cd7c;
+      --separator: #c9bd6c;
+      --danger: #c8302a;
+      --danger-foreground: #fff9d6;
+      --success: #1e7d52;
+      --success-foreground: #fff9d6;
+      --color-guilty: #c8302a;
+      --color-innocent: #1e7d52;
+      --color-split: #c27a12;
+      --color-rule: #8fa9d6;
+      --color-paper: #fff9d6;
     }
     @variant dark {
-      --accent: oklch(0.72 0.22 325);
-      --accent-foreground: oklch(0.16 0 0);
+      --background: #141a2e;
+      --foreground: #f3e9a0;
+      --surface: #1d2540;
+      --surface-foreground: #f3e9a0;
+      --surface-secondary: #252e4d;
+      --surface-secondary-foreground: #f3e9a0;
+      --surface-tertiary: #2d375a;
+      --overlay: #1d2540;
+      --overlay-foreground: #f3e9a0;
+      --muted: #a3a8c6;
+      --default: #252e4d;
+      --default-foreground: #f3e9a0;
+      --accent: #f3e9a0;
+      --accent-foreground: #141a2e;
+      --field-background: #1d2540;
+      --field-foreground: #f3e9a0;
+      --field-placeholder: #7a80a3;
+      --segment: #2d375a;
+      --segment-foreground: #f3e9a0;
+      --border: #2f3a60;
+      --separator: #3a4a78;
+      --danger: #f0574f;
+      --danger-foreground: #141a2e;
+      --success: #4fc88e;
+      --success-foreground: #141a2e;
+      --color-guilty: #f0574f;
+      --color-innocent: #4fc88e;
+      --color-split: #f0a53a;
+      --color-rule: #3a4a78;
+      --color-paper: #1d2540;
     }
   }
 }
 
-/* Base corner radius — the DENSITY dial's lever. Every rounded-* utility derives
- * from this (HeroUI: --radius-2xl = --radius * 2, etc.). Larger = softer/cozier. */
+/* Base corner radius — crisp paper corners. */
 @theme {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
+  --color-guilty: #c8302a;
+  --color-innocent: #1e7d52;
+  --color-split: #c27a12;
+  --color-rule: #8fa9d6;
+  --color-paper: #fff9d6;
 }
 /* @newly:tokens:end */
 

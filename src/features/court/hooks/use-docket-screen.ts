@@ -1,0 +1,47 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useState } from 'react';
+
+import { useCourtStore } from '@/features/court/store/court-store';
+
+export function useDocketScreen() {
+  const docket = useCourtStore((s) => s.docket);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = async () => {
+    try {
+      await useCourtStore.getState().loadDocket();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Your docket couldn’t load.');
+    }
+  };
+
+  useFocusEffect(() => {
+    load();
+  });
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const join = async () => {
+    setError(null);
+    if (code.trim().length < 4) return setError('Case codes are six letters and numbers.');
+    setJoining(true);
+    try {
+      const id = await useCourtStore.getState().join(code);
+      setCode('');
+      router.push(`/case/${id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No case has that code.');
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  return { docket, code, setCode, error, joining, join, refreshing, onRefresh };
+}

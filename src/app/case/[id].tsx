@@ -22,7 +22,7 @@ export default function CaseScreen() {
   const ink = useThemeColor('foreground');
   const c = s.courtCase;
   const isParty = c ? c.role !== 'juror' : false;
-  const canDefend = c ? !c.isDaily && !c.defense && !c.closed && c.role !== 'plaintiff' : false;
+  const canDefend = c ? Boolean(c.canDefend) : false;
   const deadline = c && !c.isDaily && !c.verdict ? timeLeft(c.closesAt) : null;
 
   return (

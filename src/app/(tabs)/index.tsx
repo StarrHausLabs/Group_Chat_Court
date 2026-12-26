@@ -105,14 +105,17 @@ export default function CourtScreen() {
       {daily && error ? <Text className="text-sm text-danger">{error}</Text> : null}
 
       <Section title="Hot cases">
+        <Text testID="hot-cases-caption" className="text-sm text-muted">
+          Open to every juror. The most-voted cases from the last two days.
+        </Text>
         {hot.length > 0 ? (
-          <View testID="hot-cases" collapsable={false}>
+          <View>
             <Card list>
               {hot.map((h) => (
                 <ListRow
                   key={h.id}
                   title={h.title}
-                  subtitle={`${h.category} · ${h.total} ${h.total === 1 ? 'vote' : 'votes'} · ${timeLeft(h.closesAt) ?? ''}${h.mine ? ' · Yours' : ''}`}
+                  subtitle={`${h.mine ? 'Yours · ' : ''}${h.total} ${h.total === 1 ? 'vote' : 'votes'} · ${timeLeft(h.closesAt) ?? ''}`}
                   left={<Text className="text-lg">{h.recent >= 5 ? '🔥' : '⚖️'}</Text>}
                   onPress={() => router.push(`/case/${h.id}`)}
                 />
@@ -120,7 +123,7 @@ export default function CourtScreen() {
             </Card>
           </View>
         ) : (
-          <View testID="hot-cases" collapsable={false}>
+          <View>
             <Card>
               <Text className="text-base text-muted">
                 No open public cases right now. File one with “Let strangers vote” on and it’ll show up here.

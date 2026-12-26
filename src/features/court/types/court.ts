@@ -36,6 +36,7 @@ export interface CourtCase {
   isPublic: boolean;
   closesAt: string | null;
   closed: boolean;
+  canDefend?: boolean;
   role: CaseRole;
   myVote: Choice | null;
   counts: Record<Choice, number>;

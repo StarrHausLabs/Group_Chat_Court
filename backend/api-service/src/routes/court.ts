@@ -80,6 +80,14 @@ async function addMember(db: DB, caseId: string, userId: string, role: string) {
     .onConflictDoUpdate({ target: [caseMembers.case_id, caseMembers.user_id], set: { role } })
 }
 
+// Only someone the plaintiff invited (joined by code or link) can answer as the defendant.
+// Strangers who found a public case on Hot cases, and anyone who voted, are jurors.
+function mayDefend(row: CaseRow, userId: string, member: boolean, voted: boolean): boolean {
+  if (row.daily_day !== null || row.defense || row.author_id === userId || isClosed(row)) return false
+  if (row.defendant_id) return row.defendant_id === userId
+  return member && !voted
+}
+
 async function present(db: DB, row: CaseRow, userId: string) {
   const counts = (await tally(db, [row.id]))[row.id]!
   const [mine] = await db
@@ -87,6 +95,7 @@ async function present(db: DB, row: CaseRow, userId: string) {
     .from(votes)
     .where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId)))
   const role = row.author_id === userId ? 'plaintiff' : row.defendant_id === userId ? 'defendant' : 'juror'
+  const member = role === 'juror' ? Boolean(await roleOf(db, row.id, userId)) : true
   return {
     id: row.id,
     code: row.code,
@@ -104,6 +113,7 @@ async function present(db: DB, row: CaseRow, userId: string) {
     isPublic: row.is_public === 1,
     closesAt: row.closes_at ? row.closes_at.toISOString() : null,
     closed: isClosed(row),
+    canDefend: mayDefend(row, userId, member, Boolean(mine)),
     role,
     myVote: (mine?.choice as Choice | undefined) ?? null,
     counts,
@@ -389,6 +399,9 @@ courtRoutes.post('/court/cases/:id/defense', async (c) => {
   if (row.author_id === userId) return c.json({ error: 'forbidden', message: 'The plaintiff can’t also be the defendant.' }, 403)
   if (isClosed(row)) return c.json({ error: 'closed', message: 'This case has closed. The defense can’t be added now.' }, 409)
   if (row.defendant_id && row.defendant_id !== userId) return c.json({ error: 'taken', message: 'The defendant has already responded.' }, 409)
+  const [voted] = await db.select({ id: votes.case_id }).from(votes).where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId)))
+  if (!mayDefend(row, userId, Boolean(await roleOf(db, row.id, userId)), Boolean(voted)))
+    return c.json({ error: 'forbidden', message: 'Only the person the plaintiff invited can answer as the defendant.' }, 403)
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const defense = clean(body.defense, 2000)
   if (defense.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)

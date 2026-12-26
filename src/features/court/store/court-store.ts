@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Choice, CourtCase, CourtRecord, DocketEntry, NewCaseInput } from '@/features/court/types/court';
+import type { Choice, CourtCase, CourtRecord, DocketEntry, HotCase, HotSort, NewCaseInput } from '@/features/court/types/court';
 import { apiDelete, apiGet, apiPost } from '@/lib/api';
 import { zustandStorage } from '@/lib/storage';
 
@@ -9,10 +9,13 @@ interface CourtState {
   cases: Record<string, CourtCase>;
   dailyID: string | null;
   docket: DocketEntry[];
+  hot: Partial<Record<HotSort, HotCase[]>>;
   record: CourtRecord | null;
   seatedCelebrated: boolean;
   loadDaily: () => Promise<void>;
   loadCase: (id: string) => Promise<void>;
+  loadHot: (sort: HotSort) => Promise<void>;
+  makePrivate: (id: string) => Promise<void>;
   loadDocket: () => Promise<void>;
   loadRecord: () => Promise<void>;
   vote: (id: string, choice: Choice) => Promise<CourtCase>;
@@ -35,6 +38,7 @@ export const useCourtStore = create<CourtState>()(
         cases: {},
         dailyID: null,
         docket: [],
+        hot: {},
         record: null,
         seatedCelebrated: false,
         loadDaily: async () => {
@@ -45,6 +49,15 @@ export const useCourtStore = create<CourtState>()(
         loadCase: async (id) => {
           const { case: c } = await apiGet<{ case: CourtCase }>(`/court/cases/${id}`);
           put(c);
+        },
+        loadHot: async (sort) => {
+          const { cases } = await apiGet<{ cases: HotCase[] }>(`/court/hot?sort=${sort}`);
+          set({ hot: { ...get().hot, [sort]: cases } });
+        },
+        makePrivate: async (id) => {
+          const { case: c } = await apiPost<{ case: CourtCase }>(`/court/cases/${id}/private`);
+          put(c);
+          set({ hot: {} });
         },
         loadDocket: async () => {
           const { cases } = await apiGet<{ cases: DocketEntry[] }>('/court/cases');
@@ -76,7 +89,7 @@ export const useCourtStore = create<CourtState>()(
           await apiPost(`/court/cases/${id}/report`);
           const cases = { ...get().cases };
           delete cases[id];
-          set({ cases, docket: get().docket.filter((d) => d.id !== id) });
+          set({ cases, docket: get().docket.filter((d) => d.id !== id), hot: {} });
         },
         fileCase: async (input) => {
           const { case: c } = await apiPost<{ case: CourtCase }>('/court/cases', input);
@@ -88,7 +101,7 @@ export const useCourtStore = create<CourtState>()(
           return id;
         },
         markSeated: () => set({ seatedCelebrated: true }),
-        reset: () => set({ cases: {}, dailyID: null, docket: [], record: null, seatedCelebrated: false }),
+        reset: () => set({ cases: {}, dailyID: null, docket: [], hot: {}, record: null, seatedCelebrated: false }),
         wipe: async () => {
           await apiDelete('/court/me');
           get().reset();

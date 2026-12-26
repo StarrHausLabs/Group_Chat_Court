@@ -9,14 +9,17 @@ import { Section } from '@/components/section';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useDocketScreen } from '@/features/court/hooks/use-docket-screen';
+import { useNow } from '@/features/court/hooks/use-now';
 import type { DocketEntry } from '@/features/court/types/court';
-import { RULING_STAMP } from '@/features/court/utils/verdicts';
+import { closesIn, isClosed } from '@/features/court/utils/deadline';
+import { RULING_INK, RULING_STAMP } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 
 const ROLE: Record<DocketEntry['role'], string> = { plaintiff: 'You filed', defendant: 'You’re the defendant', juror: 'You’re on the jury' };
 
 export default function DocketScreen() {
   const s = useDocketScreen();
+  const now = useNow();
 
   return (
     <FlatList
@@ -60,10 +63,14 @@ export default function DocketScreen() {
               <ListRow
                 key={d.id}
                 title={d.title}
-                subtitle={`${d.category} · ${ROLE[d.role]} · ${d.total} ${d.total === 1 ? 'juror' : 'jurors'}`}
+                subtitle={[
+                  d.isPublic ? 'Public' : d.category,
+                  d.closesAt && !d.ruling && !isClosed(d.closesAt, now) ? closesIn(d.closesAt, now) : ROLE[d.role],
+                  `${d.total} ${d.total === 1 ? 'juror' : 'jurors'}`,
+                ].join(' · ')}
                 right={
-                  <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? 'text-guilty' : 'text-innocent')}>
-                    {d.ruling ? RULING_STAMP[d.ruling] : 'OPEN'}
+                  <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? RULING_INK[d.ruling] : 'text-foreground')}>
+                    {d.ruling ? RULING_STAMP[d.ruling] : isClosed(d.closesAt, now) ? 'CLOSED' : 'OPEN'}
                   </MonoText>
                 }
                 onPress={() => router.push(`/case/${d.id}`)}

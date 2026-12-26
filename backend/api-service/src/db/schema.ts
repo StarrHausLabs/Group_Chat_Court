@@ -1,4 +1,4 @@
-import { pgSchema, text, integer, timestamp, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgSchema, text, integer, timestamp, jsonb, index, uniqueIndex, boolean } from 'drizzle-orm/pg-core';
 
 // api-service tables live in their own Postgres schema so the auth-service
 // (which shares the tenant Neon DB) can migrate without touching api
@@ -97,9 +97,15 @@ export const cases = apiSchema.table(
     verdict: jsonb('verdict'),
     appeals: integer('appeals').notNull().default(0),
     daily_day: integer('daily_day'),
+    // Open to strangers: listed in Hot Cases and anyone signed in can vote.
+    is_public: boolean('is_public').notNull().default(false),
+    // Reported by enough people: only the parties and invited jurors still see it.
+    hidden: boolean('hidden').notNull().default(false),
+    // Voting ends here and the verdict waits for it. Null means no deadline.
+    closes_at: timestamp('closes_at', { withTimezone: true }),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({ dailyIdx: index('cases_daily_idx').on(t.daily_day) }),
+  (t) => ({ dailyIdx: index('cases_daily_idx').on(t.daily_day), publicIdx: index('cases_public_idx').on(t.is_public, t.closes_at) }),
 );
 
 export const caseMembers = apiSchema.table(

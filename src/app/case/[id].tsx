@@ -14,6 +14,7 @@ import { VerdictCard } from '@/features/court/components/verdict-card';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCaseScreen } from '@/features/court/hooks/use-case-screen';
 import type { Choice } from '@/features/court/types/court';
+import { closesIn, closingTime } from '@/features/court/utils/deadline';
 import { caseNumber } from '@/features/court/utils/verdicts';
 
 export default function CaseScreen() {
@@ -22,7 +23,7 @@ export default function CaseScreen() {
   const ink = useThemeColor('foreground');
   const c = s.courtCase;
   const isParty = c ? c.role !== 'juror' : false;
-  const canDefend = c ? !c.isDaily && !c.defense && c.role !== 'plaintiff' : false;
+  const canDefend = c ? !c.isDaily && !c.defense && c.role !== 'plaintiff' && c.invited && !s.closed : false;
 
   return (
     <KeyboardAwareScrollView
@@ -37,7 +38,7 @@ export default function CaseScreen() {
             <Text className="text-base text-foreground">Back</Text>
           </View>
         </Pressable>
-        {c ? <MonoText className="text-xs tracking-widest text-muted">CODE {c.code}</MonoText> : null}
+        {c?.code ? <MonoText className="text-xs tracking-widest text-muted">CODE {c.code}</MonoText> : null}
       </View>
 
       {c ? (
@@ -48,8 +49,21 @@ export default function CaseScreen() {
               <Chip size="sm" variant="secondary">
                 {c.category}
               </Chip>
+              {c.isPublic ? (
+                <Chip size="sm" variant="secondary">
+                  Public
+                </Chip>
+              ) : null}
             </View>
             <SerifText className="text-3xl font-semibold leading-10 text-foreground">{c.title}</SerifText>
+            {c.closesAt ? (
+              <View className="gap-1">
+                <MonoText className="text-sm font-bold text-guilty">{closesIn(c.closesAt, s.now)}</MonoText>
+                <Text className="text-sm text-muted">
+                  {s.closed ? 'Closed' : 'Voting ends'} {closingTime(c.closesAt)}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <Section title={`Plaintiff · ${c.plaintiff}`}>
@@ -78,7 +92,11 @@ export default function CaseScreen() {
                       </Button>
                     </View>
                   ) : (
-                    <Text className="text-sm text-muted">Send the case code to {c.defendantName} so they can tell their side.</Text>
+                    <Text className="text-sm text-muted">
+                      {c.role === 'plaintiff' && !s.closed
+                        ? `Send the case code to ${c.defendantName} so they can tell their side.`
+                        : 'They haven’t told their side.'}
+                    </Text>
                   )}
                 </Card>
               )}
@@ -101,7 +119,7 @@ export default function CaseScreen() {
           ) : null}
 
           <Section title="The jury box">
-            {!c.myVote && c.role === 'juror' ? (
+            {!c.myVote && c.role === 'juror' && !s.closed ? (
               <VoteGrid onVote={(v: Choice) => s.castVote(v)} pending={(['guilty', 'not_guilty', 'both', 'evidence'] as Choice[]).find((v) => v === s.busy) ?? null} />
             ) : (
               <Card>
@@ -133,11 +151,15 @@ export default function CaseScreen() {
             <Card>
               <SerifText className="text-lg font-semibold text-foreground">The bench is waiting</SerifText>
               <Text className="text-sm leading-5 text-muted">
-                {isParty
+                {s.closed
+                  ? 'Voting has closed and the final verdict is due.'
+                  : c.closesAt
+                  ? 'The judge rules when voting closes. Come back for the final verdict.'
+                  : isParty
                   ? 'Call the verdict whenever you’re ready. More jurors and the other side’s statement make for a fairer ruling.'
                   : 'The judge rules once the plaintiff or defendant calls the verdict.'}
               </Text>
-              {isParty || c.isDaily ? (
+              {s.closed || (!c.closesAt && (isParty || c.isDaily)) ? (
                 <Button testID="call-verdict" onPress={() => (pressHaptic(), s.rule())} isDisabled={s.busy === 'verdict'}>
                   {s.busy === 'verdict' ? 'The judge is deliberating…' : 'Call the verdict'}
                 </Button>
@@ -147,7 +169,7 @@ export default function CaseScreen() {
 
           {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
 
-          {c.isDaily ? null : (
+          {c.isDaily || !c.code || s.closed ? null : (
             <Card>
               <Text className="text-sm font-semibold uppercase tracking-wide text-muted">Seat more jurors</Text>
               <MonoText className="text-3xl font-bold tracking-widest text-foreground">{c.code}</MonoText>
@@ -157,6 +179,14 @@ export default function CaseScreen() {
               </Button>
             </Card>
           )}
+
+          {c.role === 'plaintiff' && c.isPublic ? (
+            <Button variant="ghost" onPress={() => (pressHaptic(), s.takePrivate())} isDisabled={s.busy === 'private'}>
+              Make this case private
+            </Button>
+          ) : null}
+
+          <Text className="text-center text-xs text-muted">AI verdicts are entertainment, not legal advice.</Text>
 
           {c.role === 'plaintiff' ? null : (
             <Button variant="ghost" onPress={() => (pressHaptic(), s.reportCase())}>

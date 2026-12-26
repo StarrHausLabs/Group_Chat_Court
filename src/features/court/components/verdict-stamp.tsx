@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { Presets } from 'react-native-pulsar';
 
 import type { Ruling } from '@/features/court/types/court';
-import { RULING_STAMP } from '@/features/court/utils/verdicts';
+import { RULING_INK, RULING_STAMP } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 import { durations, timing } from '@/lib/motion';
 
@@ -13,13 +13,6 @@ const BORDER: Record<Ruling, string> = {
   not_guilty: 'border-innocent',
   both: 'border-split',
   dismissed: 'border-muted',
-};
-
-const INK: Record<Ruling, string> = {
-  guilty: 'text-guilty',
-  not_guilty: 'text-innocent',
-  both: 'text-split',
-  dismissed: 'text-muted',
 };
 
 interface VerdictStampProps {
@@ -63,7 +56,7 @@ export function VerdictStamp({ ruling, animate, onLanded }: VerdictStampProps) {
 
   return (
     <Animated.View style={style} className={cn('self-center rounded-lg border-4 px-5 py-2', BORDER[ruling])}>
-      <Text className={cn('text-3xl font-black tracking-widest', INK[ruling])}>{RULING_STAMP[ruling]}</Text>
+      <Text className={cn('text-3xl font-black tracking-widest', RULING_INK[ruling])}>{RULING_STAMP[ruling]}</Text>
     </Animated.View>
   );
 }

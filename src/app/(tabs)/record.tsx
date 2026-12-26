@@ -66,7 +66,7 @@ export default function RecordScreen() {
           {r.votes > 0 ? (
             <Section title="How you vote">
               <Card>
-                <TallyBars counts={r.split} total={r.votes} myVote={null} />
+                <TallyBars counts={r.split} total={r.votes} myVote={null} footer={`${r.votes} ${r.votes === 1 ? 'VOTE' : 'VOTES'} CAST`} />
               </Card>
             </Section>
           ) : null}

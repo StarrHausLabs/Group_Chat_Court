@@ -16,6 +16,13 @@ export const RULING_STAMP: Record<Ruling, string> = {
   dismissed: 'DISMISSED',
 };
 
+export const RULING_INK: Record<Ruling, string> = {
+  guilty: 'text-guilty',
+  not_guilty: 'text-innocent',
+  both: 'text-split',
+  dismissed: 'text-muted',
+};
+
 export function rulingToChoice(ruling: Ruling): Choice {
   if (ruling === 'dismissed') return 'evidence';
   return ruling;

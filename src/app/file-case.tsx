@@ -4,13 +4,24 @@ import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
-import { Pressable, pressHaptic } from '@/components/pressable';
+import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useFileCaseScreen } from '@/features/court/hooks/use-file-case-screen';
 import { CATEGORIES } from '@/features/court/utils/verdicts';
-import { cn } from '@/lib/cn';
+
+const JURIES = [
+  { value: 'private', label: 'Invited friends' },
+  { value: 'public', label: 'Friends and strangers' },
+] as const;
+
+const DEADLINES = [
+  { value: 24, label: '1 day' },
+  { value: 72, label: '3 days' },
+  { value: 168, label: '1 week' },
+];
 
 export default function FileCaseScreen() {
   const s = useFileCaseScreen();
@@ -29,15 +40,7 @@ export default function FileCaseScreen() {
       <SerifText className="text-3xl font-bold text-foreground">File a case</SerifText>
 
       <Section title="Category">
-        <View className="flex-row flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <Pressable key={cat} accessibilityRole="button" accessibilityState={{ selected: s.category === cat }} onPress={() => s.setCategory(cat)}>
-              <View className={cn('rounded-full border px-4 py-2', s.category === cat ? 'border-accent bg-accent' : 'border-border bg-surface')}>
-                <Text className={cn('text-sm font-semibold', s.category === cat ? 'text-accent-foreground' : 'text-foreground')}>{cat}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+        <ChoiceChips options={CATEGORIES.map((c) => ({ value: c as string, label: c }))} value={s.category} onChange={s.setCategory} />
       </Section>
 
       <TextField>
@@ -54,6 +57,26 @@ export default function FileCaseScreen() {
         <Label>Who’s the other party?</Label>
         <Input className="leading-none" value={s.defendantName} onChangeText={s.setDefendantName} placeholder="First name or nickname" testID="case-defendant" />
       </TextField>
+
+      <Section title="Who’s on the jury?">
+        <ChoiceChips options={JURIES} value={s.isPublic ? 'public' : 'private'} onChange={(v) => s.choosePublic(v === 'public')} />
+        <Text className="px-1 text-sm leading-5 text-muted">
+          {s.isPublic
+            ? 'Anyone can find this in Hot Cases and vote. Leave out full names, addresses, phone numbers and workplaces. Strangers won’t see the other party’s name.'
+            : 'Only people with your case code or link can see it.'}
+        </Text>
+      </Section>
+
+      <Section title="Voting closes in">
+        <ChoiceChips
+          options={s.isPublic ? DEADLINES : [{ value: null, label: 'No deadline' }, ...DEADLINES]}
+          value={s.votingHours}
+          onChange={s.setVotingHours}
+        />
+        <Text className="px-1 text-sm leading-5 text-muted">
+          {s.votingHours === null ? 'You call the verdict whenever you’re ready.' : 'When time’s up, voting locks and the AI judge rules.'}
+        </Text>
+      </Section>
 
       <Card>
         <View className="flex-row items-center justify-between gap-4">

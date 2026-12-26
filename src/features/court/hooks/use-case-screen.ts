@@ -1,10 +1,12 @@
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Share } from 'react-native';
 
 import { useCourtStore } from '@/features/court/store/court-store';
+import { useNow } from '@/features/court/hooks/use-now';
 import type { Choice } from '@/features/court/types/court';
+import { isClosed } from '@/features/court/utils/deadline';
 import { rulingToChoice, share, shareLine } from '@/features/court/utils/verdicts';
 
 function message(e: unknown, fallback: string) {
@@ -13,7 +15,7 @@ function message(e: unknown, fallback: string) {
 
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
-  const { loadCase, vote, callVerdict, submitDefense, appeal, report } = useCourtStore.getState();
+  const { loadCase, vote, callVerdict, submitDefense, appeal, report, makePrivate } = useCourtStore.getState();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [justRuled, setJustRuled] = useState(false);
@@ -54,6 +56,18 @@ export function useCaseScreen(id: string) {
     if (ok) setJustRuled(true);
   };
 
+  // Past the deadline the verdict is due: the first person to open the case brings it in.
+  // Once per visit, so a judge who is out isn't called in a loop; the button retries.
+  const now = useNow();
+  const closed = courtCase ? isClosed(courtCase.closesAt, now) : false;
+  const verdictDue = closed && !courtCase?.verdict;
+  const called = useRef(false);
+  useEffect(() => {
+    if (!verdictDue || called.current) return;
+    called.current = true;
+    rule();
+  }, [verdictDue]);
+
   const sendDefense = async () => {
     if (defense.trim().length < 20) return setError('Give the court at least a couple of sentences.');
     const ok = await run('defense', () => submitDefense(id, defense.trim()), 'Your side didn’t send.');
@@ -68,10 +82,10 @@ export function useCaseScreen(id: string) {
     setJustRuled(true);
   };
 
-  const inviteLink = courtCase ? Linking.createURL(`join/${courtCase.code}`) : '';
+  const inviteLink = courtCase?.code ? Linking.createURL(`join/${courtCase.code}`) : '';
 
   const invite = () => {
-    if (!courtCase) return;
+    if (!courtCase?.code) return;
     Share.share({
       message: `Court is in session: “${courtCase.title}” Be on my jury in The Group Chat Court. Case code ${courtCase.code} · ${inviteLink}`,
     });
@@ -81,8 +95,15 @@ export function useCaseScreen(id: string) {
     if (!courtCase?.verdict) return;
     const pct = share(courtCase.counts, courtCase.total, rulingToChoice(courtCase.verdict.ruling));
     Share.share({
-      message: `THE COURT HAS RULED: ${shareLine(courtCase.title, courtCase.verdict.ruling, pct)}\n“${courtCase.verdict.headline}”\nSentence: ${courtCase.verdict.sentence}\n\nThe Group Chat Court · case code ${courtCase.code}`,
+      message: `THE COURT HAS RULED: ${shareLine(courtCase.title, courtCase.verdict.ruling, pct)}\n“${courtCase.verdict.headline}”\nSentence: ${courtCase.verdict.sentence}\n\nThe Group Chat Court${courtCase.code ? ` · case code ${courtCase.code}` : ''}`,
     });
+  };
+
+  const takePrivate = () => {
+    Alert.alert('Make this case private?', 'It leaves Hot Cases and strangers can’t open it. You can’t make it public again.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Make private', onPress: () => run('private', () => makePrivate(id), 'The case is still public. Try again.') },
+    ]);
   };
 
   const reportCase = () => {
@@ -107,6 +128,8 @@ export function useCaseScreen(id: string) {
 
   return {
     courtCase,
+    now,
+    closed,
     error,
     busy,
     justRuled,
@@ -122,6 +145,7 @@ export function useCaseScreen(id: string) {
     sendAppeal,
     invite,
     shareVerdict,
+    takePrivate,
     reportCase,
   };
 }

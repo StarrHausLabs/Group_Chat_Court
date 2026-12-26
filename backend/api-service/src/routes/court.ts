@@ -1,6 +1,17 @@
 import { Hono } from 'hono'
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
+import {
+  DAY_MS,
+  HOUR_MS,
+  MIN_FEATURED_VOTES,
+  REPORTS_TO_HIDE,
+  VOTING_HOURS,
+  hasContactInfo,
+  isClosed,
+  isHotSort,
+  type HotSort,
+} from '../court/rules'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
 import { caseMembers, cases, reports, votes } from '../db/schema'
@@ -13,6 +24,8 @@ const CHOICES = ['guilty', 'not_guilty', 'both', 'evidence'] as const
 type Choice = (typeof CHOICES)[number]
 const CATEGORIES = ['Dating', 'Marriage', 'Family', 'Roommates', 'Friendships', 'Work', 'Money']
 const MAX_APPEALS = 2
+const CONTACT_INFO = { error: 'contact_info', message: 'Public cases can’t include emails, phone numbers or addresses. Take them out and try again.' }
+const VOTING_CLOSED = { error: 'closed', message: 'Voting on this case has closed.' }
 
 type CaseRow = typeof cases.$inferSelect
 
@@ -81,20 +94,25 @@ async function present(db: DB, row: CaseRow, userId: string) {
     .from(votes)
     .where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId)))
   const role = row.author_id === userId ? 'plaintiff' : row.defendant_id === userId ? 'defendant' : 'juror'
+  const invited = row.daily_day !== null || role !== 'juror' || (await roleOf(db, row.id, userId)) !== null
   return {
     id: row.id,
-    code: row.code,
+    // The code seats people on the private side of the case, so strangers never get it.
+    code: invited ? row.code : null,
+    invited,
     title: row.title,
     category: row.category,
     story: row.story,
     plaintiff: row.anonymous ? 'Anonymous plaintiff' : row.author_name,
-    defendantName: row.defendant_name,
+    defendantName: invited ? row.defendant_name : 'The other party',
     defense: row.defense,
     evidence: row.evidence as { by: string; text: string; at: string }[],
     verdict: row.verdict as Verdict | null,
     appeals: row.appeals,
     appealsLeft: Math.max(0, MAX_APPEALS - row.appeals),
     isDaily: row.daily_day !== null,
+    isPublic: row.is_public,
+    closesAt: row.closes_at,
     role,
     myVote: (mine?.choice as Choice | undefined) ?? null,
     counts,
@@ -106,7 +124,7 @@ async function present(db: DB, row: CaseRow, userId: string) {
 async function loadVisible(db: DB, id: string, userId: string): Promise<CaseRow | null> {
   const [row] = await db.select().from(cases).where(eq(cases.id, id))
   if (!row) return null
-  if (row.daily_day !== null) return row
+  if (row.daily_day !== null || (row.is_public && !row.hidden)) return row
   if (row.author_id === userId || row.defendant_id === userId) return row
   return (await roleOf(db, id, userId)) ? row : null
 }
@@ -127,7 +145,7 @@ async function rule(env: HonoEnv['Bindings'], userId: string, row: CaseRow, coun
   const evidence = (row.evidence as { by: string; text: string }[])
     .map((e, i) => `Exhibit ${i + 1} (from ${e.by}): ${e.text}`)
     .join('\n')
-  const prompt = `You are the Honorable Judge of The Group Chat Court, a witty, fair TV-courtroom judge ruling on petty everyday disputes between friends, partners and family. Be funny and dry, never cruel, never insulting about appearance, identity or anything serious. Explain your reasoning like a real judge. Weigh BOTH sides equally: do not favour the person who filed first.
+  const prompt = `You are the Honorable Judge of The Group Chat Court, a witty, fair TV-courtroom judge ruling on petty everyday disputes between friends, partners and family. Be funny and dry, never cruel, never insulting about appearance, identity or anything serious.${row.is_public ? ' This case is public: never repeat a personal name.' : ''} Explain your reasoning like a real judge. Weigh BOTH sides equally: do not favour the person who filed first.
 
 The question before the court is whether the PLAINTIFF (the person who filed) is in the wrong.
 - "guilty" = the plaintiff is in the wrong
@@ -138,7 +156,7 @@ The question before the court is whether the PLAINTIFF (the person who filed) is
 CASE: ${row.title}
 CATEGORY: ${row.category}
 PLAINTIFF'S STATEMENT: ${row.story}
-DEFENDANT: ${row.defendant_name}
+DEFENDANT: ${row.is_public ? 'the other party' : row.defendant_name}
 DEFENDANT'S STATEMENT: ${row.defense ?? '(The defendant has not responded. Do not assume they agree.)'}
 ${evidence ? `NEW EVIDENCE ON APPEAL:\n${evidence}\n` : ''}JURY VOTES SO FAR (${total} jurors): guilty ${counts.guilty}, not guilty ${counts.not_guilty}, both wrong ${counts.both}, need more evidence ${counts.evidence}. The jury informs you but does not bind you.
 ${row.verdict ? `This is appeal number ${row.appeals}. The previous ruling was "${(row.verdict as Verdict).ruling}". Reconsider honestly with the new evidence; change the ruling only if it warrants it.` : ''}
@@ -173,9 +191,68 @@ function aiError(c: { json: (b: unknown, s: number) => Response }, err: unknown)
   throw err
 }
 
+const notReportedBy = (userId: string) =>
+  sql`not exists (select 1 from ${reports} where ${reports.case_id} = ${cases.id} and ${reports.user_id} = ${userId})`
+
+const listed = and(eq(cases.is_public, true), eq(cases.hidden, false))
+
+// The most voted public case from before today that stays open all day. Counting only votes from
+// before midnight UTC keeps the pick the same until the next day.
+async function featuredCase(db: DB, userId: string): Promise<CaseRow | null> {
+  const dayStart = new Date(dayIndex() * DAY_MS)
+  const dayBefore = new Date(dayStart.getTime() - DAY_MS)
+  const recent = sql`count(*) filter (where ${votes.created_at} >= ${dayBefore.toISOString()}::timestamptz)`
+  const [pick] = await db
+    .select({ id: cases.id })
+    .from(cases)
+    .innerJoin(votes, and(eq(votes.case_id, cases.id), lt(votes.created_at, dayStart)))
+    .where(and(listed, isNull(cases.verdict), gt(cases.closes_at, new Date(dayStart.getTime() + DAY_MS)), notReportedBy(userId)))
+    .groupBy(cases.id)
+    .having(sql`count(*) >= ${MIN_FEATURED_VOTES}`)
+    .orderBy(desc(recent), desc(sql`count(*)`), cases.id)
+    .limit(1)
+  if (!pick) return null
+  const [row] = await db.select().from(cases).where(eq(cases.id, pick.id))
+  return row ?? null
+}
+
+courtRoutes.get('/court/hot', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const wanted = c.req.query('sort')
+  const sort: HotSort = isHotSort(wanted) ? wanted : 'trending'
+  const total = sql<number>`count(${votes.user_id})::int`
+  // Trending counts only the last 24 hours, so an old case can't coast on its total.
+  const recent = sql<number>`(count(${votes.user_id}) filter (where ${votes.created_at} > now() - interval '24 hours'))::int`
+  const order = {
+    trending: [desc(recent), desc(total), desc(cases.created_at)],
+    voted: [desc(total), desc(cases.created_at)],
+    new: [desc(cases.created_at)],
+  }[sort]
+  const rows = await db
+    .select({
+      id: cases.id,
+      title: cases.title,
+      category: cases.category,
+      excerpt: sql<string>`left(${cases.story}, 140)`,
+      closesAt: cases.closes_at,
+      total,
+      recent,
+    })
+    .from(cases)
+    .leftJoin(votes, eq(votes.case_id, cases.id))
+    .where(and(listed, isNull(cases.verdict), gt(cases.closes_at, sql`now()`), notReportedBy(userId)))
+    .groupBy(cases.id)
+    .orderBy(...order)
+    .limit(10)
+  return c.json({ cases: rows })
+})
+
 courtRoutes.get('/court/daily', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
+  const featured = await featuredCase(db, userId)
+  if (featured) return c.json({ case: await present(db, featured, userId) })
   const [countRow] = await db.select({ n: sql<number>`count(*)::int` }).from(cases).where(isNotNull(cases.daily_day))
   const n = countRow?.n ?? 0
   if (!n) return c.json({ case: null })
@@ -206,6 +283,8 @@ courtRoutes.get('/court/cases', async (c) => {
           role: r.author_id === userId ? 'plaintiff' : r.defendant_id === userId ? 'defendant' : 'juror',
           ruling: (r.verdict as Verdict | null)?.ruling ?? null,
           total: k.guilty + k.not_guilty + k.both + k.evidence,
+          isPublic: r.is_public,
+          closesAt: r.closes_at,
           createdAt: r.created_at,
         }
       }),
@@ -223,6 +302,10 @@ courtRoutes.post('/court/cases', async (c) => {
   const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Friendships'
   if (title.length < 8) return c.json({ error: 'invalid', message: 'Give the court a question of at least 8 characters.' }, 400)
   if (story.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
+  const isPublic = body.isPublic === true
+  const hours = VOTING_HOURS.find((h) => h === body.votingHours) ?? null
+  if (isPublic && !hours) return c.json({ error: 'invalid', message: 'Choose when voting closes on a public case.' }, 400)
+  if (isPublic && hasContactInfo(title, story, authorName)) return c.json(CONTACT_INFO, 400)
   const id = newId()
   const [row] = await db
     .insert(cases)
@@ -236,6 +319,8 @@ courtRoutes.post('/court/cases', async (c) => {
       category,
       story,
       defendant_name: defendantName,
+      is_public: isPublic,
+      closes_at: hours ? new Date(Date.now() + hours * HOUR_MS) : null,
     })
     .returning()
   await addMember(db, id, userId, 'plaintiff')
@@ -270,10 +355,11 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const choice = String(body.choice)
   if (!(CHOICES as readonly string[]).includes(choice)) return c.json({ error: 'invalid', message: 'Pick a verdict.' }, 400)
+  if (isClosed(row.closes_at)) return c.json(VOTING_CLOSED, 409)
   await db
     .insert(votes)
     .values({ case_id: row.id, user_id: userId, choice })
-    .onConflictDoUpdate({ target: [votes.case_id, votes.user_id], set: { choice, created_at: new Date() } })
+    .onConflictDoUpdate({ target: [votes.case_id, votes.user_id], set: { choice } })
   if (row.daily_day !== null && !(await roleOf(db, row.id, userId))) await addMember(db, row.id, userId, 'juror')
   return c.json({ case: await present(db, row, userId) })
 })
@@ -284,10 +370,14 @@ courtRoutes.post('/court/cases/:id/defense', async (c) => {
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row || row.daily_day !== null) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
   if (row.author_id === userId) return c.json({ error: 'forbidden', message: 'The plaintiff can’t also be the defendant.' }, 403)
+  // A stranger from the public feed can vote, but can't speak for the defendant.
+  if (!(await roleOf(db, row.id, userId))) return c.json({ error: 'forbidden', message: 'Join with the case code to answer as the defendant.' }, 403)
+  if (isClosed(row.closes_at)) return c.json({ error: 'closed', message: 'This case has closed. New evidence goes in an appeal.' }, 409)
   if (row.defendant_id && row.defendant_id !== userId) return c.json({ error: 'taken', message: 'The defendant has already responded.' }, 409)
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const defense = clean(body.defense, 2000)
   if (defense.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
+  if (row.is_public && hasContactInfo(defense)) return c.json(CONTACT_INFO, 400)
   const [updated] = await db
     .update(cases)
     .set({ defense, defendant_id: userId })
@@ -304,12 +394,18 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
   if (!row) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
   if (row.verdict) return c.json({ case: await present(db, row, userId) })
   const isParty = row.author_id === userId || row.defendant_id === userId
-  if (row.daily_day === null && !isParty) return c.json({ error: 'forbidden', message: 'Only the plaintiff or defendant can call for the verdict.' }, 403)
+  const closed = isClosed(row.closes_at)
+  if (row.closes_at && !closed) return c.json({ error: 'open', message: 'The judge rules when voting closes.' }, 409)
+  // Past the deadline the verdict is due, so whoever opens the case first brings it in.
+  if (row.daily_day === null && !isParty && !closed) return c.json({ error: 'forbidden', message: 'Only the plaintiff or defendant can call for the verdict.' }, 403)
   const counts = (await tally(db, [row.id]))[row.id]!
   try {
     const verdict = await rule(c.env, userId, row, counts)
-    const [updated] = await db.update(cases).set({ verdict }).where(eq(cases.id, row.id)).returning()
-    return c.json({ case: await present(db, updated!, userId) })
+    // Two people can ask at once: the first ruling saved stands for both.
+    await db.update(cases).set({ verdict }).where(and(eq(cases.id, row.id), isNull(cases.verdict)))
+    const [ruled] = await db.select().from(cases).where(eq(cases.id, row.id))
+    if (!ruled) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
+    return c.json({ case: await present(db, ruled, userId) })
   } catch (err) {
     return aiError(c, err)
   }
@@ -327,6 +423,7 @@ courtRoutes.post('/court/cases/:id/appeal', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const text = clean(body.evidence, 1200)
   if (text.length < 10) return c.json({ error: 'invalid', message: 'Add at least a sentence of new evidence.' }, 400)
+  if (row.is_public && hasContactInfo(text)) return c.json(CONTACT_INFO, 400)
   const evidence = [
     ...(row.evidence as { by: string; text: string; at: string }[]),
     { by: isPlaintiff ? 'the plaintiff' : 'the defendant', text, at: new Date().toISOString() },
@@ -346,11 +443,34 @@ courtRoutes.post('/court/cases/:id/appeal', async (c) => {
   }
 })
 
+// One way: a poster can always pull a case back from strangers, but not publish one that friends
+// joined, or the other party answered, while it was private.
+courtRoutes.post('/court/cases/:id/private', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const [updated] = await db
+    .update(cases)
+    .set({ is_public: false })
+    .where(and(eq(cases.id, c.req.param('id')), eq(cases.author_id, userId)))
+    .returning()
+  if (!updated) return c.json({ error: 'forbidden', message: 'Only the plaintiff can make this case private.' }, 403)
+  return c.json({ case: await present(db, updated, userId) })
+})
+
 courtRoutes.post('/court/cases/:id/report', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
-  const id = c.req.param('id')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
+  const id = row.id
   await db.insert(reports).values({ id: newId(), case_id: id, user_id: userId })
+  if (row.is_public) {
+    const [count] = await db
+      .select({ n: sql<number>`count(distinct ${reports.user_id})::int` })
+      .from(reports)
+      .where(eq(reports.case_id, id))
+    if ((count?.n ?? 0) >= REPORTS_TO_HIDE) await db.update(cases).set({ hidden: true }).where(eq(cases.id, id))
+  }
   await db.delete(caseMembers).where(and(eq(caseMembers.case_id, id), eq(caseMembers.user_id, userId), eq(caseMembers.role, 'juror')))
   return c.json({ ok: true })
 })

@@ -5,17 +5,21 @@ import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
+import { HotCases } from '@/features/court/components/hot-cases';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { VerdictCard } from '@/features/court/components/verdict-card';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCourtScreen } from '@/features/court/hooks/use-court-screen';
+import { useNow } from '@/features/court/hooks/use-now';
+import { closesIn } from '@/features/court/utils/deadline';
 import { caseNumber } from '@/features/court/utils/verdicts';
 import { fadeIn } from '@/lib/motion';
 
 export default function CourtScreen() {
-  const { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, onRefresh } = useCourtScreen();
+  const { daily, pending, ruling, justRuled, refreshing, error, seated, castVote, rule, onRefresh } = useCourtScreen();
+  const now = useNow();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
@@ -26,7 +30,7 @@ export default function CourtScreen() {
       <View className="flex-row items-end justify-between gap-3">
         <View className="flex-1 gap-1">
           <MonoText className="text-xs tracking-widest text-guilty">THE GROUP CHAT COURT</MonoText>
-          <Text className="text-3xl font-bold text-foreground">Today’s case</Text>
+          <Text className="text-3xl font-bold text-foreground">Case of the Day</Text>
           <Text className="text-sm text-muted">{today}</Text>
         </View>
         <Button
@@ -53,6 +57,11 @@ export default function CourtScreen() {
               <SerifText className="text-3xl font-semibold leading-10 text-foreground">{daily.title}</SerifText>
               <Text className="text-base leading-6 text-foreground">{daily.story}</Text>
               <MonoText className="text-xs tracking-widest text-muted">FILED BY {daily.plaintiff.toUpperCase()}</MonoText>
+              {daily.closesAt ? (
+                <MonoText className="text-xs font-bold text-guilty">
+                  {daily.total} {daily.total === 1 ? 'vote' : 'votes'} · {closesIn(daily.closesAt, now)}
+                </MonoText>
+              ) : null}
             </View>
           </View>
 
@@ -69,6 +78,22 @@ export default function CourtScreen() {
                 <ActivityIndicator />
                 <Text className="text-base text-foreground">The judge is deliberating…</Text>
               </View>
+            </Card>
+          ) : null}
+
+          {daily.myVote && !daily.verdict && !ruling ? (
+            <Card>
+              <Text className="text-sm font-semibold uppercase tracking-wide text-muted">The jury so far</Text>
+              <TallyBars counts={daily.counts} total={daily.total} myVote={daily.myVote} />
+              {daily.closesAt ? (
+                <Text className="text-sm text-muted">Your vote is in. The judge rules when voting closes.</Text>
+              ) : null}
+              <Button
+                variant="secondary"
+                testID="daily-next"
+                onPress={() => (pressHaptic(), daily.closesAt ? router.push(`/case/${daily.id}`) : rule(daily))}>
+                {daily.closesAt ? 'Open the courtroom' : 'Call the verdict'}
+              </Button>
             </Card>
           ) : null}
 
@@ -102,10 +127,12 @@ export default function CourtScreen() {
 
       {daily && error ? <Text className="text-sm text-danger">{error}</Text> : null}
 
+      <HotCases excludeID={daily?.id ?? null} />
+
       <Card>
         <SerifText className="text-xl font-semibold text-foreground">Got a dispute of your own?</SerifText>
         <Text className="text-base leading-6 text-muted">
-          File it, send the code to the group chat, and let the jury decide who’s the problem.
+          Keep it to the group chat or open it to strangers, set a deadline, and let the jury decide who’s the problem.
         </Text>
         <Button onPress={() => (pressHaptic(), router.push('/file-case'))}>
           File your own case

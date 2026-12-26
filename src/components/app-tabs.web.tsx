@@ -44,7 +44,7 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
 
 export function CustomTabList(props: TabListProps) {
   return (
-    <View {...props} className="absolute w-full flex-row items-center justify-center p-4">
+    <View {...props} className="absolute bottom-0 w-full flex-row items-center justify-center p-4">
       <View className="w-full max-w-3xl flex-row items-center gap-2 rounded-2xl bg-surface px-5 py-2">
         {props.children}
       </View>

@@ -16,9 +16,11 @@ interface TallyBarsProps {
   counts: Record<Choice, number>;
   total: number;
   myVote: Choice | null;
+  /** Replaces the "15 JURORS" line, e.g. when the bars count one person's votes. */
+  footer?: string;
 }
 
-export function TallyBars({ counts, total, myVote }: TallyBarsProps) {
+export function TallyBars({ counts, total, myVote, footer }: TallyBarsProps) {
   return (
     <View className="gap-3">
       {CHOICES.map((c) => {
@@ -39,7 +41,7 @@ export function TallyBars({ counts, total, myVote }: TallyBarsProps) {
         );
       })}
       <MonoText className="text-xs text-muted">
-        {total} {total === 1 ? 'JUROR' : 'JURORS'} · ANONYMOUS
+        {footer ?? `${total} ${total === 1 ? 'JUROR' : 'JURORS'} · ANONYMOUS`}
       </MonoText>
     </View>
   );

@@ -19,9 +19,24 @@ export interface Exhibit {
   at: string;
 }
 
+export type HotSort = 'trending' | 'voted' | 'new';
+
+export interface HotCase {
+  id: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  closesAt: string;
+  total: number;
+  /** Votes in the last 24 hours. */
+  recent: number;
+}
+
 export interface CourtCase {
   id: string;
-  code: string;
+  /** Null for strangers who came from the public feed. */
+  code: string | null;
+  invited: boolean;
   title: string;
   category: string;
   story: string;
@@ -33,6 +48,8 @@ export interface CourtCase {
   appeals: number;
   appealsLeft: number;
   isDaily: boolean;
+  isPublic: boolean;
+  closesAt: string | null;
   role: CaseRole;
   myVote: Choice | null;
   counts: Record<Choice, number>;
@@ -48,6 +65,8 @@ export interface DocketEntry {
   role: CaseRole;
   ruling: Ruling | null;
   total: number;
+  isPublic: boolean;
+  closesAt: string | null;
   createdAt: string;
 }
 
@@ -75,5 +94,7 @@ export interface NewCaseInput {
   category: string;
   defendantName: string;
   anonymous: boolean;
+  isPublic: boolean;
+  votingHours: number | null;
   authorName: string;
 }

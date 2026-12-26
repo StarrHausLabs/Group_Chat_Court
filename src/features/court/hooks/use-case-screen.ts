@@ -13,7 +13,7 @@ function message(e: unknown, fallback: string) {
 
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
-  const { loadCase, vote, callVerdict, submitDefense, appeal, report } = useCourtStore.getState();
+  const { loadCase, vote, callVerdict, submitDefense, appeal, report, block } = useCourtStore.getState();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [justRuled, setJustRuled] = useState(false);
@@ -99,6 +99,27 @@ export function useCaseScreen(id: string) {
     ]);
   };
 
+  const blockParty = () => {
+    if (!courtCase) return;
+    const who = courtCase.role === 'plaintiff' ? courtCase.defendantName : 'the plaintiff';
+    Alert.alert(`Block ${who}?`, 'You won’t see each other’s cases again, and they can’t join yours. The court is told too.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Block',
+        style: 'destructive',
+        onPress: async () => {
+          let left = false;
+          const ok = await run('block', async () => {
+            left = await block(id);
+          }, 'The block didn’t go through.');
+          if (!ok) return;
+          if (left) return router.back();
+          Alert.alert('Blocked', `${who} can’t see this case anymore.`);
+        },
+      },
+    ]);
+  };
+
   const onRefresh = async () => {
     setRefreshing(true);
     await refresh();
@@ -123,5 +144,6 @@ export function useCaseScreen(id: string) {
     invite,
     shareVerdict,
     reportCase,
+    blockParty,
   };
 }

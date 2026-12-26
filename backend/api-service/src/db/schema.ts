@@ -130,3 +130,16 @@ export const reports = apiSchema.table('reports', {
   user_id: text('user_id').notNull(),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const blocks = apiSchema.table(
+  'blocks',
+  {
+    blocker_id: text('blocker_id').notNull(),
+    blocked_id: text('blocked_id').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: uniqueIndex('blocks_pair_uq').on(t.blocker_id, t.blocked_id),
+    blockedIdx: index('blocks_blocked_idx').on(t.blocked_id),
+  }),
+);

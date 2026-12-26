@@ -69,6 +69,10 @@ export default function FileCaseScreen() {
         Who’s the Problem? Send your code to the other party and they can file their side independently. The judge weighs both statements equally, no matter who filed first.
       </Text>
 
+      <Text testID="ai-notice" className="text-xs leading-5 text-muted">
+        AI judge: when the verdict is called, your case, both sides’ statements and the vote count are sent to an AI model that writes the ruling. Don’t include anyone’s private details.
+      </Text>
+
       {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
 
       <Button testID="submit-case" size="lg" onPress={() => (pressHaptic(), s.submit())} isDisabled={s.busy}>

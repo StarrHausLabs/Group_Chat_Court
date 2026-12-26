@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
-import { caseMembers, cases, reports, votes } from '../db/schema'
+import { blocks, caseMembers, cases, reports, votes } from '../db/schema'
 import { newlyAi, NewlyAiError } from '../platform/ai'
 
 export const courtRoutes = new Hono<HonoEnv>()
@@ -103,9 +103,26 @@ async function present(db: DB, row: CaseRow, userId: string) {
   }
 }
 
+async function blockedSet(db: DB, userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ a: blocks.blocker_id, b: blocks.blocked_id })
+    .from(blocks)
+    .where(or(eq(blocks.blocker_id, userId), eq(blocks.blocked_id, userId)))
+  return new Set(rows.map((r) => (r.a === userId ? r.b : r.a)))
+}
+
+// A case is hidden from anyone who blocked, or was blocked by, one of its parties.
+// The plaintiff always keeps their own case.
+function hiddenBy(row: CaseRow, userId: string, blocked: Set<string>): boolean {
+  if (row.author_id === userId) return false
+  if (row.author_id && blocked.has(row.author_id)) return true
+  return Boolean(row.defendant_id && row.defendant_id !== userId && blocked.has(row.defendant_id))
+}
+
 async function loadVisible(db: DB, id: string, userId: string): Promise<CaseRow | null> {
   const [row] = await db.select().from(cases).where(eq(cases.id, id))
   if (!row) return null
+  if (hiddenBy(row, userId, await blockedSet(db, userId))) return null
   if (row.daily_day !== null) return row
   if (row.author_id === userId || row.defendant_id === userId) return row
   return (await roleOf(db, id, userId)) ? row : null
@@ -193,9 +210,10 @@ courtRoutes.get('/court/cases', async (c) => {
   if (ids.length === 0) return c.json({ cases: [] })
   const rows = await db.select().from(cases).where(inArray(cases.id, ids)).orderBy(desc(cases.created_at))
   const counts = await tally(db, ids)
+  const blocked = await blockedSet(db, userId)
   return c.json({
     cases: rows
-      .filter((r) => r.daily_day === null)
+      .filter((r) => r.daily_day === null && !hiddenBy(r, userId, blocked))
       .map((r) => {
         const k = counts[r.id]!
         return {
@@ -248,7 +266,7 @@ courtRoutes.post('/court/join', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const code = clean(body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, '')
   const [row] = await db.select().from(cases).where(eq(cases.code, code))
-  if (!row) return c.json({ error: 'not_found', message: 'No case has that code. Check it and try again.' }, 404)
+  if (!row || hiddenBy(row, userId, await blockedSet(db, userId))) return c.json({ error: 'not_found', message: 'No case has that code. Check it and try again.' }, 404)
   const existing = await roleOf(db, row.id, userId)
   if (!existing) await addMember(db, row.id, userId, 'juror')
   return c.json({ id: row.id })
@@ -353,6 +371,19 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   await db.insert(reports).values({ id: newId(), case_id: id, user_id: userId })
   await db.delete(caseMembers).where(and(eq(caseMembers.case_id, id), eq(caseMembers.user_id, userId), eq(caseMembers.role, 'juror')))
   return c.json({ ok: true })
+})
+
+courtRoutes.post('/court/cases/:id/block', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row || row.daily_day !== null) return c.json({ error: 'not_found', message: 'This case is sealed.' }, 404)
+  const target = row.author_id === userId ? row.defendant_id : row.author_id
+  if (!target || target === userId) return c.json({ error: 'invalid', message: 'There’s nobody on this case to block yet.' }, 400)
+  await db.insert(blocks).values({ blocker_id: userId, blocked_id: target }).onConflictDoNothing()
+  await db.insert(reports).values({ id: newId(), case_id: row.id, user_id: userId })
+  if (row.author_id !== userId) await db.delete(caseMembers).where(and(eq(caseMembers.case_id, row.id), eq(caseMembers.user_id, userId)))
+  return c.json({ ok: true, leftCase: row.author_id !== userId })
 })
 
 courtRoutes.get('/court/record', async (c) => {

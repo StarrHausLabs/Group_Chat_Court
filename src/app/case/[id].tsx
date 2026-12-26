@@ -163,6 +163,11 @@ export default function CaseScreen() {
               Report this case
             </Button>
           )}
+          {c.isDaily || (c.role === 'plaintiff' && !c.defense) ? null : (
+            <Button testID="block-party" variant="ghost" isDisabled={s.busy === 'block'} onPress={() => (pressHaptic(), s.blockParty())}>
+              {c.role === 'plaintiff' ? `Block ${c.defendantName}` : 'Block the plaintiff'}
+            </Button>
+          )}
         </View>
       ) : (
         <Card>

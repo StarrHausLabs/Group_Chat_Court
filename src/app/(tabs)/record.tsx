@@ -94,6 +94,7 @@ export default function RecordScreen() {
 
       <Section title="Account">
         <Card list>
+          <ListRow title="Rules of the court" onPress={() => router.push('/rules')} />
           <ListRow title="Sign out" onPress={s.signOut} />
           <ListRow title="Delete account" onPress={() => s.setDeleting(!s.deleting)} />
         </Card>

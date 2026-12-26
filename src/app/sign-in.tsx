@@ -1,9 +1,10 @@
-import { Button, Input, Label, TextField } from 'heroui-native';
+import { router } from 'expo-router';
+import { Button, Input, Label, Switch, TextField } from 'heroui-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-import { pressHaptic } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Segmented } from '@/components/segmented';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -19,6 +20,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const isSignUp = mode === 'Join the court';
   const submitLabel = busy ? 'One moment…' : isSignUp ? 'Take my seat' : 'Sign in';
 
@@ -28,6 +30,7 @@ export default function SignInScreen() {
     if (!email.includes('@')) return setError('Enter the email you want to use.');
     if (password.length < 8) return setError('Passwords need at least 8 characters.');
     if (isSignUp && !name.trim()) return setError('Tell the court what to call you.');
+    if (isSignUp && !agreed) return setError('Agree to the rules of the court to take your seat.');
     setBusy(true);
     try {
       if (isSignUp) await signUpWithEmail(email.trim(), password, name.trim());
@@ -85,8 +88,19 @@ export default function SignInScreen() {
             testID="auth-password"
           />
         </TextField>
+        {isSignUp ? (
+          <View className="flex-row items-center gap-3">
+            <Switch testID="auth-agree" isSelected={agreed} onSelectedChange={setAgreed} accessibilityLabel="I agree to the rules of the court" />
+            <View className="flex-1 gap-1">
+              <Text className="text-sm text-foreground">I agree to the rules of the court: no abuse, no targeting real people.</Text>
+              <Pressable testID="open-rules" onPress={() => router.push('/rules')}>
+                <Text className="text-sm font-semibold text-accent">Read the rules</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
         {error ? <Text className="text-sm text-danger">{error}</Text> : null}
-        <Button testID="auth-submit" size="lg" onPress={submit} isDisabled={busy}>
+        <Button testID="auth-submit" size="lg" onPress={submit} isDisabled={busy || (isSignUp && !agreed)}>
           {submitLabel}
         </Button>
       </View>

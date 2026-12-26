@@ -20,6 +20,7 @@ interface CourtState {
   submitDefense: (id: string, defense: string) => Promise<void>;
   appeal: (id: string, evidence: string) => Promise<void>;
   report: (id: string) => Promise<void>;
+  block: (id: string) => Promise<boolean>;
   fileCase: (input: NewCaseInput) => Promise<CourtCase>;
   join: (code: string) => Promise<string>;
   markSeated: () => void;
@@ -76,6 +77,14 @@ export const useCourtStore = create<CourtState>()(
           const cases = { ...get().cases };
           delete cases[id];
           set({ cases, docket: get().docket.filter((d) => d.id !== id) });
+        },
+        block: async (id) => {
+          const { leftCase } = await apiPost<{ leftCase: boolean }>(`/court/cases/${id}/block`);
+          if (!leftCase) return false;
+          const cases = { ...get().cases };
+          delete cases[id];
+          set({ cases, docket: get().docket.filter((d) => d.id !== id) });
+          return true;
         },
         fileCase: async (input) => {
           const { case: c } = await apiPost<{ case: CourtCase }>('/court/cases', input);

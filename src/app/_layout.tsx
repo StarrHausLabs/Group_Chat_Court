@@ -109,6 +109,7 @@ function RootStack() {
       <Stack.Protected guard={!user}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
+      <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

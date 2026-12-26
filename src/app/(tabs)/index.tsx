@@ -23,10 +23,20 @@ export default function CourtScreen() {
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <View className="gap-1">
-        <MonoText className="text-xs tracking-widest text-guilty">THE GROUP CHAT COURT</MonoText>
-        <Text className="text-3xl font-bold text-foreground">Today’s case</Text>
-        <Text className="text-sm text-muted">{today}</Text>
+      <View className="flex-row items-end justify-between gap-3">
+        <View className="flex-1 gap-1">
+          <MonoText className="text-xs tracking-widest text-guilty">THE GROUP CHAT COURT</MonoText>
+          <Text className="text-3xl font-bold text-foreground">Today’s case</Text>
+          <Text className="text-sm text-muted">{today}</Text>
+        </View>
+        <Button
+          testID="file-case-top"
+          size="sm"
+          variant="secondary"
+          accessibilityLabel="File a case"
+          onPress={() => (pressHaptic(), router.push('/file-case'))}>
+          File a case
+        </Button>
       </View>
 
       {daily ? (
@@ -97,7 +107,7 @@ export default function CourtScreen() {
         <Text className="text-base leading-6 text-muted">
           File it, send the code to the group chat, and let the jury decide who’s the problem.
         </Text>
-        <Button testID="file-case" onPress={() => (pressHaptic(), router.push('/file-case'))}>
+        <Button onPress={() => (pressHaptic(), router.push('/file-case'))}>
           File your own case
         </Button>
       </Card>

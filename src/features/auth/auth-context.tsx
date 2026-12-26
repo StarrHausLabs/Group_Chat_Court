@@ -94,26 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = () => signInWithSocial("google");
 
-  const signInWithApple = async () => {
-    if (Platform.OS !== "ios") return signInWithSocial("apple");
-    // Native Apple Sign In on iOS: the system Face ID / password sheet.
-    const AppleAuthentication = require("expo-apple-authentication");
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-    });
-    if (!credential.identityToken) {
-      throw new Error("No identity token received from Apple");
-    }
-    const { error } = await authClient.signIn.social({
-      provider: "apple",
-      idToken: { token: credential.identityToken },
-    });
-    if (error) throw new Error(error.message || "Apple sign in failed");
-    await fetchUser();
-  };
+  const signInWithApple = () => signInWithSocial("apple");
 
   const signOut = async () => {
     try {

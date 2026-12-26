@@ -4,7 +4,7 @@ export const CHOICES: { value: Choice; label: string; hint: string; tone: string
   { value: 'guilty', label: 'Guilty', hint: 'They’re in the wrong', tone: 'guilty' },
   { value: 'not_guilty', label: 'Not guilty', hint: 'They’re in the right', tone: 'innocent' },
   { value: 'both', label: 'Both wrong', hint: 'Everyone’s to blame', tone: 'split' },
-  { value: 'evidence', label: 'More evidence', hint: 'Can’t rule yet', tone: 'rule' },
+  { value: 'evidence', label: 'Need proof', hint: 'Can’t rule yet', tone: 'rule' },
 ];
 
 export const CATEGORIES = ['Dating', 'Marriage', 'Family', 'Roommates', 'Friendships', 'Work', 'Money'] as const;

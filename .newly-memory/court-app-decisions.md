@@ -1,0 +1,10 @@
+---
+name: court-app-decisions
+description: Key product decisions for The Group Chat Court (accounts, AI judge, invites)
+metadata:
+  type: project
+---
+
+The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Invites are a 6-character case code or a share link; jurors need the app, since there's no web voting. Social sign-in was removed (email only). Monetization and the web-first MVP were deferred by the user.
+**Why:** the user's brief listed an MVP and explicitly deferred monetization and web.
+**How to apply:** don't add paywalls or web voting unless the user asks; keep the judge neutral toward whoever filed first.

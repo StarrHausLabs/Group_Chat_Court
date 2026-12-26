@@ -39,7 +39,7 @@ export default function RecordScreen() {
           <View className="flex-row gap-3">
             {[
               { label: 'VOTES', value: String(r.votes) },
-              { label: 'WITH MAJORITY', value: r.majorityRate === null ? '—' : `${r.majorityRate}%` },
+              { label: 'WITH MAJORITY', value: r.majorityRate === null ? 'TBD' : `${r.majorityRate}%` },
               { label: 'FILED', value: String(r.filed) },
             ].map((stat) => (
               <View key={stat.label} className="flex-1">

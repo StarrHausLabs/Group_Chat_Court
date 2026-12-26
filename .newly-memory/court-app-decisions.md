@@ -8,3 +8,5 @@ metadata:
 The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Invites are a 6-character case code or a share link; jurors need the app, since there's no web voting. Social sign-in was removed (email only). Monetization and the web-first MVP were deferred by the user.
 **Why:** the user's brief listed an MVP and explicitly deferred monetization and web.
 **How to apply:** don't add paywalls or web voting unless the user asks; keep the judge neutral toward whoever filed first.
+
+Store-safety pieces (added Dec 2026): link scheme is `groupchatcourt`; blocking hides cases between the two people in both directions (the plaintiff keeps their own case); sign-up requires agreeing to the rules screen (src/app/rules.tsx); file-case shows an AI notice. No unblock UI yet.

@@ -1,18 +1,33 @@
-import { Button, Input, Label, Switch, TextArea, TextField } from 'heroui-native';
+import { Button, Input, Label, TextArea, TextField } from 'heroui-native';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
-import { Pressable, pressHaptic } from '@/components/pressable';
+import { ListRow } from '@/components/list-row';
+import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
-import { Segmented } from '@/components/segmented';
+import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useFileCaseScreen } from '@/features/court/hooks/use-file-case-screen';
-import type { Deadline } from '@/features/court/types/court';
-import { CATEGORIES } from '@/features/court/utils/verdicts';
-import { cn } from '@/lib/cn';
+import { CATEGORIES, JUDGES, NICKNAME_MAX } from '@/features/court/utils/verdicts';
+
+const MODES = [
+  { value: 'both', label: 'Get both sides' },
+  { value: 'one', label: 'Just my side' },
+] as const;
+
+const JURIES = [
+  { value: 'private', label: 'Invited friends' },
+  { value: 'public', label: 'Friends and strangers' },
+] as const;
+
+const DEADLINES = [
+  { value: 24, label: '1 day' },
+  { value: 72, label: '3 days' },
+  { value: 168, label: '1 week' },
+];
 
 export default function FileCaseScreen() {
   const s = useFileCaseScreen();
@@ -30,16 +45,17 @@ export default function FileCaseScreen() {
       </View>
       <SerifText className="text-3xl font-bold text-foreground">File a case</SerifText>
 
+      <Section title="Whose story will the jury hear?">
+        <ChoiceChips options={MODES} value={s.twoSided ? 'both' : 'one'} onChange={(v) => s.setTwoSided(v === 'both')} />
+        <Text className="px-1 text-sm leading-5 text-muted">
+          {s.twoSided
+            ? 'You’ll get a private summons link to send them. They have 48 hours to answer, and voting starts when both stories are in.'
+            : 'Voting starts right away. The case is marked “One Side Only” and the judge goes easier.'}
+        </Text>
+      </Section>
+
       <Section title="Category">
-        <View className="flex-row flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <Pressable key={cat} accessibilityRole="button" accessibilityState={{ selected: s.category === cat }} onPress={() => s.setCategory(cat)}>
-              <View className={cn('rounded-full border px-4 py-2', s.category === cat ? 'border-accent bg-accent' : 'border-border bg-surface')}>
-                <Text className={cn('text-sm font-semibold', s.category === cat ? 'text-accent-foreground' : 'text-foreground')}>{cat}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+        <ChoiceChips options={CATEGORIES.map((c) => ({ value: c as string, label: c }))} value={s.category} onChange={s.setCategory} />
       </Section>
 
       <TextField>
@@ -53,47 +69,61 @@ export default function FileCaseScreen() {
       </TextField>
 
       <TextField>
-        <Label>Who’s the other party?</Label>
-        <Input className="leading-none" value={s.defendantName} onChangeText={s.setDefendantName} placeholder="First name or nickname" testID="case-defendant" />
+        <Label>Evidence (optional)</Label>
+        <TextArea value={s.evidence} onChangeText={s.setEvidence} placeholder="Quote a message, a receipt, a promise…" testID="case-evidence" />
       </TextField>
 
-      <Card>
-        <View className="flex-row items-center justify-between gap-4">
-          <View className="flex-1 gap-1">
-            <Text className="text-base font-semibold text-foreground">File anonymously</Text>
-            <Text className="text-sm text-muted">Jurors see “Anonymous plaintiff” instead of your name.</Text>
-          </View>
-          <Switch isSelected={s.anonymous} onSelectedChange={s.setAnonymous} />
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <TextField>
+            <Label>Your nickname</Label>
+            <Input className="leading-none" value={s.sideA} onChangeText={s.setSideA} maxLength={NICKNAME_MAX} placeholder="Fry Thief" testID="case-side-a" />
+          </TextField>
         </View>
-      </Card>
-
-      <Card>
-        <View className="flex-row items-center justify-between gap-4">
-          <View className="flex-1 gap-1">
-            <Text className="text-base font-semibold text-foreground">Let strangers vote</Text>
-            <Text className="text-sm text-muted">Your case can show up in Hot cases for anyone on the app. Use nicknames only, never full names.</Text>
-          </View>
-          <Switch testID="case-public" isSelected={s.isPublic} onSelectedChange={s.setIsPublic} />
+        <View className="flex-1">
+          <TextField>
+            <Label>Their nickname</Label>
+            <Input className="leading-none" value={s.sideB} onChangeText={s.setSideB} maxLength={NICKNAME_MAX} placeholder="Leftover Lord" testID="case-side-b" />
+          </TextField>
         </View>
-      </Card>
+      </View>
 
-      <Section title="Voting closes after">
-        <Segmented
-          values={['24', '72', '168'] as const}
-          labels={['1 day', '3 days', '1 week']}
-          value={String(s.deadline) as '24' | '72' | '168'}
-          onChange={(v) => s.setDeadline(Number(v) as Deadline)}
-        />
-        <Text className="text-sm text-muted">When time runs out, the jury closes and the judge rules automatically.</Text>
+      <Section title="Who’s on the jury?">
+        <ChoiceChips options={JURIES} value={s.isPublic ? 'public' : 'private'} onChange={(v) => s.choosePublic(v === 'public')} />
+        <Text className="px-1 text-sm leading-5 text-muted">
+          {s.isPublic
+            ? 'Anyone can find this in Discover, vote on it and share it. Everyone sees the nicknames.'
+            : 'Only people with your case code or link can see it.'}
+        </Text>
       </Section>
 
-      <Text className="text-xs leading-5 text-muted">
-        Who’s the Problem? Send your code to the other party and they can file their side independently. The judge weighs both statements equally, no matter who filed first.
-      </Text>
+      <Section title="Voting closes in">
+        <ChoiceChips
+          options={s.isPublic ? DEADLINES : [{ value: null, label: 'No deadline' }, ...DEADLINES]}
+          value={s.votingHours}
+          onChange={s.setVotingHours}
+        />
+        <Text className="px-1 text-sm leading-5 text-muted">
+          {s.votingHours === null ? 'You close the voting whenever you’re ready.' : 'When time’s up, voting locks. The jury decides who’s guilty and the AI judge writes the sentence.'}
+        </Text>
+      </Section>
 
-      <Text testID="ai-notice" className="text-xs leading-5 text-muted">
-        AI judge: when the verdict is called, your case, both sides’ statements and the vote count are sent to an AI model that writes the ruling. Don’t include anyone’s private details.
-      </Text>
+      <Section title="Your judge">
+        <ChoiceChips options={s.judges.map((j) => ({ value: j.value, label: j.name }))} value={s.judge} onChange={s.setJudge} />
+        <Text className="px-1 text-sm leading-5 text-muted">{JUDGES.find((j) => j.value === s.judge)?.blurb}</Text>
+        {s.judges.length < JUDGES.length ? (
+          <Card list>
+            <ListRow title="Meet the other judges" onPress={() => router.push('/judges')} />
+          </Card>
+        ) : null}
+      </Section>
+
+      <Card>
+        <Text className="text-base font-semibold text-foreground">Keep people safe</Text>
+        <Text className="text-sm leading-5 text-muted">
+          Don’t include real full names, phone numbers, addresses or workplaces. Use nicknames for everyone.
+        </Text>
+      </Card>
 
       {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
 

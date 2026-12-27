@@ -64,6 +64,27 @@
       "when": 1798330193355,
       "tag": "0008_undo_dev_court_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798330193356,
+      "tag": "0005_public_cases",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798330193357,
+      "tag": "0006_jury_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798330193358,
+      "tag": "0007_court_rules",
+      "breakpoints": true
     }
   ]
 }

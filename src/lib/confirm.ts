@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 type ConfirmDeleteOptions = {
@@ -21,8 +21,28 @@ type ConfirmDeleteOptions = {
  */
 export function confirmDelete({ title = 'Delete?', message, confirmLabel = 'Delete', onConfirm }: ConfirmDeleteOptions): void {
   Presets.System.notificationWarning();
+  ask(title, message, confirmLabel, 'destructive', onConfirm);
+}
+
+// Alert does nothing on web, so the browser's own dialogs stand in for it there.
+function ask(title: string, message: string | undefined, label: string, style: 'default' | 'destructive', onConfirm: () => void) {
+  if (Platform.OS === 'web') {
+    if (window.confirm([title, message].filter(Boolean).join('\n\n'))) onConfirm();
+    return;
+  }
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
-    { text: confirmLabel, style: 'destructive', onPress: onConfirm },
+    { text: label, style, onPress: onConfirm },
   ]);
+}
+
+/** Confirm a step that can't be taken back but deletes nothing. */
+export function confirmAction({ title, message, confirmLabel, onConfirm }: { title: string; message: string; confirmLabel: string; onConfirm: () => void }): void {
+  ask(title, message, confirmLabel, 'default', onConfirm);
+}
+
+/** Show a short explanation. */
+export function explain(title: string, message?: string): void {
+  if (Platform.OS === 'web') window.alert([title, message].filter(Boolean).join('\n\n'));
+  else Alert.alert(title, message);
 }

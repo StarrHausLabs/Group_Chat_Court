@@ -8,6 +8,10 @@ import { healthRoutes } from './routes/health'
 import { meRoutes } from './routes/me'
 import { accessRoutes } from './access'
 import { courtRoutes } from './routes/court'
+import { judgeRoutes } from './routes/judges'
+import { jurorRoutes } from './routes/jurors'
+import { moderationRoutes } from './routes/moderation'
+import { webRoutes } from './routes/web'
 
 const app = new Hono<HonoEnv>()
 app.use('*', loggerMiddleware)
@@ -18,6 +22,10 @@ app.route('/', healthRoutes)
 app.route('/', meRoutes)
 app.route('/', accessRoutes)
 app.route('/', courtRoutes)
+app.route('/', judgeRoutes)
+app.route('/', jurorRoutes)
+app.route('/', moderationRoutes)
+app.route('/', webRoutes)
 
 const handler = { fetch: app.fetch }
 

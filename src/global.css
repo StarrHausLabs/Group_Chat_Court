@@ -24,7 +24,8 @@
 
 /* "Legal pad & rubber stamp" — yellow legal pad by day, night docket navy by night.
  * Verdict colors: guilty (stamp red), innocent (acquittal green), split (both wrong
- * amber), rule (ruled-line blue, also "more evidence"). */
+ * amber), rule (ruled-line blue). gold + gold-ink: the "Both Sides In" badge,
+ * plain + plain-ink: the "One Side Only" label. */
 @layer theme {
   :root {
     @variant light {
@@ -58,6 +59,10 @@
       --color-split: #c27a12;
       --color-rule: #8fa9d6;
       --color-paper: #fff9d6;
+      --color-plain: #dddcd6;
+      --color-plain-ink: #50535f;
+      --color-gold: #d9b84a;
+      --color-gold-ink: #1c2550;
     }
     @variant dark {
       --background: #141a2e;
@@ -90,6 +95,10 @@
       --color-split: #f0a53a;
       --color-rule: #3a4a78;
       --color-paper: #1d2540;
+      --color-plain: #3b3f4b;
+      --color-plain-ink: #d3d5dc;
+      --color-gold: #cfae45;
+      --color-gold-ink: #141a2e;
     }
   }
 }
@@ -102,6 +111,10 @@
   --color-split: #c27a12;
   --color-rule: #8fa9d6;
   --color-paper: #fff9d6;
+  --color-plain: #dddcd6;
+  --color-plain-ink: #50535f;
+  --color-gold: #d9b84a;
+  --color-gold-ink: #1c2550;
 }
 /* @newly:tokens:end */
 

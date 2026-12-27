@@ -1,16 +1,29 @@
-export type Choice = 'guilty' | 'not_guilty' | 'both' | 'evidence';
+export type Choice = 'side_a' | 'side_b' | 'both' | 'no_one';
 
-export type Ruling = 'guilty' | 'not_guilty' | 'both' | 'dismissed';
+/** What the jury decided. `hung` is a tie or fewer than 3 votes. */
+export type Ruling = Choice | 'hung';
+
+export type Review = 'too_soft' | 'fair' | 'too_harsh';
 
 export type CaseRole = 'plaintiff' | 'defendant' | 'juror';
 
+export type Judge = 'main' | 'sassy' | 'rude' | 'lighthearted';
+
+/** Both stories in, one side only, still waiting on the other side, or null for older cases. */
+export type Sides = 'both' | 'one' | 'waiting' | null;
+
+export type SummonsStatus = 'pending' | 'expired' | 'declined' | 'answered';
+
 export interface Verdict {
-  ruling: Ruling;
-  headline: string;
-  reasoning: string;
   sentence: string;
-  ruledAt: string;
-  appeal: number;
+  /** The judge wouldn't joke about this one, so jurors don't rate it. */
+  serious?: boolean;
+  final?: boolean;
+  firstSentence?: string;
+  review?: Exclude<Review, 'fair'>;
+  /** Only on cases ruled before the jury decided guilt. */
+  headline?: string;
+  reasoning?: string;
 }
 
 export interface Exhibit {
@@ -19,30 +32,67 @@ export interface Exhibit {
   at: string;
 }
 
+export type HotSort = 'juicy' | 'trending' | 'voted' | 'new';
+
+export interface HotCase {
+  id: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  closesAt: string;
+  sides: Sides;
+  /** Null until this person has voted. */
+  total: number | null;
+}
+
 export interface CourtCase {
   id: string;
-  code: string;
+  /** Only the filer has it: they hand out the jury seats. */
+  code: string | null;
+  invited: boolean;
   title: string;
   category: string;
   story: string;
-  plaintiff: string;
-  defendantName: string;
+  sideA: string;
+  sideB: string;
   defense: string | null;
+  canAnswer: boolean;
   evidence: Exhibit[];
+  rebuttalA: string | null;
+  rebuttalB: string | null;
+  rebuttalEndsAt: string | null;
+  canRebut: boolean;
+  sides: Sides;
+  judge: Judge;
+  ruling: Ruling | null;
   verdict: Verdict | null;
-  appeals: number;
-  appealsLeft: number;
+  review: {
+    open: boolean;
+    endsAt: string;
+    myChoice: Review | null;
+    canReview: boolean;
+    counts: Record<Review, number> | null;
+    total: number | null;
+  } | null;
+  judgeDue: boolean;
   isDaily: boolean;
   isPublic: boolean;
-  closesAt: string | null;
+  canShare: boolean;
+  underReview: boolean;
+  privateLock: boolean;
   closed: boolean;
-  canDefend?: boolean;
+  closesAt: string | null;
   role: CaseRole;
   myVote: Choice | null;
-  counts: Record<Choice, number>;
-  total: number;
+  /** Null until this person has voted or voting has closed. */
+  counts: Record<Choice, number> | null;
+  total: number | null;
+  summons: { token: string; status: SummonsStatus; expiresAt: string } | null;
   createdAt: string;
 }
+
+/** Something new on a case that Home should point out. */
+export type News = 'answered' | 'declined' | 'private' | 'expired' | 'rate' | 'ruled';
 
 export interface DocketEntry {
   id: string;
@@ -51,22 +101,14 @@ export interface DocketEntry {
   defendantName: string;
   role: CaseRole;
   ruling: Ruling | null;
-  total: number;
-  isPublic?: boolean;
-  closesAt?: string | null;
+  sides: Sides;
+  summons: SummonsStatus | null;
+  summonsEndsAt: string | null;
+  news: News | null;
+  total: number | null;
+  isPublic: boolean;
+  closesAt: string | null;
   createdAt: string;
-}
-
-export type Deadline = 24 | 72 | 168;
-
-export interface HotCase {
-  id: string;
-  title: string;
-  category: string;
-  total: number;
-  recent: number;
-  closesAt: string;
-  mine: boolean;
 }
 
 export interface RecordEntry {
@@ -76,24 +118,54 @@ export interface RecordEntry {
   share: number;
   total: number;
   ruling: Ruling | null;
+  sideA: string;
+  sideB: string;
 }
 
-export interface CourtRecord {
+export type Rank = 'Rookie Juror' | 'Juror' | 'Foreperson' | 'Legend';
+
+export interface Standing {
+  /** How often they voted with the majority, in percent. */
+  match: number | null;
+  rank: Rank | null;
+  rebel: boolean;
+  /** Votes on closed cases that weren't hung. */
+  counted: number;
+}
+
+export interface CourtRecord extends Standing {
   votes: number;
   filed: number;
   split: Record<Choice, number>;
-  majorityRate: number | null;
+  nickname: string | null;
   mostControversial: { id: string; title: string; share: number } | null;
   history: RecordEntry[];
+}
+
+export interface RankedJuror extends Standing {
+  nickname: string;
+  isMe: boolean;
 }
 
 export interface NewCaseInput {
   title: string;
   story: string;
+  evidence: string;
   category: string;
-  defendantName: string;
-  anonymous: boolean;
-  authorName: string;
+  sideA: string;
+  sideB: string;
+  twoSided: boolean;
   isPublic: boolean;
-  deadlineHours: Deadline;
+  votingHours: number | null;
+  judge: Judge;
+}
+
+export interface ModerationCase {
+  id: string;
+  title: string;
+  story: string;
+  defense: string | null;
+  hidden: boolean;
+  reports: number;
+  requests: string[];
 }

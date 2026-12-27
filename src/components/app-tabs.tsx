@@ -33,6 +33,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="building.columns.fill" md="gavel" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="discover" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>Discover</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="docket" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Docket</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="folder.fill" md="folder" />

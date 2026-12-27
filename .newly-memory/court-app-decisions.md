@@ -5,18 +5,13 @@ metadata:
   type: project
 ---
 
-The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Invites are a 6-character case code or a share link; jurors need the app, since there's no web voting. Social sign-in was removed (email only). Monetization and the web-first MVP were deferred by the user.
-**Why:** the user's brief listed an MVP and explicitly deferred monetization and web.
-**How to apply:** don't add paywalls or web voting unless the user asks; keep the judge neutral toward whoever filed first.
+The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
+The jury alone decides guilt; the AI judge only writes the sentence. Votes are final, counts stay hidden until a person votes or voting closes, and unanswered stories stay sealed: all enforced by triggers and functions in migration `0007_court_rules`, so read counts through `api.case_tallies`, never from `votes`.
+The other side can answer a summons on the web without the app (`routes/web.ts`). Voting still needs the app. Appeals were replaced by one jury-requested resentencing.
+Sassy, Rude and Lighthearted judges are one-time purchases (`court/judges.ts`), on sale only once the store keys listed in `env.ts` are set. Store links for "Get the app" go in `court/links.ts`.
+**Why:** the user asked for each of these in their feature briefs.
+**How to apply:** keep new judges on the same safety rules in `court/sentence.ts`; never let the AI choose who is guilty.
 
-Store-safety pieces (added Dec 2026): link scheme is `groupchatcourt`; blocking hides cases between the two people in both directions (the plaintiff keeps their own case); sign-up requires agreeing to the rules screen (src/app/rules.tsx); file-case shows an AI notice. No unblock UI yet.
+Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); not published as of 2026-12-27.
 
-- Support/privacy contact email (given by the owner for the website and store listing; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ with home, /support, /privacy (privacy + terms) pages; not yet published as of 2026-12-26.
-
-## Public cases, Hot cases, deadlines, Case of the Day (2026-12-26)
-- Filing has a "Let strangers vote" switch (off by default) and a deadline: 1 day / 3 days / 1 week. At the deadline voting closes and the judge rules automatically the next time anyone opens the case.
-- Hot cases (Court tab): open public cases ranked by votes in the last 48h, then total votes; top 10.
-- Case of the Day: one public case per UTC day, picked server-side and stored in featured_days so everyone sees the same one. Picks the most-voted open public case from the last 3 days with zero reports, favouring close splits, and never repeats a pick. Shown as a card at the top of the Court tab, above the curated daily case.
-- Only someone who joined by code/link (and hasn't voted) can answer as defendant; strangers are jurors only.
-- Strangers stop seeing a public case once it has 3+ reports or once they report it.
-- Known small issue: the Docket subtitle for jurors ("You're on the jury · N jurors · Closes in…") truncates the time on narrow screens.
+GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built on GitHub) was merged over dev. Main's public cases, deadlines, blocking and Case of the Day replaced dev's earlier versions. Migration 0008_undo_dev_court_tables removes dev's old columns and tables so that main's migrations (journal idx 9-11) apply on top.

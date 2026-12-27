@@ -1,39 +1,50 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
-import type { Deadline } from '@/features/court/types/court';
-import { CATEGORIES } from '@/features/court/utils/verdicts';
+import type { Judge } from '@/features/court/types/court';
+import { CATEGORIES, JUDGES } from '@/features/court/utils/verdicts';
+import { confirmAction } from '@/lib/confirm';
+
+const DEFAULT_PUBLIC_HOURS = 72;
 
 export function useFileCaseScreen() {
-  const { user } = useAuth();
+  const owned = useCourtStore((s) => s.ownedJudges);
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [title, setTitle] = useState('Am I wrong for ');
   const [story, setStory] = useState('');
-  const [defendantName, setDefendantName] = useState('');
-  const [anonymous, setAnonymous] = useState(true);
-  const [isPublic, setIsPublic] = useState(false);
-  const [deadline, setDeadline] = useState<Deadline>(24);
+  const [evidence, setEvidence] = useState('');
+  const [sideA, setSideA] = useState('');
+  const [sideB, setSideB] = useState('');
+  const [twoSided, setTwoSided] = useState(true);
+  const [isPublic, setPublic] = useState(false);
+  const [votingHours, setVotingHours] = useState<number | null>(null);
+  const [judge, setJudge] = useState<Judge>('main');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async () => {
-    setError(null);
-    if (title.trim().length < 8) return setError('Give your case a question the jury can answer.');
-    if (story.trim().length < 20) return setError('Tell the court what happened in a few sentences.');
-    if (!defendantName.trim()) return setError('Who’s on the other side? A first name or nickname is enough.');
+  const judges = JUDGES.filter((j) => j.value === 'main' || owned.includes(j.value));
+
+  // A public case always has a deadline; a private one can stay open.
+  const choosePublic = (next: boolean) => {
+    setPublic(next);
+    if (next && votingHours === null) setVotingHours(DEFAULT_PUBLIC_HOURS);
+  };
+
+  const file = async () => {
     setBusy(true);
     try {
       const c = await useCourtStore.getState().fileCase({
         title: title.trim(),
         story: story.trim(),
+        evidence: evidence.trim(),
         category,
-        defendantName: defendantName.trim(),
-        anonymous,
-        authorName: user?.name || 'A plaintiff',
+        sideA: sideA.trim(),
+        sideB: sideB.trim(),
+        twoSided,
         isPublic,
-        deadlineHours: deadline,
+        votingHours,
+        judge,
       });
       router.replace(`/case/${c.id}`);
     } catch (e) {
@@ -43,5 +54,44 @@ export function useFileCaseScreen() {
     }
   };
 
-  return { category, setCategory, title, setTitle, story, setStory, defendantName, setDefendantName, anonymous, setAnonymous, isPublic, setIsPublic, deadline, setDeadline, error, busy, submit };
+  const submit = () => {
+    setError(null);
+    if (title.trim().length < 8) return setError('Give your case a question the jury can answer.');
+    if (story.trim().length < 20) return setError('Tell the court what happened in a few sentences.');
+    if (!sideA.trim() || !sideB.trim()) return setError('Give both sides a nickname.');
+    if (sideA.trim().toLowerCase() === sideB.trim().toLowerCase()) return setError('The two sides need different nicknames.');
+    confirmAction({
+      title: 'Before you post',
+      message: 'Check that you left out real full names, phone numbers, addresses and workplaces, for you and for everyone in the story.',
+      confirmLabel: 'It’s clean, file it',
+      onConfirm: file,
+    });
+  };
+
+  return {
+    category,
+    setCategory,
+    title,
+    setTitle,
+    story,
+    setStory,
+    evidence,
+    setEvidence,
+    sideA,
+    setSideA,
+    sideB,
+    setSideB,
+    twoSided,
+    setTwoSided,
+    isPublic,
+    choosePublic,
+    votingHours,
+    setVotingHours,
+    judge,
+    setJudge,
+    judges,
+    error,
+    busy,
+    submit,
+  };
 }

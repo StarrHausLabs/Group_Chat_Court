@@ -16,6 +16,14 @@ export interface Bindings {
   NEWLY_APP_SCHEME?: string
   // The project's display name, for emails. Set by the platform at deploy.
   NEWLY_APP_NAME?: string
+  // Store credentials for checking judge purchases. Judges can't be bought until a store's are set.
+  APPLE_BUNDLE_ID?: string
+  APPLE_IAP_ISSUER_ID?: string
+  APPLE_IAP_KEY_ID?: string
+  APPLE_IAP_PRIVATE_KEY?: string
+  GOOGLE_PLAY_PACKAGE?: string
+  GOOGLE_PLAY_CLIENT_EMAIL?: string
+  GOOGLE_PLAY_PRIVATE_KEY?: string
   LOG_LEVEL: string
   DATABASE_URL: string
   JWKS_URL: string

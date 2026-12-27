@@ -5,6 +5,9 @@ metadata:
   type: project
 ---
 
-The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Invites are a 6-character case code or a share link; jurors need the app, since there's no web voting. Social sign-in was removed (email only). Monetization and the web-first MVP were deferred by the user.
-**Why:** the user's brief listed an MVP and explicitly deferred monetization and web.
-**How to apply:** don't add paywalls or web voting unless the user asks; keep the judge neutral toward whoever filed first.
+The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
+The jury alone decides guilt; the AI judge only writes the sentence. Votes are final, counts stay hidden until a person votes or voting closes, and unanswered stories stay sealed: all enforced by triggers and functions in migration `0007_court_rules`, so read counts through `api.case_tallies`, never from `votes`.
+The other side can answer a summons on the web without the app (`routes/web.ts`). Voting still needs the app. Appeals were replaced by one jury-requested resentencing.
+Sassy, Rude and Lighthearted judges are one-time purchases (`court/judges.ts`), on sale only once the store keys listed in `env.ts` are set. Store links for "Get the app" go in `court/links.ts`.
+**Why:** the user asked for each of these in their feature briefs.
+**How to apply:** keep new judges on the same safety rules in `court/sentence.ts`; never let the AI choose who is guilty.

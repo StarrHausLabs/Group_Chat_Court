@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
 
@@ -10,17 +10,20 @@ export function useDocketScreen() {
   const [joining, setJoining] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = async () => {
+  // Memoized: an unstable callback makes useFocusEffect refetch after every render.
+  const load = useCallback(async () => {
     try {
       await useCourtStore.getState().loadDocket();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Your docket couldn’t load.');
     }
-  };
+  }, []);
 
-  useFocusEffect(() => {
-    load();
-  });
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);

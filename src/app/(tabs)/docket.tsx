@@ -14,6 +14,7 @@ import type { DocketEntry } from '@/features/court/types/court';
 import { closesIn, duration, isClosed } from '@/features/court/utils/deadline';
 import { RULING_INK, RULING_STAMP } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 function status(d: DocketEntry, now: number): string {
   if (d.ruling) return RULING_STAMP[d.ruling];
@@ -42,6 +43,7 @@ export default function DocketScreen() {
   const now = useNow();
 
   return (
+    <View className="flex-1 bg-background">
     <FlatList
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
@@ -107,5 +109,7 @@ export default function DocketScreen() {
         </Card>
       }
     />
+    <StatusBarScrim />
+    </View>
   );
 }

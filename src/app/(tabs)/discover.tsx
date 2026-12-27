@@ -8,6 +8,7 @@ import { SORTS } from '@/features/court/components/hot-cases';
 import { useHotCases } from '@/features/court/hooks/use-hot-cases';
 import { useNow } from '@/features/court/hooks/use-now';
 import type { HotSort } from '@/features/court/types/court';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 const DISCOVER_SORTS: { value: HotSort; label: string }[] = [{ value: 'juicy', label: 'Juicy' }, ...SORTS];
 
@@ -31,6 +32,7 @@ export default function DiscoverScreen() {
   };
 
   return (
+    <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
@@ -54,5 +56,7 @@ export default function DiscoverScreen() {
         </Card>
       )}
     </ScrollView>
+    <StatusBarScrim />
+    </View>
   );
 }

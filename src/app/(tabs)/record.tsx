@@ -11,6 +11,7 @@ import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
 import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
   const s = useRecordScreen();
@@ -18,6 +19,7 @@ export default function RecordScreen() {
   const persona = r ? juryPersonality(r) : null;
 
   return (
+    <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
@@ -145,5 +147,7 @@ export default function RecordScreen() {
         </Card>
       ) : null}
     </ScrollView>
+    <StatusBarScrim />
+    </View>
   );
 }

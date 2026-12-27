@@ -56,7 +56,7 @@ export function VoteGrid({ names, onVote, busy }: VoteGridProps) {
                 accessibilityLabel={choiceLabel(c, names)}
                 isDisabled={busy}
                 onPress={() => setPicked(c)}>
-                <View className={cn('min-h-24 flex-1 justify-center gap-1 rounded-xl border-2 p-4', EDGE[c], picked === c ? 'bg-surface-tertiary' : 'bg-surface')}>
+                <View className={cn('min-h-16 flex-1 justify-center gap-1 rounded-xl border-2 p-3', EDGE[c], picked === c ? 'bg-surface-tertiary' : 'bg-surface')}>
                   <Text className={cn('text-base font-black', INK[c])}>{choiceLabel(c, names)}</Text>
                   <Text className="text-xs text-muted">{HINT[c]}</Text>
                 </View>

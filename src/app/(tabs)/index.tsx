@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -32,7 +33,10 @@ export default function CourtScreen() {
   const now = useNow();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
+  const canVote = daily ? !daily.myVote && !daily.closed && daily.role === 'juror' : false;
+
   return (
+    <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
@@ -75,9 +79,13 @@ export default function CourtScreen() {
                   {daily.category}
                 </Chip>
               </View>
-              <SerifText className="text-3xl font-semibold leading-10 text-foreground">{daily.title}</SerifText>
-              <Text className="text-base leading-6 text-foreground">{daily.story}</Text>
-              <MonoText className="text-xs tracking-widest text-muted">{`${daily.sideA} VS. ${daily.sideB}`.toUpperCase()}</MonoText>
+              <SerifText className={canVote ? 'text-2xl font-semibold leading-8 text-foreground' : 'text-3xl font-semibold leading-10 text-foreground'}>{daily.title}</SerifText>
+              <Text className="text-base leading-6 text-foreground" numberOfLines={canVote ? 2 : undefined}>
+                {daily.story}
+              </Text>
+              {canVote ? null : (
+<MonoText className="text-xs tracking-widest text-muted">{`${daily.sideA} VS. ${daily.sideB}`.toUpperCase()}</MonoText>
+)}
               {daily.closesAt ? (
                 <MonoText className="text-xs font-bold text-guilty">
                   {daily.total === null ? '' : `${daily.total} ${daily.total === 1 ? 'vote' : 'votes'} · `}
@@ -87,12 +95,12 @@ export default function CourtScreen() {
             </View>
           </View>
 
-          {daily.myVote || daily.closed || daily.role !== 'juror' ? null : (
+          {canVote ? (
             <View className="gap-3">
               <Text className="text-sm font-semibold uppercase tracking-wide text-muted">How does the jury find?</Text>
               <VoteGrid key={daily.id} names={daily} onVote={castVote} busy={voting} />
             </View>
-          )}
+          ) : null}
 
           {daily.counts && daily.total !== null ? (
             <Card>
@@ -128,5 +136,7 @@ export default function CourtScreen() {
         </Button>
       </Card>
     </ScrollView>
+    <StatusBarScrim />
+    </View>
   );
 }

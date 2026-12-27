@@ -15,3 +15,5 @@ Sassy, Rude and Lighthearted judges are one-time purchases (`court/judges.ts`), 
 Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); not published as of 2026-12-27.
 
 GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built on GitHub) was merged over dev. Main's public cases, deadlines, blocking and Case of the Day replaced dev's earlier versions. Migration 0008_undo_dev_court_tables removes dev's old columns and tables so that main's migrations (journal idx 9-11) apply on top.
+
+- Bundle ID: iOS bundleIdentifier and Android package are both `com.starrhauslabs.groupchatcourt` (chosen by the user 2026-12-27). Permanent once the app exists in App Store Connect; never change it.

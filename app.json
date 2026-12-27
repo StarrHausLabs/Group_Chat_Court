@@ -7,9 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "groupchatcourt",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "bundleIdentifier": "com.starrhauslabs.groupchatcourt"
+    },
     "android": {
-      "package": "app.newly.preview",
+      "package": "com.starrhauslabs.groupchatcourt",
       "predictiveBackGestureEnabled": false
     },
     "web": {

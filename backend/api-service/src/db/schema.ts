@@ -246,3 +246,10 @@ export const judgePurchases = apiSchema.table(
   },
   (t) => ({ pk: primaryKey({ columns: [t.store, t.transaction_id] }), userIdx: index('judge_purchases_user_idx').on(t.user_id) }),
 );
+
+// Judges an admin has switched on or off. A judge with no row uses its default (hidden judges start off).
+export const judgeSettings = apiSchema.table('judge_settings', {
+  judge: text('judge').primaryKey(),
+  enabled: boolean('enabled').notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

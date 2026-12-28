@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { and, eq } from 'drizzle-orm'
-import { PAID_JUDGES, PRODUCT_IDS } from '../court/judges'
+import { PRODUCT_IDS, liveJudges } from '../court/judges'
 import { StoreError, appleTransaction, googlePurchase, storeReady, type Store } from '../court/purchases'
 import { createDb, type DB } from '../db/client'
 import { judgePurchases } from '../db/schema'
@@ -13,14 +13,16 @@ judgeRoutes.use('/judges/*', authMiddleware)
 
 async function ownedBy(db: DB, userId: string): Promise<string[]> {
   const rows = await db.select({ judge: judgePurchases.judge }).from(judgePurchases).where(eq(judgePurchases.user_id, userId))
-  return [...new Set(rows.map((r) => r.judge))]
+  // A judge that is switched off, or retired, can't be picked, so the app isn't told about it.
+  const live: string[] = await liveJudges(db)
+  return [...new Set(rows.map((r) => r.judge))].filter((j) => live.includes(j))
 }
 
 judgeRoutes.get('/judges', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   return c.json({
     owned: await ownedBy(db, c.get('userId')),
-    products: PAID_JUDGES.map((judge) => ({ judge, productId: PRODUCT_IDS[judge] })),
+    products: (await liveJudges(db)).map((judge) => ({ judge, productId: PRODUCT_IDS[judge] })),
     // The app sells nothing the server couldn't confirm afterwards.
     ready: { apple: storeReady(c.env, 'apple'), google: storeReady(c.env, 'google') },
   })

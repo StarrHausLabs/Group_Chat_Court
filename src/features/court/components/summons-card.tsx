@@ -1,5 +1,6 @@
 import { Button } from 'heroui-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';

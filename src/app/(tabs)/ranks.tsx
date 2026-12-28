@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+
+import { Card } from '@/components/card';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
+import { Text } from '@/components/text';
+import { Court } from '@/constants/theme';
+import { InitialDisc } from '@/features/court/components/initial-disc';
+import { SerifText } from '@/features/court/components/serif-text';
+import { useCourtStore } from '@/features/court/store/court-store';
+import type { RankedJuror } from '@/features/court/types/court';
+import { RANKED_VOTES, rankProgress } from '@/features/court/utils/verdicts';
+import { apiGet } from '@/lib/api';
+import { cn } from '@/lib/cn';
+
+
+function Podium({ jurors }: { jurors: RankedJuror[] }) {
+  // Second, first, third, left to right.
+  const order = [{ place: 1 }, { place: 0 }, { place: 2 }];
+  return (
+    <View className="flex-row items-start justify-center gap-3">
+      {order.map((spot) => {
+        const j = jurors[spot.place];
+        if (!j) return <View key={spot.place} className="flex-1" />;
+        const first = spot.place === 0;
+        return (
+          <View key={spot.place} className={cn('flex-1 items-center gap-2', first ? 'pt-0' : spot.place === 1 ? 'pt-6' : 'pt-10')}>
+            <View
+              className={cn('items-center justify-center rounded-full border-4 bg-surface', first ? 'size-24 border-gold' : spot.place === 1 ? 'size-18 border-foreground' : 'size-18 border-bronze')}
+              style={first ? { boxShadow: Court.goldGlow } : undefined}>
+              <Text className={cn('font-display', first ? 'text-5xl text-gold' : spot.place === 1 ? 'text-3xl text-foreground' : 'text-3xl text-bronze')}>
+                {j.nickname.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
+              {j.isMe ? 'You' : j.nickname}
+            </Text>
+            <Text className={cn('font-display text-2xl', first ? 'text-gold' : spot.place === 1 ? 'text-foreground' : 'text-bronze')}>{`${j.match}%`}</Text>
+            <Text className="text-xs text-muted">{`#${spot.place + 1} · ${j.rank ?? ''}`}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function RanksScreen() {
+  const [jurors, setJurors] = useState<RankedJuror[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const record = useCourtStore((s) => s.record);
+  const loadRecord = useCourtStore((s) => s.loadRecord);
+
+  const load = () =>
+    Promise.all([
+      apiGet<{ jurors: RankedJuror[] }>('/jurors/leaderboard')
+        .then((r) => (setJurors(r.jurors), setError(null)))
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : 'The rankings couldn’t load.')),
+      loadRecord().catch(() => {}),
+    ]);
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const mine = record ? rankProgress(record) : null;
+  const rest = jurors?.slice(3) ?? [];
+
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Court.gold} />}>
+        <View className="gap-1">
+          <SerifText className="text-4xl text-foreground" accessibilityRole="header">
+            TOP JURORS
+          </SerifText>
+          <Text className="text-sm leading-5 text-muted">
+            Ranked by how often they vote with the majority. {RANKED_VOTES} counted votes and a nickname get you listed.
+          </Text>
+        </View>
+
+        {record && mine ? (
+          <Card tone="violet">
+            <View className="flex-row items-center gap-3">
+              <InitialDisc name={record.nickname ?? 'You'} tone="violet" size="md" />
+              <View className="flex-1 gap-0.5">
+                <Text className="text-xs font-semibold uppercase text-violet">Your rank</Text>
+                <SerifText className="text-2xl text-foreground">{(record.rank ?? 'Not ranked yet').toUpperCase()}</SerifText>
+              </View>
+              <View className="items-end">
+                <SerifText className="text-4xl text-gold">{record.match === null ? '–' : `${record.match}%`}</SerifText>
+                <Text className="text-xs text-muted">match</Text>
+              </View>
+            </View>
+            <View className="h-2 overflow-hidden rounded-full bg-background">
+              <View className="h-2 rounded-full bg-gold" style={{ width: `${Math.round(mine.progress * 100)}%` }} />
+            </View>
+            <Text className="text-sm text-foreground">{mine.hint}</Text>
+          </Card>
+        ) : null}
+
+        {jurors?.length ? (
+          <View className="gap-6">
+            <Podium jurors={jurors} />
+            {rest.length ? (
+              <Card list>
+                {rest.map((j, i) => (
+                  <View key={`${i}-${j.nickname}`} className="flex-row items-center gap-3 py-3">
+                    <Text className="w-6 text-sm font-bold text-muted">{i + 4}</Text>
+                    <InitialDisc name={j.nickname} tone="violet" size="sm" />
+                    <View className="flex-1">
+                      <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+                        {j.isMe ? `${j.nickname} (you)` : j.nickname}
+                      </Text>
+                      <Text className="text-xs text-muted">{[j.rank, j.rebel ? 'Rebel Juror' : null, `${j.counted} votes`].filter(Boolean).join(' · ')}</Text>
+                    </View>
+                    <SerifText className="text-2xl text-gold">{`${j.match}%`}</SerifText>
+                  </View>
+                ))}
+              </Card>
+            ) : null}
+          </View>
+        ) : (
+          <Card>
+            {!jurors && !error ? <ActivityIndicator color={Court.gold} /> : null}
+            <Text className="text-base text-muted">{error ?? (jurors ? 'No one is ranked yet. The bench is open.' : 'Counting the votes…')}</Text>
+          </Card>
+        )}
+      </ScrollView>
+      <StatusBarScrim />
+    </View>
+  );
+}

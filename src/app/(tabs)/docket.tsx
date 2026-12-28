@@ -1,6 +1,7 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';

@@ -1,6 +1,7 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
@@ -82,7 +83,7 @@ export default function RecordScreen() {
           </Card>
 
           <Card list>
-            <ListRow title="Leaderboard" onPress={() => router.push('/leaderboard')} />
+            <ListRow title="Leaderboard" onPress={() => router.push('/ranks')} />
             <ListRow title="Judges" onPress={() => router.push('/judges')} />
             {s.isAdmin ? <ListRow title="Cases to review" onPress={() => router.push('/moderation')} /> : null}
           </Card>

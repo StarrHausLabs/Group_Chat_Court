@@ -1,12 +1,18 @@
-import { Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { Presets } from 'react-native-pulsar';
 
 import { Card } from '@/components/card';
-import { CountUp } from '@/features/court/components/count-up';
-import { MonoText } from '@/features/court/components/mono-text';
+import { Text } from '@/components/text';
+import { Court } from '@/constants/theme';
+import { Gavel, SoundBlock } from '@/features/court/components/gavel';
+import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
-import { VerdictStamp } from '@/features/court/components/verdict-stamp';
 import type { CourtCase, Ruling } from '@/features/court/types/court';
-import { DISCLAIMER, findingLine, judgeName, share } from '@/features/court/utils/verdicts';
+import { DISCLAIMER, RULING_STAMP, blameLine, judgeName, share } from '@/features/court/utils/verdicts';
+import { cn } from '@/lib/cn';
+import { durations, timing } from '@/lib/motion';
 
 interface VerdictCardProps {
   courtCase: CourtCase;
@@ -14,46 +20,89 @@ interface VerdictCardProps {
   animate: boolean;
 }
 
+const RAISED = 38;
+
+/** Gavel strike, then the word, then the sentence. Still and instant with Reduce Motion. */
 export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps) {
+  const reduced = useReducedMotion();
+  const play = animate && !reduced;
+  const swing = useSharedValue(play ? RAISED : 0);
+  const word = useSharedValue(play ? 0 : 1);
+  const sentence = useSharedValue(play ? 0 : 1);
+
+  useEffect(() => {
+    if (!animate) return;
+    if (!play) {
+      Presets.System.notificationSuccess();
+      return;
+    }
+    swing.set(withDelay(durations.base, withTiming(0, timing.exit)));
+    word.set(withDelay(durations.base + durations.fast, withTiming(1, timing.enter)));
+    sentence.set(withDelay(durations.base + durations.fast + durations.gentle, withTiming(1, timing.enter)));
+    const strike = setTimeout(() => Presets.System.impactHeavy(), durations.base + durations.fast);
+    const land = setTimeout(() => Presets.System.notificationSuccess(), durations.base + durations.fast * 2 + durations.base);
+    return () => {
+      clearTimeout(strike);
+      clearTimeout(land);
+    };
+  }, [animate, play, swing, word, sentence]);
+
+  const gavelStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${swing.get()}deg` }] }));
+  const wordStyle = useAnimatedStyle(() => ({ opacity: word.get(), transform: [{ scale: 1.25 - word.get() * 0.25 }] }));
+  const sentenceStyle = useAnimatedStyle(() => ({ opacity: sentence.get(), transform: [{ translateY: (1 - sentence.get()) * 12 }] }));
+
   const verdict = c.verdict;
   const pct = ruling !== 'hung' && c.counts && c.total ? share(c.counts, c.total, ruling) : null;
+  const guilty = ruling === 'side_a' || ruling === 'side_b' || ruling === 'both';
+  const blamed = ruling === 'side_a' ? c.sideA : ruling === 'side_b' ? c.sideB : null;
+
   return (
-    <Card>
-      <View className="items-center gap-4 py-2" testID="verdict-card">
-        <MonoText className="text-xs tracking-widest text-muted">THE JURY HAS DECIDED</MonoText>
-        <VerdictStamp ruling={ruling} animate={animate} />
-        <SerifText className="text-center text-xl font-semibold leading-7 text-foreground">{findingLine(ruling, c)}</SerifText>
-        {pct === null ? null : (
-          <View className="flex-row items-baseline gap-2">
-            <CountUp value={pct} run={animate} suffix="%" className="text-3xl font-bold text-foreground" />
-            <Text className="text-sm font-semibold uppercase text-muted">of the jury agreed</Text>
-          </View>
-        )}
+    <View className="gap-5" testID="verdict-card">
+      <View className="items-center">
+        <Animated.View style={[{ transformOrigin: '92% 40%' }, gavelStyle]}>
+          <Gavel />
+        </Animated.View>
+        <View className="flex-row">
+          <SoundBlock />
+        </View>
       </View>
+
+      <Animated.View style={wordStyle} className="items-center gap-3">
+        <Text className="text-xs font-semibold uppercase tracking-widest text-muted">The jury has decided</Text>
+        {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
+        <Text
+          className={cn('text-center font-display', guilty ? 'text-7xl text-gold' : 'text-5xl text-foreground')}
+          style={guilty ? { textShadowColor: Court.gold, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : undefined}
+          adjustsFontSizeToFit
+          numberOfLines={1}>
+          {RULING_STAMP[ruling]}
+        </Text>
+        <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
+      </Animated.View>
+
       {verdict ? (
-        <>
-          <View className="h-px bg-border" />
-          {verdict.headline ? <SerifText className="text-xl font-semibold leading-7 text-foreground">{verdict.headline}</SerifText> : null}
-          {verdict.reasoning ? <Text className="text-base leading-6 text-foreground">{verdict.reasoning}</Text> : null}
-          {verdict.firstSentence ? (
-            <View className="gap-1">
-              <MonoText className="text-xs tracking-widest text-muted">
-                FIRST SENTENCE · {verdict.review === 'too_soft' ? 'TOO SOFT' : 'TOO HARSH'}
-              </MonoText>
-              <SerifText className="text-base italic leading-6 text-muted line-through">{verdict.firstSentence}</SerifText>
-            </View>
-          ) : null}
-          <View className="gap-1">
-            <MonoText className="text-xs tracking-widest text-muted">
-              {verdict.final ? 'FINAL SENTENCE' : ruling === 'no_one' ? 'PEACE ORDER' : 'SENTENCE'} · {judgeName(c.judge).toUpperCase()}
-            </MonoText>
-            <SerifText className="text-lg italic leading-7 text-foreground" testID="sentence">
+        <Animated.View style={sentenceStyle}>
+          <Card tone="gold">
+            {verdict.headline ? <SerifText className="text-2xl text-foreground">{verdict.headline}</SerifText> : null}
+            {verdict.reasoning ? <Text className="text-base leading-6 text-foreground">{verdict.reasoning}</Text> : null}
+            {verdict.firstSentence ? (
+              <View className="gap-1">
+                <Text className="text-xs font-semibold uppercase tracking-widest text-muted">
+                  First sentence · {verdict.review === 'too_soft' ? 'too soft' : 'too harsh'}
+                </Text>
+                <Text className="text-base leading-6 text-muted line-through">{verdict.firstSentence}</Text>
+              </View>
+            ) : null}
+            <Text className="text-xs font-bold uppercase tracking-widest text-gold">
+              {verdict.final ? 'Final sentence' : ruling === 'no_one' ? 'Peace order' : 'The sentence'} · {judgeName(c.judge)}
+            </Text>
+            <Text className="text-lg font-semibold leading-7 text-foreground" testID="sentence">
               {verdict.sentence}
-            </SerifText>
-          </View>
-        </>
+            </Text>
+          </Card>
+        </Animated.View>
       ) : null}
-      <Text className="text-xs text-muted">{DISCLAIMER}</Text>
-    </Card>
+      <Text className="text-center text-xs text-muted">{DISCLAIMER}</Text>
+    </View>
   );
 }

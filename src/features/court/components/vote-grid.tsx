@@ -1,37 +1,29 @@
 import { Button } from 'heroui-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Pressable, pressHaptic } from '@/components/pressable';
+import { Text } from '@/components/text';
+import { Court } from '@/constants/theme';
 import type { Choice } from '@/features/court/types/court';
 import { choiceLabel, type SideNames } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 
-const EDGE: Record<Choice, string> = {
-  side_a: 'border-guilty',
-  side_b: 'border-accent',
-  both: 'border-split',
-  no_one: 'border-innocent',
+const FILL: Record<Choice, string> = {
+  side_a: 'bg-gold',
+  side_b: 'bg-violet',
+  both: 'bg-surface-secondary',
+  no_one: 'bg-surface-secondary',
 };
 
 const INK: Record<Choice, string> = {
-  side_a: 'text-guilty',
-  side_b: 'text-accent',
-  both: 'text-split',
-  no_one: 'text-innocent',
+  side_a: 'text-gold-ink',
+  side_b: 'text-violet-ink',
+  both: 'text-foreground',
+  no_one: 'text-foreground',
 };
 
-const HINT: Record<Choice, string> = {
-  side_a: 'They’re in the wrong',
-  side_b: 'They’re in the wrong',
-  both: 'Everyone’s to blame',
-  no_one: 'A misunderstanding',
-};
-
-const ROWS: Choice[][] = [
-  ['side_a', 'side_b'],
-  ['both', 'no_one'],
-];
+const GLOW: Partial<Record<Choice, string>> = { side_a: Court.goldGlow, side_b: Court.violetGlow };
 
 interface VoteGridProps {
   names: SideNames;
@@ -39,36 +31,56 @@ interface VoteGridProps {
   busy: boolean;
 }
 
+function label(c: Choice, names: SideNames): string {
+  if (c === 'both') return 'Both guilty';
+  if (c === 'no_one') return 'Misunderstanding';
+  return choiceLabel(c, names);
+}
+
 /** Pick, then confirm: a vote can't be changed. */
 export function VoteGrid({ names, onVote, busy }: VoteGridProps) {
   const [picked, setPicked] = useState<Choice | null>(null);
+  const someone = picked !== null;
+
+  const option = (c: Choice, tall: boolean) => {
+    const dim = someone && picked !== c;
+    return (
+      <View key={c} className="flex-1">
+        <Pressable
+          testID={`vote-${c.replace('_', '-')}`}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: picked === c }}
+          accessibilityLabel={choiceLabel(c, names)}
+          isDisabled={busy}
+          onPress={() => setPicked(c)}>
+          <View
+            className={cn(
+              'items-center justify-center rounded-xl px-3',
+              tall ? 'min-h-14' : 'min-h-11',
+              FILL[c],
+              picked === c ? 'border-2 border-foreground' : 'border-2 border-transparent',
+              dim ? 'opacity-40' : 'opacity-100',
+            )}
+            style={picked === c && GLOW[c] ? { boxShadow: GLOW[c] } : undefined}>
+            <Text className={cn('text-center font-bold', tall ? 'text-base' : 'text-sm', INK[c])} numberOfLines={2}>
+              {label(c, names)}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+    );
+  };
+
   return (
     <View className="gap-3">
-      {ROWS.map((row) => (
-        <View key={row[0]} className="flex-row gap-3">
-          {row.map((c) => (
-            <View key={c} className="flex-1">
-              <Pressable
-                className="flex-1"
-                testID={`vote-${c.replace('_', '-')}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: picked === c }}
-                accessibilityLabel={choiceLabel(c, names)}
-                isDisabled={busy}
-                onPress={() => setPicked(c)}>
-                <View className={cn('min-h-16 flex-1 justify-center gap-1 rounded-xl border-2 p-3', EDGE[c], picked === c ? 'bg-surface-tertiary' : 'bg-surface')}>
-                  <Text className={cn('text-base font-black', INK[c])}>{choiceLabel(c, names)}</Text>
-                  <Text className="text-xs text-muted">{HINT[c]}</Text>
-                </View>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ))}
-      <Button testID="cast-vote" isDisabled={!picked || busy} onPress={() => (pressHaptic(), picked && onVote(picked))}>
-        {busy ? 'Sealing your ballot…' : 'Cast my final vote'}
-      </Button>
-      <Text className="px-1 text-sm text-muted">One vote, no changes. You’ll see how everyone else voted once yours is in.</Text>
+      <View className="flex-row gap-3">{(['side_a', 'side_b'] as Choice[]).map((c) => option(c, true))}</View>
+      <View className="flex-row gap-3">{(['both', 'no_one'] as Choice[]).map((c) => option(c, false))}</View>
+      {someone ? (
+        <Button testID="cast-vote" isDisabled={busy} onPress={() => (pressHaptic(), picked ? onVote(picked) : null)}>
+          {busy ? 'Sealing your ballot…' : 'Cast my final vote'}
+        </Button>
+      ) : null}
+      <Text className="px-1 text-center text-xs text-muted">One vote, no changes. The jury’s split shows once yours is in.</Text>
     </View>
   );
 }

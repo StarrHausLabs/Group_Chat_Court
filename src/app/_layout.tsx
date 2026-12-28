@@ -1,18 +1,27 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { BarlowCondensed_800ExtraBold_Italic } from '@expo-google-fonts/barlow-condensed';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { useFonts } from 'expo-font';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useColorScheme } from 'react-native';
+import { Uniwind } from 'uniwind';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
-import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
+import { Court } from '@/constants/theme';
 
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;
@@ -57,6 +66,14 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 // not an app.json plugin option.
 hideExpoDeveloperUi();
 
+// The court is a night room: dark on every device.
+Uniwind.setTheme('dark');
+
+const CourtTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: Court.bg, card: Court.card, primary: Court.gold },
+};
+
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
     ingestKey: newlyIngestKey,
@@ -76,19 +93,23 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
 // pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
 // native module set is fixed up front and screen work hot-reloads without a native rebuild.
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded] = useFonts({
+    BarlowCondensed_800ExtraBold_Italic,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
-          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
-                toggle switches via useThemeSwitch() and the circular reveal plays. */}
-            <ThemeSwitchHost>
-              <AuthProvider>
-                <RootStack />
-              </AuthProvider>
-            </ThemeSwitchHost>
+          <ThemeProvider value={CourtTheme}>
+            <AuthProvider>
+              <RootStack />
+            </AuthProvider>
           </ThemeProvider>
         </HeroUINativeProvider>
       </KeyboardProvider>
@@ -113,7 +134,6 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="join/[code]" />
         <Stack.Screen name="claim/[key]" />
         <Stack.Screen name="judges" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="leaderboard" />
         <Stack.Screen name="moderation" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

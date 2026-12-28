@@ -1,4 +1,5 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { MonoText } from '@/features/court/components/mono-text';
 import type { Choice } from '@/features/court/types/court';
@@ -6,8 +7,8 @@ import { CHOICES, choiceLabel, share, type SideNames } from '@/features/court/ut
 import { cn } from '@/lib/cn';
 
 const FILL: Record<Choice, string> = {
-  side_a: 'bg-guilty',
-  side_b: 'bg-accent',
+  side_a: 'bg-gold',
+  side_b: 'bg-violet',
   both: 'bg-split',
   no_one: 'bg-innocent',
 };

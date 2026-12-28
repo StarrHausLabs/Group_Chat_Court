@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Button, Input, Label, Switch, TextField } from 'heroui-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Pressable, pressHaptic } from '@/components/pressable';

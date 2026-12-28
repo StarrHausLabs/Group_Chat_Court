@@ -1,7 +1,7 @@
-import { Text, type TextProps } from 'react-native';
+import { type TextProps } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
+import { Text } from '@/components/text';
 
-export function MonoText({ style, ...rest }: TextProps) {
-  return <Text {...rest} style={[{ fontFamily: Fonts?.mono }, style]} />;
+export function MonoText({ className, ...rest }: TextProps & { className?: string }) {
+  return <Text {...rest} className={`font-sans-semibold ${className ?? ''}`} />;
 }

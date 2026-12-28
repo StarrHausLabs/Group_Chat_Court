@@ -1,9 +1,12 @@
 import { Button, Chip, TextArea } from 'heroui-native';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
+import { Court } from '@/constants/theme';
+import { InitialDisc } from '@/features/court/components/initial-disc';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
@@ -35,7 +38,7 @@ export default function CaseScreen() {
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6"
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} />}>
+      refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} tintColor={Court.gold} />}>
       <View className="flex-row items-center justify-between">
         <BackLink />
         {c?.code ? <MonoText className="text-xs tracking-widest text-muted">CODE {c.code}</MonoText> : null}
@@ -56,16 +59,18 @@ export default function CaseScreen() {
                 </Chip>
               ) : null}
             </View>
-            <SerifText className="text-3xl font-semibold leading-10 text-foreground">{c.title}</SerifText>
+            <SerifText className="text-4xl leading-10 text-foreground">{c.title}</SerifText>
             {c.closesAt ? (
               <View className="gap-1">
-                <MonoText className="text-sm font-bold text-guilty">{closesIn(c.closesAt, s.now)}</MonoText>
+                <MonoText className="text-sm font-bold text-gold">{closesIn(c.closesAt, s.now)}</MonoText>
                 <Text className="text-sm text-muted">
                   {s.closed ? 'Closed' : 'Voting ends'} {closingTime(c.closesAt)}
                 </Text>
               </View>
             ) : null}
           </View>
+
+          {c.ruling && !waiting ? <VerdictCard courtCase={c} ruling={c.ruling} animate={s.justRuled} /> : null}
 
           {c.underReview ? (
             <Card>
@@ -86,19 +91,21 @@ export default function CaseScreen() {
             />
           ) : (
             <View className="gap-6">
-              <Section title={c.sideA}>
+              <Section title={`${c.sideA}’s side`}>
                 <Card>
+                  <SideHead name={c.sideA} side="a" />
                   <Text className="text-base leading-6 text-foreground">{c.story}</Text>
                   {c.rebuttalA ? <Rebuttal text={c.rebuttalA} /> : null}
                 </Card>
               </Section>
 
-              <Section title={c.sideB}>
+              <Section title={`${c.sideB}’s side`}>
                 <Card>
+                  <SideHead name={c.sideB} side="b" />
                   {c.defense ? (
                     <Text className="text-base leading-6 text-foreground">{c.defense}</Text>
                   ) : (
-                    <SerifText className="text-lg italic text-muted">They haven’t told their side.</SerifText>
+                    <Text className="text-base text-muted">They haven’t told their side.</Text>
                   )}
                   {c.rebuttalB ? <Rebuttal text={c.rebuttalB} /> : null}
                   {c.canAnswer && !s.closed ? (
@@ -148,10 +155,6 @@ export default function CaseScreen() {
                     ))}
                   </Card>
                 </Section>
-              ) : null}
-
-              {c.ruling ? (
-                <VerdictCard courtCase={c} ruling={c.ruling} animate={s.justRuled} />
               ) : null}
 
               {c.judgeDue || (s.closed && !c.ruling) ? (
@@ -207,7 +210,7 @@ export default function CaseScreen() {
               {sharing.share ? (
                 <View className="gap-3">
                   <Button testID="share-case" onPress={() => (pressHaptic(), sharing.share?.())} isDisabled={sharing.sharing}>
-                    Share this case
+                    {c.ruling ? 'Send it to the group chat' : 'Share this case'}
                   </Button>
                   <View className="flex-row gap-3">
                     <View className="flex-1">
@@ -285,6 +288,15 @@ function Rebuttal({ text }: { text: string }) {
     <View className="gap-1">
       <MonoText className="text-xs tracking-widest text-muted">REBUTTAL</MonoText>
       <Text className="text-base italic leading-6 text-foreground">{text}</Text>
+    </View>
+  );
+}
+
+function SideHead({ name, side }: { name: string; side: 'a' | 'b' }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <InitialDisc name={name} tone={side === 'a' ? 'gold' : 'violet'} size="sm" />
+      <Text className={side === 'a' ? 'text-base font-bold text-gold' : 'text-base font-bold text-violet'}>{name}</Text>
     </View>
   );
 }

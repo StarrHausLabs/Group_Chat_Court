@@ -22,109 +22,135 @@
 /* @newly:tokens:start — the lock_design step and the refine path rewrite EVERYTHING
  * between these markers. Hand-edits here are allowed but will be replaced on refine. */
 
-/* "Legal pad & rubber stamp" — yellow legal pad by day, night docket navy by night.
- * Verdict colors: guilty (stamp red), innocent (acquittal green), split (both wrong
- * amber), rule (ruled-line blue). gold + gold-ink: the "Both Sides In" badge,
- * plain + plain-ink: the "One Side Only" label. */
+/* "Night court" — near-black room, gold for side A and the verdict, violet for side B.
+ * Dark only: both variants carry the same values. */
 @layer theme {
   :root {
     @variant light {
-      --background: #f8efa8;
-      --foreground: #1c2550;
-      --surface: #fff9d6;
-      --surface-foreground: #1c2550;
-      --surface-secondary: #f3e796;
-      --surface-secondary-foreground: #1c2550;
-      --surface-tertiary: #ecdf86;
-      --overlay: #fff9d6;
-      --overlay-foreground: #1c2550;
-      --muted: #5d6288;
-      --default: #efe39a;
-      --default-foreground: #1c2550;
-      --accent: #1c2550;
-      --accent-foreground: #fff9d6;
-      --field-background: #fff9d6;
-      --field-foreground: #1c2550;
-      --field-placeholder: #8a8daa;
-      --segment: #fff9d6;
-      --segment-foreground: #1c2550;
-      --border: #d9cd7c;
-      --separator: #c9bd6c;
-      --danger: #c8302a;
-      --danger-foreground: #fff9d6;
-      --success: #1e7d52;
-      --success-foreground: #fff9d6;
-      --color-guilty: #c8302a;
-      --color-innocent: #1e7d52;
-      --color-split: #c27a12;
-      --color-rule: #8fa9d6;
-      --color-paper: #fff9d6;
-      --color-plain: #dddcd6;
-      --color-plain-ink: #50535f;
-      --color-gold: #d9b84a;
-      --color-gold-ink: #1c2550;
+      --background: #0e0d10;
+      --foreground: #ffffff;
+      --surface: #17151a;
+      --surface-foreground: #ffffff;
+      --surface-secondary: #232027;
+      --surface-secondary-foreground: #ffffff;
+      --surface-tertiary: #2c2931;
+      --overlay: #17151a;
+      --overlay-foreground: #ffffff;
+      --muted: #a19dab;
+      --default: #232027;
+      --default-foreground: #ffffff;
+      --accent: #ffc53d;
+      --accent-foreground: #0e0d10;
+      --field-background: #17151a;
+      --field-foreground: #ffffff;
+      --field-placeholder: #6f6b78;
+      --segment: #2c2931;
+      --segment-foreground: #ffffff;
+      --border: #2a2730;
+      --separator: #2a2730;
+      --danger: #ff6b6b;
+      --danger-foreground: #0e0d10;
+      --success: #6fd6a0;
+      --success-foreground: #0e0d10;
+      --color-guilty: #ffc53d;
+      --color-innocent: #8d8996;
+      --color-split: #c9c5d1;
+      --color-rule: #2a2730;
+      --color-paper: #17151a;
+      --color-plain: #232027;
+      --color-plain-ink: #c9c5d1;
+      --color-gold: #ffc53d;
+      --color-gold-ink: #0e0d10;
+      --color-gold-deep: #3a2c08;
+      --color-violet: #ac92ff;
+      --color-violet-ink: #0e0d10;
+      --color-violet-deep: #2a1f5c;
+      --color-bronze: #c98a5a;
     }
     @variant dark {
-      --background: #141a2e;
-      --foreground: #f3e9a0;
-      --surface: #1d2540;
-      --surface-foreground: #f3e9a0;
-      --surface-secondary: #252e4d;
-      --surface-secondary-foreground: #f3e9a0;
-      --surface-tertiary: #2d375a;
-      --overlay: #1d2540;
-      --overlay-foreground: #f3e9a0;
-      --muted: #a3a8c6;
-      --default: #252e4d;
-      --default-foreground: #f3e9a0;
-      --accent: #f3e9a0;
-      --accent-foreground: #141a2e;
-      --field-background: #1d2540;
-      --field-foreground: #f3e9a0;
-      --field-placeholder: #7a80a3;
-      --segment: #2d375a;
-      --segment-foreground: #f3e9a0;
-      --border: #2f3a60;
-      --separator: #3a4a78;
-      --danger: #f0574f;
-      --danger-foreground: #141a2e;
-      --success: #4fc88e;
-      --success-foreground: #141a2e;
-      --color-guilty: #f0574f;
-      --color-innocent: #4fc88e;
-      --color-split: #f0a53a;
-      --color-rule: #3a4a78;
-      --color-paper: #1d2540;
-      --color-plain: #3b3f4b;
-      --color-plain-ink: #d3d5dc;
-      --color-gold: #cfae45;
-      --color-gold-ink: #141a2e;
+      --background: #0e0d10;
+      --foreground: #ffffff;
+      --surface: #17151a;
+      --surface-foreground: #ffffff;
+      --surface-secondary: #232027;
+      --surface-secondary-foreground: #ffffff;
+      --surface-tertiary: #2c2931;
+      --overlay: #17151a;
+      --overlay-foreground: #ffffff;
+      --muted: #a19dab;
+      --default: #232027;
+      --default-foreground: #ffffff;
+      --accent: #ffc53d;
+      --accent-foreground: #0e0d10;
+      --field-background: #17151a;
+      --field-foreground: #ffffff;
+      --field-placeholder: #6f6b78;
+      --segment: #2c2931;
+      --segment-foreground: #ffffff;
+      --border: #2a2730;
+      --separator: #2a2730;
+      --danger: #ff6b6b;
+      --danger-foreground: #0e0d10;
+      --success: #6fd6a0;
+      --success-foreground: #0e0d10;
+      --color-guilty: #ffc53d;
+      --color-innocent: #8d8996;
+      --color-split: #c9c5d1;
+      --color-rule: #2a2730;
+      --color-paper: #17151a;
+      --color-plain: #232027;
+      --color-plain-ink: #c9c5d1;
+      --color-gold: #ffc53d;
+      --color-gold-ink: #0e0d10;
+      --color-gold-deep: #3a2c08;
+      --color-violet: #ac92ff;
+      --color-violet-ink: #0e0d10;
+      --color-violet-deep: #2a1f5c;
+      --color-bronze: #c98a5a;
     }
   }
 }
 
-/* Base corner radius — crisp paper corners. */
 @theme {
-  --radius: 0.5rem;
-  --color-guilty: #c8302a;
-  --color-innocent: #1e7d52;
-  --color-split: #c27a12;
-  --color-rule: #8fa9d6;
-  --color-paper: #fff9d6;
-  --color-plain: #dddcd6;
-  --color-plain-ink: #50535f;
-  --color-gold: #d9b84a;
-  --color-gold-ink: #1c2550;
+  --radius: 0.75rem;
+  --color-guilty: #ffc53d;
+  --color-innocent: #8d8996;
+  --color-split: #c9c5d1;
+  --color-rule: #2a2730;
+  --color-paper: #17151a;
+  --color-plain: #232027;
+  --color-plain-ink: #c9c5d1;
+  --color-gold: #ffc53d;
+  --color-gold-ink: #0e0d10;
+  --color-gold-deep: #3a2c08;
+  --color-violet: #ac92ff;
+  --color-violet-ink: #0e0d10;
+  --color-violet-deep: #2a1f5c;
+  --color-bronze: #c98a5a;
+  --font-display: 'BarlowCondensed_800ExtraBold_Italic';
+  --font-sans: 'PlusJakartaSans_400Regular';
+  --font-sans-medium: 'PlusJakartaSans_500Medium';
+  --font-sans-semibold: 'PlusJakartaSans_600SemiBold';
+  --font-sans-bold: 'PlusJakartaSans_700Bold';
+  --font-sans-extrabold: 'PlusJakartaSans_800ExtraBold';
 }
 /* @newly:tokens:end */
 
-/* Web-only display fonts (native uses the system font stack: SF Pro / Roboto). */
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+
+/* HeroUI's own labels use weight classes; point each weight at the matching
+ * Plus Jakarta Sans file so they never fall back to the system font. */
+@utility font-medium {
+  font-family: 'PlusJakartaSans_500Medium';
+}
+@utility font-semibold {
+  font-family: 'PlusJakartaSans_600SemiBold';
+}
+@utility font-bold {
+  font-family: 'PlusJakartaSans_700Bold';
+}
+@utility font-extrabold {
+  font-family: 'PlusJakartaSans_800ExtraBold';
+}
+@utility font-black {
+  font-family: 'PlusJakartaSans_800ExtraBold';
 }

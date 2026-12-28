@@ -1,13 +1,14 @@
 import type { Ref } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { MonoText } from '@/features/court/components/mono-text';
+import { Card } from '@/components/card';
+import { Text } from '@/components/text';
+import { Court } from '@/constants/theme';
+import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
-import { SidesBadge } from '@/features/court/components/sides-badge';
-import { VerdictStamp } from '@/features/court/components/verdict-stamp';
 import type { CourtCase } from '@/features/court/types/court';
 import { duration } from '@/features/court/utils/deadline';
-import { DISCLAIMER, findingLine, teaser } from '@/features/court/utils/verdicts';
+import { RULING_STAMP, blameLine, share, teaser } from '@/features/court/utils/verdicts';
 
 const WIDTH = 360;
 const HEIGHT = 640;
@@ -20,41 +21,60 @@ interface ShareCardProps {
 
 /** The picture people share, drawn off screen. Nicknames only: no votes so far, and no evidence. */
 export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
+  const ruling = c.ruling;
+  const guilty = ruling === 'side_a' || ruling === 'side_b' || ruling === 'both';
+  const blamed = ruling === 'side_a' ? c.sideA : ruling === 'side_b' ? c.sideB : null;
+  const pct = ruling && ruling !== 'hung' && c.counts && c.total ? share(c.counts, c.total, ruling) : null;
+
   return (
     <View className="absolute" style={{ left: -WIDTH * 4, top: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View ref={ref} collapsable={false} testID="share-card" className="justify-between bg-background p-8" style={{ width: WIDTH, height: HEIGHT }}>
-        <View className="gap-4">
-          <MonoText className="text-xs tracking-widest text-guilty">THE GROUP CHAT COURT</MonoText>
-          <SidesBadge sides={c.sides} still />
-          <SerifText className="text-3xl font-semibold leading-10 text-foreground" numberOfLines={5} adjustsFontSizeToFit>
+        <View className="items-center gap-3">
+          <SerifText className="text-2xl text-gold">GROUP CHAT COURT</SerifText>
+          <SerifText className="text-center text-3xl leading-8 text-foreground" numberOfLines={3} adjustsFontSizeToFit>
             {c.title}
           </SerifText>
-          {c.ruling ? null : (
-            <Text className="text-lg leading-7 text-foreground" numberOfLines={4}>
-              {teaser(c.story)}
-            </Text>
-          )}
-          <Text className="text-base text-muted" numberOfLines={2}>
+          <Text className="text-sm text-muted" numberOfLines={1}>
             {c.sideA} vs. {c.sideB}
           </Text>
         </View>
-        {c.ruling ? (
-          <View className="gap-4">
-            <VerdictStamp ruling={c.ruling} animate={false} />
-            <Text className="text-center text-base font-semibold text-foreground">{findingLine(c.ruling, c)}</Text>
+
+        {ruling ? (
+          <View className="items-center gap-4">
+            {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
+            <Text
+              className={guilty ? 'text-center font-display text-7xl text-gold' : 'text-center font-display text-5xl text-foreground'}
+              style={guilty ? { textShadowColor: Court.gold, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : undefined}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
+              {RULING_STAMP[ruling]}
+            </Text>
+            <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
             {c.verdict ? (
-              <SerifText className="text-center text-lg italic leading-7 text-foreground" numberOfLines={7} adjustsFontSizeToFit>
-                {c.verdict.sentence}
-              </SerifText>
+              <View className="self-stretch">
+                <Card tone="gold">
+                  <Text className="text-xs font-bold uppercase tracking-widest text-gold">The sentence</Text>
+                  <Text className="text-base font-semibold leading-6 text-foreground" numberOfLines={6} adjustsFontSizeToFit>
+                    {c.verdict.sentence}
+                  </Text>
+                </Card>
+              </View>
             ) : null}
-            <Text className="text-center text-xs text-muted">{DISCLAIMER}</Text>
           </View>
         ) : (
-          <View className="gap-2">
-            <SerifText className="text-3xl font-bold text-foreground">You’re on the jury.</SerifText>
-            {c.closesAt ? <MonoText className="text-base font-bold text-guilty">{duration(c.closesAt, now)} left to vote</MonoText> : null}
+          <View className="items-center gap-3">
+            <Text className="text-center text-lg leading-7 text-foreground" numberOfLines={4}>
+              {teaser(c.story)}
+            </Text>
+            <SerifText className="text-5xl text-gold">YOU’RE ON THE JURY</SerifText>
+            {c.closesAt ? <Text className="text-base font-bold text-foreground">{duration(c.closesAt, now)} left to vote</Text> : null}
           </View>
         )}
+
+        <View className="flex-row items-center justify-between border-t border-border pt-3">
+          <SerifText className="text-lg text-gold">GROUP CHAT COURT</SerifText>
+          <Text className="text-xs font-semibold text-muted">Just for fun</Text>
+        </View>
       </View>
     </View>
   );

@@ -1,52 +1,88 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { useThemeColor } from 'heroui-native';
-import { useColorScheme } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
+import { View } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
+import { Text } from '@/components/text';
+import { Court } from '@/constants/theme';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const ITEMS: { name: string; label: string; icon: IconName; active: IconName }[] = [
+  { name: 'index', label: 'Home', icon: 'home-outline', active: 'home' },
+  { name: 'ranks', label: 'Ranks', icon: 'trophy-outline', active: 'trophy' },
+  { name: 'docket', label: 'My cases', icon: 'folder-outline', active: 'folder' },
+  { name: 'record', label: 'Profile', icon: 'person-outline', active: 'person' },
+];
+
+function TabItem({
+  item,
+  focused,
+  onPress,
+}: {
+  item: (typeof ITEMS)[number];
+  focused: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={`tab-${item.name}`}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={item.label}
+      className="flex-1 items-center gap-1 py-2">
+      <Ionicons
+        name={focused ? item.active : item.icon}
+        size={24}
+        color={focused ? Court.gold : Court.muted}
+      />
+      <Text className={focused ? 'text-xs font-bold text-accent' : 'text-xs font-semibold text-muted'}>
+        {item.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function CourtTabBar({ state, navigation }: BottomTabBarProps) {
+  const current = state.routes[state.index]?.name;
+  const go = (name: string) => {
+    if (current === name) return;
+    navigation.navigate(name);
+  };
+  const [first, second, third, fourth] = ITEMS;
+  return (
+    <View className="absolute bottom-0 left-0 right-0 flex-row items-center border-t border-border bg-background px-2 pt-1 pb-safe-offset-1">
+      <TabItem item={first} focused={current === first.name} onPress={() => go(first.name)} />
+      <TabItem item={second} focused={current === second.name} onPress={() => go(second.name)} />
+      <View className="flex-1 items-center">
+        <Pressable
+          onPress={() => router.push('/file-case')}
+          testID="tab-file-case"
+          accessibilityRole="button"
+          accessibilityLabel="File a case"
+          className="size-16 items-center justify-center rounded-full bg-accent"
+          style={{ boxShadow: Court.goldGlow }}>
+          <Ionicons name="add" size={34} color={Court.bg} />
+        </Pressable>
+      </View>
+      <TabItem item={third} focused={current === third.name} onPress={() => go(third.name)} />
+      <TabItem item={fourth} focused={current === fourth.name} onPress={() => go(fourth.name)} />
+    </View>
+  );
+}
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
-  // The selected tab tint tracks the brand ACCENT token (icon + label) — never the iOS
-  // default blue, so the native tab bar matches the app's design tokens.
-  const accent = useThemeColor('accent');
-
-  // ICON API — EXACT: the Icon takes the `sf` PROP (SF Symbol, iOS) + the `md` PROP
-  // (Material Symbol, Android). There is NO `sf:` URI protocol — a string in `src` is
-  // an invalid image source and renders a BLANK icon. `src={require(...png)}` is only
-  // for custom image assets (see src/assets/images/tabIcons/ if you need one).
-  // `disableAutomaticContentInsets` on EVERY Trigger. Do not remove it. Without it
-  // expo-router turns on a SECOND inset mechanism behind the screens' backs, and it
-  // stacks on top of the safe-area utility classes every screen already carries:
-  //   iOS: react-native-screens flips the screen's first descendant ScrollView to
-  //        contentInsetAdjustmentBehavior = Automatic, which insets top AND bottom.
-  //   Android: the screen gets wrapped in <SafeAreaView edges={{ bottom: true }}>.
-  // A screen root with `pt-safe-offset-2 pb-safe-offset-22` is then padded TWICE: the
-  // status bar counted twice on iOS (the giant band above the large title), the home
-  // indicator twice on both platforms. Switching it off here restores the invariant the
-  // whole design system rests on: the utility classes are the ONE inset mechanism, and a
-  // screen lays out the same on iOS and Android.
   return (
-    <NativeTabs backgroundColor={colors.background} tintColor={accent}>
-      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Court</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="building.columns.fill" md="gavel" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="discover" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Discover</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="docket" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Docket</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="folder.fill" md="folder" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="record" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Record</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.text.rectangle.fill" md="badge" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      tabBar={(props) => <CourtTabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: Court.bg } }}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="ranks" />
+      <Tabs.Screen name="docket" />
+      <Tabs.Screen name="record" />
+      <Tabs.Screen name="discover" options={{ href: null }} />
+    </Tabs>
   );
 }

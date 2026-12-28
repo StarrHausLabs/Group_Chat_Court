@@ -1,7 +1,8 @@
 import { Button } from 'heroui-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';

@@ -7,21 +7,34 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#1C2550',
-    background: '#F8EFA8',
-    backgroundElement: '#FFF9D6',
-    backgroundSelected: '#ECDF86',
-    textSecondary: '#5D6288',
-  },
-  dark: {
-    text: '#F3E9A0',
-    background: '#141A2E',
-    backgroundElement: '#1D2540',
-    backgroundSelected: '#2D375A',
-    textSecondary: '#A3A8C6',
-  },
+const dark = {
+  text: '#FFFFFF',
+  background: '#0E0D10',
+  backgroundElement: '#17151A',
+  backgroundSelected: '#232027',
+  textSecondary: '#A19DAB',
+};
+
+export const Colors = { light: dark, dark } as const;
+
+// Raw values for native-prop surfaces Uniwind cannot style (gradients, glows, Skia).
+export const Court = {
+  bg: '#0E0D10',
+  card: '#17151A',
+  muted: '#A19DAB',
+  gold: '#FFC53D',
+  white: '#FFFFFF',
+  goldDeep: '#3A2C08',
+  violet: '#AC92FF',
+  violetDeep: '#2A1F5C',
+  violetMid: '#3B2C7A',
+  wood: '#7A4A22',
+  woodDark: '#4A2A12',
+  woodLight: '#B07A44',
+  clear: 'rgba(14,13,16,0)',
+  goldGlow: '0 0 24px rgba(255,197,61,0.35)',
+  goldGlowSoft: '0 0 18px rgba(255,197,61,0.18)',
+  violetGlow: '0 0 24px rgba(172,146,255,0.3)',
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;

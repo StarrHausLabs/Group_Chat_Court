@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import { desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { requireRole } from '../access'
 import { createDb } from '../db/client'
-import { cases, removalRequests, reports } from '../db/schema'
+import { cases, judgeSettings, removalRequests, reports } from '../db/schema'
+import { HIDDEN_JUDGES, isPaidJudge, liveJudges } from '../court/judges'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 
@@ -46,4 +47,22 @@ moderationRoutes.post('/moderation/cases/:id', async (c) => {
     await db.update(cases).set({ hidden: false }).where(eq(cases.id, id))
   } else return c.json({ error: 'invalid', message: 'Choose restore or remove.' }, 400)
   return c.json({ ok: true })
+})
+
+// Switches for the judges that launch hidden.
+moderationRoutes.get('/moderation/judges', async (c) => {
+  const live = await liveJudges(createDb(c.env.DATABASE_URL))
+  return c.json({ judges: HIDDEN_JUDGES.map((judge) => ({ judge, enabled: live.includes(judge) })) })
+})
+
+moderationRoutes.post('/moderation/judges/:judge', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const judge = c.req.param('judge')
+  const { enabled } = (await c.req.json().catch(() => ({}))) as { enabled?: unknown }
+  if (!isPaidJudge(judge) || typeof enabled !== 'boolean') return c.json({ error: 'invalid' }, 400)
+  await db
+    .insert(judgeSettings)
+    .values({ judge, enabled })
+    .onConflictDoUpdate({ target: judgeSettings.judge, set: { enabled, updated_at: new Date() } })
+  return c.json({ judge, enabled })
 })

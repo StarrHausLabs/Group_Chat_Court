@@ -17,7 +17,7 @@ import {
   type CaseRow,
   type Verdict,
 } from '../court/cases'
-import { isPaidJudge, type Judge } from '../court/judges'
+import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
 import {
   BOTH_SIDES_BOOST,
@@ -317,6 +317,7 @@ courtRoutes.post('/court/cases', async (c) => {
   if (isPublic && hasContactInfo(title, story, evidence ?? '', sideA, sideB)) return c.json(CONTACT_INFO, 400)
   let judge: Judge = 'main'
   if (isPaidJudge(body.judge)) {
+    if (!(await liveJudges(db)).includes(body.judge)) return c.json({ error: 'not_available', message: 'That judge isn’t taking cases right now.' }, 403)
     const [owned] = await db
       .select({ judge: judgePurchases.judge })
       .from(judgePurchases)
@@ -515,7 +516,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
       userId,
       {
         id: row.id,
-        judge: row.judge as Judge,
+        judge: toJudge(row.judge),
         title: row.title,
         category: row.category,
         sideA: row.author_name,
@@ -541,7 +542,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
       const rated = row.ruling !== 'no_one' && !serious
       await db
         .update(cases)
-        .set({ verdict: first, sentenced_at: rated ? sql`now()` : null })
+        .set({ verdict: first, sentenced_at: rated ? sql`now()` : null, ...(serious ? { hidden: true } : {}) })
         .where(and(eq(cases.id, row.id), isNull(cases.verdict)))
     }
   } catch (err) {

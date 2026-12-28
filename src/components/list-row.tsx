@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { PressableFeedback, useThemeColor } from 'heroui-native';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { Presets } from 'react-native-pulsar';
 
 type ListRowProps = {

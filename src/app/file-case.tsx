@@ -1,6 +1,7 @@
 import { Button, Input, Label, TextArea, TextField } from 'heroui-native';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
@@ -111,11 +112,9 @@ export default function FileCaseScreen() {
       <Section title="Your judge">
         <ChoiceChips options={s.judges.map((j) => ({ value: j.value, label: j.name }))} value={s.judge} onChange={s.setJudge} />
         <Text className="px-1 text-sm leading-5 text-muted">{JUDGES.find((j) => j.value === s.judge)?.blurb}</Text>
-        {s.judges.length < JUDGES.length ? (
-          <Card list>
-            <ListRow title="Meet the other judges" onPress={() => router.push('/judges')} />
-          </Card>
-        ) : null}
+        <Card list>
+          <ListRow title="Meet the other judges" onPress={() => router.push('/judges')} />
+        </Card>
       </Section>
 
       <Card>

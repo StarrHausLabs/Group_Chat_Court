@@ -1,7 +1,8 @@
 import { Button } from 'heroui-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { SerifText } from '@/features/court/components/serif-text';

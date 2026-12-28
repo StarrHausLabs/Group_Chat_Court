@@ -7,7 +7,7 @@ export type Review = 'too_soft' | 'fair' | 'too_harsh';
 
 export type CaseRole = 'plaintiff' | 'defendant' | 'juror';
 
-export type Judge = 'main' | 'sassy' | 'rude' | 'lighthearted';
+export type Judge = 'main' | 'sassy' | 'rude' | 'mom' | 'grandma' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
 
 /** Both stories in, one side only, still waiting on the other side, or null for older cases. */
 export type Sides = 'both' | 'one' | 'waiting' | null;

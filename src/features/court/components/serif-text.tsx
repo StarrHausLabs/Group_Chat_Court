@@ -1,7 +1,7 @@
-import { Text, type TextProps } from 'react-native';
+import { type TextProps } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
+import { Text } from '@/components/text';
 
-export function SerifText({ style, ...rest }: TextProps) {
-  return <Text {...rest} style={[{ fontFamily: Fonts?.serif }, style]} />;
+export function SerifText({ className, ...rest }: TextProps & { className?: string }) {
+  return <Text {...rest} className={`font-display ${className ?? ''}`} />;
 }

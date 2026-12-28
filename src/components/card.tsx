@@ -1,6 +1,9 @@
 import { Surface } from 'heroui-native';
 import { Children, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, View } from 'react-native';
+
+import { Court } from '@/constants/theme';
 
 type CardProps = {
   children: ReactNode;
@@ -13,7 +16,30 @@ type CardProps = {
    *  inside the padded content area picks up mismatched corners (square-inside-rounded is
    *  the #1 slop tell). For a small INSET thumbnail next to text, use rounded-lg. */
   media?: ReactNode;
+  /** gold: hairline gold border + soft glow (the featured case, the sentence).
+   *  violet: violet gradient fill (your rank, a selected judge). */
+  tone?: 'gold' | 'violet' | 'violet-gold';
 };
+
+function Toned({ tone, children }: { tone: NonNullable<CardProps['tone']>; children: ReactNode }) {
+  const violet = tone !== 'gold';
+  const bordered = tone !== 'violet';
+  return (
+    <Surface
+      className={bordered ? 'rounded-2xl p-4 gap-3 border border-accent overflow-hidden' : 'rounded-2xl p-4 gap-3 overflow-hidden'}
+      style={bordered ? { boxShadow: Court.goldGlowSoft } : undefined}>
+      {violet ? (
+        <LinearGradient
+          colors={[Court.violetMid, Court.violetDeep]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      {children}
+    </Surface>
+  );
+}
 
 /**
  * The standard card container — ONE consistent padding + radius for every card, so cards
@@ -36,7 +62,8 @@ type CardProps = {
  *     <ListRow title="Deadlift" subtitle="130 kg × 5" onPress={…} />
  *   </Card>
  */
-export function Card({ children, list, media }: CardProps) {
+export function Card({ children, list, media, tone }: CardProps) {
+  if (tone) return <Toned tone={tone}>{children}</Toned>;
   if (list) {
     const items = Children.toArray(children).filter(Boolean);
     return (

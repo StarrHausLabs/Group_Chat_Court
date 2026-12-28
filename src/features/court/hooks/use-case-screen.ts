@@ -108,7 +108,7 @@ export function useCaseScreen(id: string) {
 
   const invite = () => {
     if (!courtCase?.code) return;
-    shareText(`Court is in session: “${courtCase.title}” Be on my jury in The Group Chat Court. Case code ${courtCase.code}\n${inviteLink(courtCase.code)}`);
+    shareText(`Court is in session: “${courtCase.title}” Be on my jury in Mountain v. Molehill. Case code ${courtCase.code}\n${inviteLink(courtCase.code)}`);
   };
 
   const summonsURL = courtCase?.summons ? summonsLink(courtCase.summons.token) : null;

@@ -15,7 +15,7 @@ export default function Home() {
           Your argument.<br />Your evidence.<br />Our verdict.
         </h1>
         <p className="animate-rise mt-8 max-w-xl text-lg leading-8 text-foreground/80" style={{ animationDelay: "0.16s" }}>
-          The Group Chat Court settles everyday arguments between friends, couples, roommates and family. Your people vote as an anonymous jury, then the judge rules.
+          Mountain v. Molehill settles everyday arguments between friends, couples, roommates and family. Your people vote as an anonymous jury, then the judge rules.
         </p>
         <div className="animate-rise absolute right-0 top-20 hidden sm:block" style={{ animationDelay: "0.4s" }}>
           <div className="stamp px-5 py-2 font-mono text-2xl font-bold text-accent">GUILTY</div>

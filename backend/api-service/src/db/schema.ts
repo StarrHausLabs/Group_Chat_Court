@@ -78,7 +78,7 @@ export const appPlatformNonces = apiSchema.table('app_platform_nonces', {
   used_at: timestamp('used_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// The Group Chat Court
+// Mountain v. Molehill
 export const cases = apiSchema.table(
   'cases',
   {

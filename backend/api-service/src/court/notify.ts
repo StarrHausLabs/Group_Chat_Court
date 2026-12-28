@@ -21,7 +21,7 @@ export async function tellFiler(c: Context<HonoEnv>, db: DB, caseId: string, new
   if (!row?.email) return
   const { subject, text } = NEWS[news]
   try {
-    await sendEmail(c.env, { to: row.email, subject: `${subject} · The Group Chat Court`, text: `“${row.title}”\n\n${text}` })
+    await sendEmail(c.env, { to: row.email, subject: `${subject} · Mountain v. Molehill`, text: `“${row.title}”\n\n${text}` })
   } catch (err) {
     if (!(err instanceof NewlyEmailError)) throw err
     console.warn('summons email not sent', err.code)

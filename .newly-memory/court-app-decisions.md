@@ -1,11 +1,11 @@
 ---
 name: court-app-decisions
-description: Key product decisions for The Group Chat Court (accounts, AI judge, invites)
+description: Key product decisions for Mountain v. Molehill, formerly The Group Chat Court (accounts, AI judge, invites, name)
 metadata:
   type: project
 ---
 
-The Group Chat Court uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
+The app uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
 The jury alone decides guilt; the AI judge only writes the sentence. Votes are final, counts stay hidden until a person votes or voting closes, and unanswered stories stay sealed: all enforced by triggers and functions in migration `0007_court_rules`, so read counts through `api.case_tallies`, never from `votes`.
 The other side can answer a summons on the web without the app (`routes/web.ts`). Voting still needs the app. Appeals were replaced by one jury-requested resentencing.
 Judge lineup (user's list, 2026-12-28; Lighthearted removed, old cases read as The Judge): The Judge (free), Sassy, Rude, Disappointed Mom, Southern Grandma live; HR Manager, Reality Reunion Host, Medieval King, Sports Announcer, Overly Calm Therapist built but hidden behind an admin switch (moderation screen, `judge_settings` table). All $0.99 one-time purchases via expo-iap with product ids `judge_<id>` (`court/judges.ts`), on sale only once the store keys listed in `env.ts` are set and the store returns a price. Serious cases get no sentence and are hidden for review. Store links for "Get the app" go in `court/links.ts`.
@@ -19,3 +19,5 @@ GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built
 - Bundle ID: iOS bundleIdentifier and Android package are both `com.starrhauslabs.groupchatcourt` (chosen by the user 2026-12-27). Permanent once the app exists in App Store Connect; never change it.
 
 - Style "Night court" (user's 5 reference screens, 2026-12-28, replaces all earlier style notes): bg #0E0D10, cards #17151A, gold #FFC53D = side A, violet #AC92FF = side B, white text; headlines/percentages/verdicts in Barlow Condensed ExtraBold Italic, everything else Plus Jakarta Sans; no cartoons or emojis. Verdict = gavel strike, then GUILTY, then sentence (static under Reduce Motion).
+
+- Name (user, 2026-12-28): full name "Mountain v. Molehill" (lowercase v with a period), home-screen name "Mtn v. Molehill" (expo.name), tagline "Petty drama. You're the jury." Icon is a gold #FFC53D "v." in Barlow Condensed ExtraBold Italic on #0E0D10; no mountains, hills, moles, gavels, blue or green. The old name stays only in the bundle ID, the `groupchatcourt` link scheme and the GitHub repo name; never change those without asking.

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "The Group Chat Court",
+    "name": "Mtn v. Molehill",
     "slug": "expo-base",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -35,7 +35,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0C58F1",
+          "backgroundColor": "#0E0D10",
           "image": "./assets/images/splash-court.png",
           "imageWidth": 200,
           "resizeMode": "contain"

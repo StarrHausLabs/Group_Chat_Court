@@ -3,11 +3,11 @@ import "./globals.css";
 import { pairFor } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  title: "The Group Chat Court",
-  description: "Your argument. Your evidence. Our verdict. Friends vote as an anonymous jury, then an AI judge rules.",
+  title: "Mountain v. Molehill",
+  description: "Petty drama. You’re the jury. Friends vote as an anonymous jury, then an AI judge rules.",
   openGraph: {
-    title: "The Group Chat Court",
-    description: "Your argument. Your evidence. Our verdict.",
+    title: "Mountain v. Molehill",
+    description: "Petty drama. You’re the jury.",
     type: "website",
   },
 };

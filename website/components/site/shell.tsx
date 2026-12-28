@@ -7,7 +7,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="flex h-24 items-center justify-between">
         <Link href="/" className="flex items-center gap-3">
           <img src="/app-icon.png" alt="" className="h-10 w-10 rounded-xl" />
-          <span className="font-display text-lg font-semibold">The Group Chat Court</span>
+          <span className="font-display text-lg font-semibold">Mountain v. Molehill</span>
         </Link>
         <nav className="flex gap-5 font-mono text-xs uppercase tracking-widest">
           <Link href="/support" className="hover:text-accent">Support</Link>

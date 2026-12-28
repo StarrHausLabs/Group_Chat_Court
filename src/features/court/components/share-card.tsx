@@ -30,7 +30,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
     <View className="absolute" style={{ left: -WIDTH * 4, top: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View ref={ref} collapsable={false} testID="share-card" className="justify-between bg-background p-8" style={{ width: WIDTH, height: HEIGHT }}>
         <View className="items-center gap-3">
-          <SerifText className="text-2xl text-gold">GROUP CHAT COURT</SerifText>
+          <SerifText className="text-2xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
           <SerifText className="text-center text-3xl leading-8 text-foreground" numberOfLines={3} adjustsFontSizeToFit>
             {c.title}
           </SerifText>
@@ -72,7 +72,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
         )}
 
         <View className="flex-row items-center justify-between border-t border-border pt-3">
-          <SerifText className="text-lg text-gold">GROUP CHAT COURT</SerifText>
+          <SerifText className="text-lg text-gold">MOUNTAIN V. MOLEHILL</SerifText>
           <Text className="text-xs font-semibold text-muted">Just for fun</Text>
         </View>
       </View>

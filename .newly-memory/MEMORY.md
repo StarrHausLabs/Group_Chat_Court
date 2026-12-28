@@ -1,1 +1,1 @@
-- [Court app decisions](court-app-decisions.md): accounts, AI judge, invite model, deferred items
+- [Court app decisions](court-app-decisions.md): name, accounts, AI judge, invite model, deferred items

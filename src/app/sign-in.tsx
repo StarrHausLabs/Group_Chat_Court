@@ -49,8 +49,8 @@ export default function SignInScreen() {
       contentContainerClassName="px-5 pt-safe-offset-12 pb-safe-offset-4 gap-8"
       keyboardShouldPersistTaps="handled">
       <View className="gap-3">
-        <MonoText className="text-xs tracking-widest text-guilty">ORDER IN THE CHAT</MonoText>
-        <SerifText className="text-4xl font-bold leading-tight text-foreground">The Group Chat Court</SerifText>
+        <MonoText className="text-xs tracking-widest text-guilty">PETTY DRAMA. YOU’RE THE JURY.</MonoText>
+        <SerifText className="text-4xl font-bold leading-tight text-foreground">Mountain v. Molehill</SerifText>
         <Text className="text-base leading-6 text-muted">
           Your argument. Your evidence. Our verdict. Friends vote as an anonymous jury, then the judge rules.
         </Text>

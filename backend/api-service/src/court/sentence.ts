@@ -80,7 +80,7 @@ export function sentencePrompt(c: SentencingCase, again?: Resentence): string {
     ...(c.rebuttalB ? { [`rebuttal from ${c.sideB}`]: c.rebuttalB } : {}),
     evidence: c.evidence.map((e) => `${e.by}: ${e.text}`),
   }
-  return `You are a judge in The Group Chat Court, a party game about petty everyday disputes. ${VOICES[c.judge]}
+  return `You are a judge in Mountain v. Molehill, a party game about petty everyday disputes. ${VOICES[c.judge]}
 
 ${task}
 The jury alone decides guilt. Never question, change or comment on whether their decision is right.

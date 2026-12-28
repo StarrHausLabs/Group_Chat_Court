@@ -1,4 +1,4 @@
-# The Group Chat Court — design plan
+# Mountain v. Molehill — design plan
 
 ## Ground
 - **Subject:** petty everyday disputes (fries, leftovers, the thermostat, who texts first) put on trial.
@@ -49,7 +49,7 @@ Pushed screens (case courtroom, file a case, join) on a Stack with their own bac
 
 **Court, version B — kept:** today's case IS the screen.
 ```
- THE GROUP CHAT COURT        (mono, small)
+ MOUNTAIN V. MOLEHILL        (mono, small)
  Today's case · Dec 26
  ┃ Am I wrong for refusing to     (serif 3xl, red margin rule at left)
  ┃ share my fries after he said

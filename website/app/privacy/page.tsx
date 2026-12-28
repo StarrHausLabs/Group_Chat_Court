@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Privacy & terms · The Group Chat Court" };
+export const metadata: Metadata = { title: "Privacy & terms · Mountain v. Molehill" };
 
 const EMAIL = "misslilamist@gmail.com";
 
@@ -36,7 +36,7 @@ export default function Privacy() {
         </p>
 
         <h2>Children</h2>
-        <p>The Group Chat Court isn’t meant for children under 13, and we don’t knowingly collect data from them.</p>
+        <p>Mountain v. Molehill isn’t meant for children under 13, and we don’t knowingly collect data from them.</p>
 
         <h2>Terms of use</h2>
         <ul>

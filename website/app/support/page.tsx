@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Support · The Group Chat Court" };
+export const metadata: Metadata = { title: "Support · Mountain v. Molehill" };
 
 const EMAIL = "misslilamist@gmail.com";
 

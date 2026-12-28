@@ -50,10 +50,10 @@ function page(c: Context<HonoEnv>, title: string, body: Html, options: { status?
     html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
-<meta property="og:site_name" content="The Group Chat Court"><meta property="og:title" content="${title}"><meta property="og:type" content="website">
+<meta property="og:site_name" content="Mountain v. Molehill"><meta property="og:title" content="${title}"><meta property="og:type" content="website">
 ${options.description ? html`<meta name="description" content="${options.description}"><meta property="og:description" content="${options.description}">` : ''}
 <style nonce="${nonce}">${raw(STYLE)}</style></head>
-<body><main><div class="mono red">THE GROUP CHAT COURT</div>${body}</main><script nonce="${nonce}">${raw(COUNTDOWN)}</script></body></html>`,
+<body><main><div class="mono red">MOUNTAIN V. MOLEHILL</div>${body}</main><script nonce="${nonce}">${raw(COUNTDOWN)}</script></body></html>`,
     options.status ?? 200,
   )
 }

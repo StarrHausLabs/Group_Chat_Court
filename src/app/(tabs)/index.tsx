@@ -48,7 +48,7 @@ export default function CourtScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Court.gold} />}>
         <View className="flex-row items-center justify-between gap-3">
           <SerifText className="flex-1 text-4xl text-gold" accessibilityRole="header">
-            GROUP CHAT COURT
+            MOUNTAIN V. MOLEHILL
           </SerifText>
           <Pressable testID="open-docket" accessibilityRole="button" accessibilityLabel="Your cases and news" onPress={() => router.push('/docket')}>
             <View className="size-11 items-center justify-center rounded-full border border-border bg-surface">

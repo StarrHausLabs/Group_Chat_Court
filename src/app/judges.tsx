@@ -85,14 +85,14 @@ export default function JudgesScreen() {
         <Button testID="keep-free-judge" size="lg" variant="secondary" onPress={() => (pressHaptic(), router.back())}>
           {canBuy ? 'Keep the free judge' : 'Done'}
         </Button>
-        <View className="flex-row items-center justify-between gap-3 px-1">
-          <Text className="flex-1 text-sm text-muted">One-time purchase, no subscription</Text>
-          {s.onSale ? (
+        {s.onSale ? (
+          <View className="flex-row items-center justify-between gap-3 px-1">
+            <Text className="flex-1 text-sm text-muted">One-time purchase, no subscription</Text>
             <Pressable testID="restore-purchases" onPress={() => s.restore()} isDisabled={s.busy !== null}>
               <Text className="text-sm font-semibold text-foreground underline">{s.busy === 'restore' ? 'Restoring…' : 'Restore purchases'}</Text>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
         <Text className="px-1 text-xs leading-4 text-muted">
           The jury always decides who’s guilty. Your judge only writes the sentence, and every judge follows the same safety rules.
         </Text>

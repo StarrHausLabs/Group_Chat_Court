@@ -28,7 +28,7 @@ function Panel({ name, quote, pct, side }: { name: string; quote: string | null;
       />
       <View className="flex-row items-center gap-2">
         <InitialDisc name={name} tone={gold ? 'gold' : 'violet'} size="sm" />
-        <Text className="flex-1 text-sm font-bold text-foreground" numberOfLines={1}>
+        <Text className="flex-1 text-sm leading-4 font-bold text-foreground" numberOfLines={2}>
           {name}
         </Text>
       </View>

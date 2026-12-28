@@ -109,7 +109,7 @@ export default function CourtScreen() {
               </Text>
             ) : null}
             <View className="flex-row items-center justify-between gap-3 border-t border-border pt-3">
-              <Text className="text-sm font-semibold text-muted">
+              <Text className="flex-1 text-sm font-semibold text-muted" numberOfLines={1}>
                 {daily.total === null ? 'Vote to see the count' : `${daily.total} ${daily.total === 1 ? 'vote' : 'votes'}`}
               </Text>
               <View className="flex-row items-center gap-2">
@@ -121,7 +121,7 @@ export default function CourtScreen() {
                   </Pressable>
                 ) : null}
                 <Button size="sm" variant="secondary" testID="daily-next" onPress={() => (pressHaptic(), router.push(`/case/${daily.id}`))}>
-                  Open the courtroom
+                  Open case
                 </Button>
               </View>
             </View>

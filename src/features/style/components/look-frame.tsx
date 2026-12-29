@@ -50,7 +50,7 @@ function Classic({ label, children }: PartProps) {
         <SerifText className="text-2xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         {label ? <MonoText className="text-sm tracking-widest text-muted">{label}</MonoText> : null}
       </View>
-      <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
+      <View className="shrink gap-5 overflow-hidden">{children}</View>
       <View className="items-center gap-1 border-t border-border pt-3">
         <SerifText className="text-lg text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         <Text className="text-xs font-semibold text-muted">{CARD_FOOTER} · Just for fun</Text>
@@ -73,13 +73,13 @@ function Tabloid({ label, children }: PartProps) {
         </View>
       </View>
       <View className="h-2 bg-foreground" />
-      <View className="flex-1 justify-between gap-4 p-6">
+      <View className="flex-1 justify-between gap-3 px-5 py-4">
         {label ? (
           <View className="self-start bg-foreground px-3 py-1">
             <Text className="text-sm font-black uppercase tracking-widest text-background">{label}</Text>
           </View>
         ) : null}
-        <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
+        <View className="shrink gap-5 overflow-hidden">{children}</View>
         <View className="items-center gap-1 border-t-4 border-foreground pt-3">
           <Text className="font-black text-lg uppercase text-foreground">Read all about it in the app</Text>
           <Text className="text-xs font-semibold text-foreground">{CARD_FOOTER} · Just for fun</Text>
@@ -112,7 +112,7 @@ function News({ label, children }: PartProps) {
       <View className="h-1 bg-accent" />
       <View className="flex-1 justify-between gap-4 p-6">
         {label ? <MonoText className="text-sm uppercase tracking-widest text-accent">{label}</MonoText> : null}
-        <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
+        <View className="shrink gap-5 overflow-hidden">{children}</View>
         <View className="gap-0">
           <View className="self-start bg-danger px-3 py-1">
             <Text className="text-xs font-black uppercase tracking-widest text-danger-foreground">Developing story</Text>
@@ -146,7 +146,7 @@ function Movie({ label, children }: PartProps) {
               <View className="h-px w-10 bg-foreground" />
             </View>
           </View>
-          <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
+          <View className="shrink gap-5 overflow-hidden">{children}</View>
           <View className="items-center gap-1 border-t border-foreground pt-3">
             <SerifText className="text-base text-foreground" numberOfLines={1} adjustsFontSizeToFit>
               Coming soon to a group chat near you

@@ -40,7 +40,7 @@ export function ShareCard({ courtCase, now, look, ref }: ShareCardProps) {
 /** Loud looks get louder headlines. */
 const TITLE = {
   classic: 'text-center text-3xl leading-8 text-foreground',
-  tabloid: 'text-center font-black text-3xl uppercase leading-9 text-foreground',
+  tabloid: 'text-center font-black text-2xl uppercase leading-8 text-foreground',
   news: 'text-center font-black text-3xl leading-9 text-foreground',
   movie: 'text-center text-3xl leading-8 text-foreground',
 } as const;

@@ -10,6 +10,7 @@ import { Section } from '@/components/section';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
 import { Court } from '@/constants/theme';
+import { BiggestFlips } from '@/features/court/components/biggest-flips';
 import { DuelPanels } from '@/features/court/components/duel-panels';
 import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -35,7 +36,7 @@ const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => 
 export default function CourtScreen() {
   const { daily, news, voting, refreshing, error, castVote, onRefresh } = useCourtScreen();
   const now = useNow();
-  const { share: shareCase } = useShareCase(daily);
+  const { send: shareCase } = useShareCase(daily);
 
   const canVote = daily ? !daily.myVote && !daily.closed && daily.role === 'juror' : false;
   const tallied = daily?.counts && daily.total !== null ? { counts: daily.counts, total: daily.total } : null;
@@ -136,6 +137,8 @@ export default function CourtScreen() {
         {daily && error ? <Text className="text-sm text-danger">{error}</Text> : null}
 
         <JuicyCases excludeID={daily?.id ?? null} />
+
+        <BiggestFlips />
 
         <HotCases excludeID={daily?.id ?? null} />
 

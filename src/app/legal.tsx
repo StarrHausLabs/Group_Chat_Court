@@ -1,0 +1,66 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Button } from 'heroui-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
+
+import { Card } from '@/components/card';
+import { pressHaptic } from '@/components/pressable';
+import { MonoText } from '@/features/court/components/mono-text';
+import { SerifText } from '@/features/court/components/serif-text';
+
+const CONTACT = 'misslilamist@gmail.com';
+
+const TERMS = [
+  { title: 'Who can use it', body: 'You must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.' },
+  { title: 'Petty stuff only', body: 'Mountain v. Molehill is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and accusations naming someone in full are not allowed and are removed.' },
+  { title: 'Your content', body: 'You own what you write. You let us show it to the people who can see the case and to check it against the rules. Everything is checked before it appears, and content can be hidden or held for review.' },
+  { title: 'Moderation', body: 'Automatic and AI checks can block, hide or hold content and pause an account for up to 24 hours. Only the owner of the app can permanently ban an account or decide an appeal. You can appeal hidden content and pauses from the Record tab.' },
+  { title: 'AI sentences', body: 'Sentences are written by an AI model for entertainment. They are not advice, and they can be wrong.' },
+  { title: 'Purchases', body: 'Judges and Remove Ads are one-time purchases through the App Store or Google Play and are tied to your account. Restore Purchases brings them back on a new phone. Refunds are handled by the store.' },
+  { title: 'Ads', body: 'The app can show clearly labeled ads in the case feed and optional reward videos. Remove Ads turns feed ads off for good; reward videos stay optional.' },
+  { title: 'Ending your account', body: 'You can delete your account at any time from the Record tab. We can suspend accounts that break the rules.' },
+  { title: 'No warranty', body: 'The app is provided as is. To the extent the law allows, we are not liable for what users post or for losses from using the app.' },
+  { title: 'Contact', body: `Questions about these terms: ${CONTACT}` },
+];
+
+const PRIVACY = [
+  { title: 'What we collect', body: 'Your email, name and optional nickname; the cases, stories, evidence text, summons responses, votes, statements, reviews, reports and blocks you make; and your purchases. We also count app usage, such as which screens open, to improve the app.' },
+  { title: 'Why', body: 'To run your account and cases, show results and rankings, keep the court safe, restore purchases, and fix problems. We do not sell your personal information.' },
+  { title: 'OpenAI', body: 'The case title, both sides’ stories, evidence text and vote count are sent to OpenAI to write the sentence. Cases, responses, statements, nicknames and reports are also sent to OpenAI to check them against the rules. Juror names and emails are not sent. You agree to this before your first case or summons response.' },
+  { title: 'Google AdMob', body: 'When ads are on, Google AdMob may receive your device’s advertising ID, IP address and ad interactions to show and measure ads. If you decline tracking or ad consent, only non-personalized ads are shown. Your cases, stories and evidence are never sent to advertisers.' },
+  { title: 'App Store and Google Play', body: 'Purchases are processed by Apple or Google. We receive a receipt to confirm the purchase, not your payment details.' },
+  { title: 'Who sees your cases', body: 'Private cases are seen only by people with the invite. Public cases can be seen by anyone in the app. Jurors stay anonymous to other users.' },
+  { title: 'Reports', body: 'Reports go to the app owner for review. The person reported is never told who reported them.' },
+  { title: 'Deleting your data', body: 'Delete account in the Record tab erases your account, cases, votes, statements and record for good. Moderation logs about rule-breaking may be kept to keep the court safe.' },
+  { title: 'Age', body: 'The app is for adults 18 and older and is not directed at children.' },
+  { title: 'Contact', body: `Privacy questions or requests: ${CONTACT}` },
+];
+
+export default function LegalScreen() {
+  const { doc } = useLocalSearchParams<{ doc?: string }>();
+  const privacy = doc === 'privacy';
+  const items = privacy ? PRIVACY : TERMS;
+
+  return (
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-6 pb-safe-offset-4 gap-6">
+      <View className="gap-2" testID={privacy ? 'privacy-screen' : 'terms-screen'}>
+        <MonoText className="text-xs tracking-widest text-guilty">{privacy ? 'PRIVACY' : 'TERMS'}</MonoText>
+        <SerifText className="text-3xl font-bold text-foreground">{privacy ? 'Privacy policy' : 'Terms of use'}</SerifText>
+        <Text className="text-base leading-6 text-muted">Mountain v. Molehill</Text>
+      </View>
+
+      <Card list>
+        {items.map((r) => (
+          <View key={r.title} className="gap-1 py-3">
+            <Text className="text-base font-semibold text-foreground">{r.title}</Text>
+            <Text className="text-sm leading-5 text-muted">{r.body}</Text>
+          </View>
+        ))}
+      </Card>
+
+      <Button size="lg" variant="secondary" onPress={() => (pressHaptic(), router.back())}>
+        Done
+      </Button>
+    </ScrollView>
+  );
+}

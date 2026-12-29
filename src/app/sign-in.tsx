@@ -31,7 +31,7 @@ export default function SignInScreen() {
     if (!email.includes('@')) return setError('Enter the email you want to use.');
     if (password.length < 8) return setError('Passwords need at least 8 characters.');
     if (isSignUp && !name.trim()) return setError('Tell the court what to call you.');
-    if (isSignUp && !agreed) return setError('Agree to the rules of the court to take your seat.');
+    if (isSignUp && !agreed) return setError('Confirm you’re 18 or older and agree to the rules to take your seat.');
     setBusy(true);
     try {
       if (isSignUp) await signUpWithEmail(email.trim(), password, name.trim());
@@ -91,9 +91,9 @@ export default function SignInScreen() {
         </TextField>
         {isSignUp ? (
           <View className="flex-row items-center gap-3">
-            <Switch testID="auth-agree" isSelected={agreed} onSelectedChange={setAgreed} accessibilityLabel="I agree to the rules of the court" />
+            <Switch testID="auth-agree" isSelected={agreed} onSelectedChange={setAgreed} accessibilityLabel="I am 18 or older and agree to the rules and terms" />
             <View className="flex-1 gap-1">
-              <Text className="text-sm text-foreground">I agree to the rules of the court: no abuse, no targeting real people.</Text>
+              <Text className="text-sm text-foreground">I’m 18 or older, and I agree to the rules and terms: petty stuff only, no abuse, no targeting real people.</Text>
               <Pressable testID="open-rules" onPress={() => router.push('/rules')}>
                 <Text className="text-sm font-semibold text-accent">Read the rules</Text>
               </Pressable>

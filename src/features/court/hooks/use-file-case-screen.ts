@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useCourtStore } from '@/features/court/store/court-store';
 import type { Judge } from '@/features/court/types/court';
 import { CATEGORIES, JUDGES } from '@/features/court/utils/verdicts';
-import { confirmAction } from '@/lib/confirm';
+import { explainRefusal, withConsent } from '@/features/court/utils/refusal';
+import { confirmAction, explain } from '@/lib/confirm';
 
 const DEFAULT_PUBLIC_HOURS = 72;
 
@@ -34,7 +35,7 @@ export function useFileCaseScreen() {
   const file = async () => {
     setBusy(true);
     try {
-      const c = await useCourtStore.getState().fileCase({
+      const input = {
         title: title.trim(),
         story: story.trim(),
         evidence: evidence.trim(),
@@ -45,10 +46,12 @@ export function useFileCaseScreen() {
         isPublic,
         votingHours,
         judge,
-      });
-      router.replace(`/case/${c.id}`);
+      };
+      const { courtCase, held } = await withConsent(() => useCourtStore.getState().fileCase(input));
+      router.replace(`/case/${courtCase.id}`);
+      if (held) explain('Waiting for a quick review', held);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The case didn’t file. Try again.');
+      setError(explainRefusal(e, 'The case didn’t file. Try again.'));
     } finally {
       setBusy(false);
     }

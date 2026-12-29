@@ -1,6 +1,7 @@
 import type { Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
+import { confirmRemoveAds, REMOVE_ADS } from '@/features/ads/hooks/use-remove-ads';
 import { useCourtStore } from '@/features/court/store/court-store';
 import type { Judge } from '@/features/court/types/court';
 import { apiGet, apiPost } from '@/lib/api';
@@ -53,6 +54,8 @@ export function useJudges() {
         if (!live) return;
         subscriptions = [
           store.purchaseUpdatedListener(async (purchase) => {
+            // Remove Ads shares the store listener; it is confirmed elsewhere.
+            if (!known.current.includes(purchase.productId)) return;
             if (purchase.purchaseState === 'pending') {
               setBusy(null);
               return setMessage('Your purchase is waiting for approval. The judge arrives once it goes through.');
@@ -108,9 +111,12 @@ export function useJudges() {
     setBusy('restore');
     try {
       await store.restorePurchases();
-      const past = (await store.getAvailablePurchases()).filter((p) => known.current.includes(p.productId) && p.purchaseState === 'purchased');
+      const all = (await store.getAvailablePurchases()).filter((p) => p.purchaseState === 'purchased');
+      const past = all.filter((p) => known.current.includes(p.productId));
       for (const purchase of past) await confirm(purchase);
-      setMessage(past.length ? 'Your judges are back on the bench.' : 'There are no purchases to restore on this store account.');
+      const noAds = all.find((p) => p.productId === REMOVE_ADS);
+      if (noAds) await confirmRemoveAds(noAds);
+      setMessage(past.length || noAds ? 'Your judges are back on the bench.' : 'There are no purchases to restore on this store account.');
     } catch (e) {
       setMessage(text(e, 'Your purchases couldn’t be restored. Try again.'));
     } finally {

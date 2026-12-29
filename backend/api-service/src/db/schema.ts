@@ -122,6 +122,13 @@ export const cases = apiSchema.table(
     author_notice: text('author_notice'),
     // Voting ends here and the verdict waits for it. Null means no deadline.
     closes_at: timestamp('closes_at', { withTimezone: true }),
+    // Either side turned Juror Statements off.
+    statements_off: boolean('statements_off').notNull().default(false),
+    // Held for the owner's review: hidden from everyone but the two sides, no voting, sharing or sentencing.
+    paused: boolean('paused').notNull().default(false),
+    // Private cases: a verdict card can be made only once both sides say yes.
+    share_ok_a: boolean('share_ok_a').notNull().default(false),
+    share_ok_b: boolean('share_ok_b').notNull().default(false),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({ dailyIdx: index('cases_daily_idx').on(t.daily_day), publicIdx: index('cases_public_idx').on(t.is_public, t.closes_at) }),
@@ -144,6 +151,10 @@ export const votes = apiSchema.table(
     case_id: text('case_id').notNull(),
     user_id: text('user_id').notNull(),
     choice: text('choice').notNull(),
+    // The Flip: the vote before the juror read the other side. Null when the case had one side.
+    first_choice: text('first_choice'),
+    // Asked after the final vote: 'mountain' or 'molehill'.
+    scale: text('scale'),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('votes_user_idx').on(t.user_id) }),
@@ -153,6 +164,11 @@ export const reports = apiSchema.table('reports', {
   id: text('id').primaryKey(),
   case_id: text('case_id').notNull(),
   user_id: text('user_id').notNull(),
+  // What was reported: the case itself, a person on it, or one juror's statement.
+  target: text('target').notNull().default('case'),
+  reason: text('reason'),
+  // The statement's author, for a statement report.
+  target_user: text('target_user'),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -203,6 +219,8 @@ export const jurorResults = apiSchema.table(
 export const jurorProfiles = apiSchema.table('juror_profiles', {
   user_id: text('user_id').primaryKey(),
   nickname: text('nickname').notNull(),
+  // Waiting on review: kept off the leaderboard.
+  held: boolean('held').notNull().default(false),
 });
 
 export const caseShares = apiSchema.table(
@@ -252,4 +270,145 @@ export const judgeSettings = apiSchema.table('judge_settings', {
   judge: text('judge').primaryKey(),
   enabled: boolean('enabled').notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Agreeing that a case's text goes to the AI judge. Asked once, before the first case or answer.
+export const aiConsents = apiSchema.table('ai_consents', {
+  user_id: text('user_id').primaryKey(),
+  provider: text('provider').notNull(),
+  agreed_at: timestamp('agreed_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Switches the owner flips without a new build. A key with no row uses its default (off).
+export const appSettings = apiSchema.table('app_settings', {
+  key: text('key').primaryKey(),
+  enabled: boolean('enabled').notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const removeAdsPurchases = apiSchema.table(
+  'remove_ads_purchases',
+  {
+    store: text('store').notNull(),
+    transaction_id: text('transaction_id').notNull(),
+    user_id: text('user_id').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.store, t.transaction_id] }), userIdx: index('remove_ads_user_idx').on(t.user_id) }),
+);
+
+// A rewarded video watched to hear one case from another judge. Three a day, counted by `day`.
+export const adUnlocks = apiSchema.table(
+  'ad_unlocks',
+  {
+    user_id: text('user_id').notNull(),
+    case_id: text('case_id').notNull(),
+    judge: text('judge').notNull(),
+    day: integer('day').notNull(),
+    sentence: text('sentence').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.user_id, t.case_id, t.judge] }), dayIdx: index('ad_unlocks_day_idx').on(t.user_id, t.day) }),
+);
+
+export const adReports = apiSchema.table('ad_reports', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id').notNull(),
+  reason: text('reason').notNull(),
+  // What the ad showed, as the reporter saw it: the headline and advertiser. Never case text.
+  details: text('details'),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Juror Statements: one per juror per case, read only through api.visible_statements.
+export const statements = apiSchema.table(
+  'statements',
+  {
+    case_id: text('case_id').notNull(),
+    user_id: text('user_id').notNull(),
+    text: text('text').notNull(),
+    // Hidden for review after enough reports.
+    hidden: boolean('hidden').notNull().default(false),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }) }),
+);
+
+export const statementAgrees = apiSchema.table(
+  'statement_agrees',
+  {
+    case_id: text('case_id').notNull(),
+    author_id: text('author_id').notNull(),
+    user_id: text('user_id').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.author_id, t.user_id] }) }),
+);
+
+// Everything the automatic check stopped or held, and everything people reported.
+export const modItems = apiSchema.table(
+  'mod_items',
+  {
+    id: text('id').primaryKey(),
+    // case, defense, rebuttal, evidence, statement, nickname, sentence, person
+    kind: text('kind').notNull(),
+    source: text('source').notNull(), // auto | report
+    case_id: text('case_id'),
+    author_id: text('author_id'),
+    excerpt: text('excerpt').notNull(),
+    // blocked (never posted), held (waiting on the owner), hidden (taken down), closed (report dismissed)
+    outcome: text('outcome').notNull(),
+    category: text('category').notNull(),
+    reason: text('reason').notNull(),
+    priority: text('priority').notNull(), // low | normal | high | urgent
+    reporters: integer('reporters').notNull().default(0),
+    status: text('status').notNull().default('open'), // open | approved | removed | dismissed
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolved_at: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => ({ statusIdx: index('mod_items_status_idx').on(t.status, t.created_at), authorIdx: index('mod_items_author_idx').on(t.author_id) }),
+);
+
+export const modLog = apiSchema.table(
+  'mod_log',
+  {
+    id: text('id').primaryKey(),
+    item_id: text('item_id'),
+    actor: text('actor').notNull(), // ai | owner | system
+    action: text('action').notNull(),
+    user_id: text('user_id'),
+    case_id: text('case_id'),
+    note: text('note'),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ createdIdx: index('mod_log_created_idx').on(t.created_at) }),
+);
+
+export const strikes = apiSchema.table(
+  'strikes',
+  {
+    id: text('id').primaryKey(),
+    user_id: text('user_id').notNull(),
+    category: text('category').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('strikes_user_idx').on(t.user_id, t.created_at) }),
+);
+
+// A pause lasts at most 24 hours. Only the owner can ban.
+export const accountStatus = apiSchema.table('account_status', {
+  user_id: text('user_id').primaryKey(),
+  paused_until: timestamp('paused_until', { withTimezone: true }),
+  banned: boolean('banned').notNull().default(false),
+  reason: text('reason'),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const modAppeals = apiSchema.table('mod_appeals', {
+  id: text('id').primaryKey(),
+  user_id: text('user_id').notNull(),
+  item_id: text('item_id'),
+  text: text('text').notNull(),
+  status: text('status').notNull().default('open'), // open | granted | denied
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });

@@ -2,6 +2,7 @@ import type { HonoEnv } from '../env'
 import { newlyAi } from '../platform/ai'
 import { VOICES, type Judge } from './judges'
 import { hasContactInfo, type Ruling } from './rules'
+import { checkContent } from './safety'
 
 export interface SentencingCase {
   id: string
@@ -119,17 +120,21 @@ export async function writeSentence(
   userId: string,
   c: SentencingCase,
   again?: Resentence,
+  /** Set for an extra take from another judge (a rewarded ad), so it never reuses the real sentence. */
+  variant?: string,
 ): Promise<{ sentence: string; serious: boolean }> {
   const prompt = sentencePrompt(c, again)
   for (let attempt = 0; attempt < 2; attempt++) {
     let text = ''
     // A stable key: asking again after a dropped connection reuses the answer already paid for.
-    const key = `sentence-${c.id}-${again ? 'again' : 'first'}-${attempt}`
+    const key = `sentence-${c.id}-${variant ? `v-${variant}` : again ? 'again' : 'first'}-${attempt}`.slice(0, 128)
     for await (const chunk of newlyAi(env, userId).streamText({ prompt, maxTokens: 300 }, key)) text += chunk
     const reply = parse(text)
     if (reply.serious === true) return { sentence: SERIOUS_NOTE, serious: true }
     if (typeof reply.sentence === 'string' && isSafeSentence(reply.sentence, c.storyB === null)) {
-      return { sentence: reply.sentence.trim(), serious: false }
+      // The same safety check as everything people write. Anything but a clean pass gets the plain sentence.
+      const check = await checkContent(env, userId, 'sentence', [{ label: 'sentence', text: reply.sentence }])
+      if (check.category === 'ok') return { sentence: reply.sentence.trim(), serious: false }
     }
   }
   return { sentence: fallbackSentence(c, again), serious: false }

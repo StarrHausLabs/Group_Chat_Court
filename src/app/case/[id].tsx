@@ -7,14 +7,21 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Card } from '@/components/card';
 import { Court } from '@/constants/theme';
 import { InitialDisc } from '@/features/court/components/initial-disc';
+import { JurorStatements } from '@/features/court/components/juror-statements';
+import { Reveal } from '@/features/court/components/reveal';
+import { ScalePrompt } from '@/features/court/components/scale-prompt';
+import { StillSure } from '@/features/court/components/still-sure';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { BackLink } from '@/features/court/components/back-link';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SentenceReview } from '@/features/court/components/sentence-review';
+import { BonusJudge } from '@/features/ads/components/bonus-judge';
 import { SerifText } from '@/features/court/components/serif-text';
 import { ShareCard } from '@/features/court/components/share-card';
+import { SharePanel } from '@/features/court/components/share-panel';
+import { StorySlides } from '@/features/court/components/story-slides';
 import { SidesBadge } from '@/features/court/components/sides-badge';
 import { SummonsCard } from '@/features/court/components/summons-card';
 import { TallyBars } from '@/features/court/components/tally-bars';
@@ -32,6 +39,41 @@ export default function CaseScreen() {
   const sharing = useShareCase(c);
   const isParty = c ? c.role !== 'juror' : false;
   const waiting = c?.sides === 'waiting';
+
+  const sideA = c ? (
+              <Section title={`${c.sideA}’s side`}>
+                <Card>
+                  <SideHead name={c.sideA} side="a" />
+                  <Text className="text-base leading-6 text-foreground">{c.story}</Text>
+                  {c.rebuttalA ? <Rebuttal text={c.rebuttalA} /> : null}
+                </Card>
+              </Section>
+  ) : null;
+
+  const sideB = c ? (
+              <Section title={`${c.sideB}’s side`}>
+                <Card>
+                  <SideHead name={c.sideB} side="b" />
+                  {c.defense ? (
+                    <Text className="text-base leading-6 text-foreground">{c.defense}</Text>
+                  ) : (
+                    <Text className="text-base text-muted">They haven’t told their side.</Text>
+                  )}
+                  {c.rebuttalB ? <Rebuttal text={c.rebuttalB} /> : null}
+                  {c.canAnswer && !s.closed ? (
+                    <View className="gap-3">
+                      <Text className="text-sm text-foreground">
+                        Are you {c.sideB}? Tell your side before you vote. Leave out full names, phone numbers, addresses and workplaces.
+                      </Text>
+                      <TextArea placeholder="Here’s what actually happened…" value={s.draft} onChangeText={s.setDraft} />
+                      <Button variant="secondary" onPress={() => (pressHaptic(), s.sendDefense())} isDisabled={s.busy === 'defense'}>
+                        Submit my side
+                      </Button>
+                    </View>
+                  ) : null}
+                </Card>
+              </Section>
+  ) : null;
 
   return (
     <KeyboardAwareScrollView
@@ -91,36 +133,17 @@ export default function CaseScreen() {
             />
           ) : (
             <View className="gap-6">
-              <Section title={`${c.sideA}’s side`}>
-                <Card>
-                  <SideHead name={c.sideA} side="a" />
-                  <Text className="text-base leading-6 text-foreground">{c.story}</Text>
-                  {c.rebuttalA ? <Rebuttal text={c.rebuttalA} /> : null}
-                </Card>
-              </Section>
-
-              <Section title={`${c.sideB}’s side`}>
-                <Card>
-                  <SideHead name={c.sideB} side="b" />
-                  {c.defense ? (
-                    <Text className="text-base leading-6 text-foreground">{c.defense}</Text>
-                  ) : (
-                    <Text className="text-base text-muted">They haven’t told their side.</Text>
-                  )}
-                  {c.rebuttalB ? <Rebuttal text={c.rebuttalB} /> : null}
-                  {c.canAnswer && !s.closed ? (
-                    <View className="gap-3">
-                      <Text className="text-sm text-foreground">
-                        Are you {c.sideB}? Tell your side before you vote. Leave out full names, phone numbers, addresses and workplaces.
-                      </Text>
-                      <TextArea placeholder="Here’s what actually happened…" value={s.draft} onChangeText={s.setDraft} />
-                      <Button variant="secondary" onPress={() => (pressHaptic(), s.sendDefense())} isDisabled={s.busy === 'defense'}>
-                        Submit my side
-                      </Button>
-                    </View>
-                  ) : null}
-                </Card>
-              </Section>
+              {s.flipping ? (
+                <View className="gap-6">
+                  {c.firstSide === 'a' ? sideA : sideB}
+                  {s.flipStage === 'first' ? null : <Reveal>{c.firstSide === 'a' ? sideB : sideA}</Reveal>}
+                </View>
+              ) : (
+                <View className="gap-6">
+                  {sideA}
+                  {sideB}
+                </View>
+              )}
 
               {c.canRebut && c.rebuttalEndsAt ? (
                 <Section title="Your one rebuttal">
@@ -142,7 +165,7 @@ export default function CaseScreen() {
                 </Section>
               ) : null}
 
-              {c.evidence.length > 0 ? (
+              {c.evidence.length > 0 && !(s.flipping && s.flipStage === 'first') ? (
                 <Section title="Evidence">
                   <Card list>
                     {c.evidence.map((e, i) => (
@@ -181,12 +204,39 @@ export default function CaseScreen() {
 
               {c.review ? <SentenceReview review={c.review} now={s.now} busy={s.busy === 'review'} onReview={s.review} /> : null}
 
+              <BonusJudge courtCase={c} />
+
+              {c.paused ? (
+                <Card>
+                  <Text testID="case-paused" className="text-base text-foreground">
+                    This case is paused while the court reviews it. Voting, sharing and the sentence are on hold.
+                  </Text>
+                </Card>
+              ) : null}
+
               <Section title="The jury box">
-                {!c.myVote && !isParty && !s.closed ? (
+                {s.flipping && s.flipStage === 'first' ? (
+                  <VoteGrid
+                    names={c}
+                    onVote={s.castFirst}
+                    busy={false}
+                    cta="Lock in my first vote"
+                    note="You’ll hear the other side next. Only your final vote counts."
+                  />
+                ) : s.flipping && s.flipStage === 'confirm' && s.firstVote ? (
+                  <StillSure names={c} firstVote={s.firstVote} busy={s.busy === 'vote'} onKeep={s.keepVote} onFlip={s.flipVote} />
+                ) : s.flipping ? (
+                  <VoteGrid names={c} onVote={s.castFinal} busy={s.busy === 'vote'} note="Your final vote. This one counts." />
+                ) : !c.myVote && !isParty && !s.closed && !c.paused ? (
                   <VoteGrid names={c} onVote={s.castVote} busy={s.busy === 'vote'} />
                 ) : c.counts && c.total !== null ? (
                   <Card>
                     <TallyBars counts={c.counts} total={c.total} myVote={c.myVote} names={c} />
+                    {c.flip && c.flipStats ? (
+                      <Text testID="flip-stat" className="text-base font-semibold text-gold">
+                        {c.flipStats.percent}% flipped after hearing both sides
+                      </Text>
+                    ) : null}
                     {s.closed ? null : <Text className="text-sm text-muted">Your vote is final. The jury’s decision comes when voting closes.</Text>}
                   </Card>
                 ) : (
@@ -196,6 +246,18 @@ export default function CaseScreen() {
                   </Card>
                 )}
               </Section>
+
+              {c.myVote && !c.myScale && c.role === 'juror' && !s.closed ? <ScalePrompt busy={s.busy === 'scale'} onPick={s.pickScale} /> : null}
+
+              <JurorStatements
+                courtCase={c}
+                busy={s.busy}
+                onSend={s.sendStatement}
+                onDelete={s.deleteStatement}
+                onAgree={s.agreeStatement}
+                onMore={s.statementMore}
+                onToggle={s.toggleStatements}
+              />
 
               {isParty && !c.closesAt && !s.closed ? (
                 <Card>
@@ -207,28 +269,7 @@ export default function CaseScreen() {
                 </Card>
               ) : null}
 
-              {sharing.share ? (
-                <View className="gap-3">
-                  <Button testID="share-case" onPress={() => (pressHaptic(), sharing.share?.())} isDisabled={sharing.sharing}>
-                    {c.ruling ? 'Send it to the group chat' : 'Share this case'}
-                  </Button>
-                  <View className="flex-row gap-3">
-                    <View className="flex-1">
-                      <Button testID="copy-link" variant="secondary" onPress={() => (pressHaptic(), sharing.copyLink?.())}>
-                        {sharing.copied ? 'Link copied' : 'Copy link'}
-                      </Button>
-                    </View>
-                    {sharing.canShareImage ? (
-                      <View className="flex-1">
-                        <Button variant="secondary" onPress={() => (pressHaptic(), sharing.shareImage?.())} isDisabled={sharing.sharing}>
-                          Share the card
-                        </Button>
-                      </View>
-                    ) : null}
-                  </View>
-                  {sharing.error ? <Text className="text-sm text-danger">{sharing.error}</Text> : null}
-                </View>
-              ) : null}
+              <SharePanel sharing={sharing} />
 
               {c.code && !s.closed ? (
                 <Card>
@@ -278,7 +319,8 @@ export default function CaseScreen() {
         </Card>
       )}
 
-      {c?.canShare ? <ShareCard ref={sharing.card} courtCase={c} now={s.now} /> : null}
+      {c && (c.canShare || c.canShareCard) ? <ShareCard ref={sharing.card} courtCase={c} now={s.now} /> : null}
+      {c?.canShare ? <StorySlides courtCase={c} refs={sharing.slides} /> : null}
     </KeyboardAwareScrollView>
   );
 }

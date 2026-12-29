@@ -8,6 +8,8 @@ import { APP_STORE_URL, PLAY_STORE_URL, appLink, newToken } from '../court/links
 import { tellFiler } from '../court/notify'
 import { DISCLAIMER, NICKNAME_MAX, REBUTTAL_MAX, REBUTTAL_MS, hasContactInfo, isClosed, teaser, type Ruling } from '../court/rules'
 import { createDb, type DB } from '../db/client'
+import { AI_PROVIDER } from '../court/rules'
+import { alertOwner, pauseCase, screen, turnsSerious } from '../court/safety'
 import { cases, removalRequests, summonses } from '../db/schema'
 import type { HonoEnv } from '../env'
 
@@ -29,7 +31,7 @@ h1{font:600 30px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}h2{font:600 
 .tag.both{background:var(--gold);color:var(--gold-ink)}
 .stamp{justify-self:center;border:4px solid;border-radius:8px;padding:6px 18px;font-size:26px;font-weight:900;letter-spacing:.1em;transform:rotate(-5deg);color:var(--red);text-align:center}
 form{display:grid;gap:12px;margin:0}label{display:grid;gap:6px;font-weight:600}input,textarea{font:inherit;font-weight:400;width:100%;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
-textarea{min-height:120px;resize:vertical}button,.btn{font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px 20px;background:var(--ink);color:var(--paper);text-align:center;text-decoration:none;cursor:pointer;display:block;width:100%}
+input[type=checkbox]{width:auto;margin-right:6px}textarea{min-height:120px;resize:vertical}button,.btn{font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px 20px;background:var(--ink);color:var(--paper);text-align:center;text-decoration:none;cursor:pointer;display:block;width:100%}
 .quiet{background:transparent;color:var(--ink);border:1px solid var(--ink)}.err{color:var(--red);font-weight:600}summary{cursor:pointer;color:var(--muted);font-size:14px}details form{margin-top:12px}`
 
 const COUNTDOWN = `for(const e of document.querySelectorAll('[data-until]')){const t=()=>{const s=Math.max(0,Math.floor((Date.parse(e.dataset.until)-Date.now())/1000));e.textContent=s?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+s%60+'s left':'Time is up'};t();setInterval(t,1000)}`
@@ -150,6 +152,7 @@ webRoutes.post('/c/:id/removal', async (c) => {
   const [waiting] = await db.select({ n: sql<number>`count(*)::int` }).from(removalRequests).where(eq(removalRequests.case_id, row.id))
   if ((waiting?.n ?? 0) < 20) {
     await db.insert(removalRequests).values({ id: crypto.randomUUID(), case_id: row.id, reason: reason.slice(0, 500) })
+    await alertOwner(c.env, `Removal request: ${row.title}`, `Someone who says a public case is about them asked for it to be removed.\n\nCase: ${row.title} (${row.id})\nTheir reason: ${reason.slice(0, 500)}\n\nOpen Moderation in the app to review it.`)
   }
   return page(c, 'Request sent', html`<h1>Request sent</h1><div class="card"><p>The court will review this case. If it’s removed, every link to it stops working.</p></div>`)
 })
@@ -201,7 +204,8 @@ ${error ? html`<p class="err" role="alert">${error}</p>` : ''}
 <label>Your nickname<input name="name" required maxlength="${NICKNAME_MAX}" value="${answer?.name ?? ''}" autocomplete="off"></label>
 <label>What happened?<textarea name="story" required minlength="20" maxlength="2000">${answer?.story ?? ''}</textarea></label>
 <label>Evidence (optional)<textarea name="evidence" maxlength="1200" placeholder="Quote a message, a receipt, a promise…">${answer?.evidence ?? ''}</textarea></label>
-<p class="muted">Leave out real full names, phone numbers, addresses and workplaces.</p><button>Respond</button></form>
+<p class="muted">Keep it petty. Nothing serious, private or intimate. Leave out real full names, phone numbers, addresses and workplaces.</p>
+<label class="muted"><span><input type="checkbox" name="consent" value="yes" required> I’m 18 or older, and I agree that my side is sent to ${AI_PROVIDER}, an AI service, to write the judge’s sentence. It isn’t used to train their models.</span></label><button>Respond</button></form>
 ${
   row.private_lock
     ? ''
@@ -230,7 +234,7 @@ async function onSummons(c: Context<HonoEnv>, db: DB, token: string, call: Retur
 webRoutes.post('/s/:token', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const token = c.req.param('token')
-  const form = await field(c, ['name', 'story', 'evidence'])
+  const form = await field(c, ['name', 'story', 'evidence', 'consent'])
   const answer: Answer = { name: form.name!.slice(0, NICKNAME_MAX), story: form.story!.slice(0, 2000), evidence: form.evidence!.slice(0, 1200) }
   const found = await findSummons(db, token)
   if (!found) return summonsPage(c, db, token)
@@ -242,11 +246,30 @@ webRoutes.post('/s/:token', async (c) => {
         ? 'Tell your side in at least 20 characters.'
         : found.row.is_public && hasContactInfo(answer.name, answer.story, answer.evidence)
           ? 'Public cases can’t include emails, phone numbers or addresses. Take them out and try again.'
-          : null
+          : form.consent !== 'yes'
+            ? `Tick the box to agree that your side is sent to ${AI_PROVIDER} to write the sentence.`
+            : null
   if (problem) return summonsPage(c, db, token, answer, problem)
+  // No account here, so the summons itself stands in for the person answering.
+  const answerer = found.row.defendant_id ?? `summons-${found.summons.case_id}`
+  const checked = await screen(c, db, answerer, {
+    kind: 'defense',
+    caseID: found.row.id,
+    fields: [
+      { label: 'your nickname', text: answer.name },
+      { label: 'your side', text: answer.story },
+      { label: 'evidence', text: answer.evidence },
+    ],
+  })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, found.row.id, `Summons answer: ${checked.check.reason}`, true)
+    const r = checked.refusal!
+    return summonsPage(c, db, token, answer, r.support ? `${r.message} If you need to talk to someone now, call or text 988 (US), or find a helpline at findahelpline.com.` : r.message)
+  }
   const key = newToken()
   const id = await onSummons(c, db, token, sql`api.answer_summons(${token}, ${answer.name}, ${answer.story}, ${answer.evidence || null}, ${await sha256Hex(key)})`)
   if (!id) return summonsPage(c, db, token)
+  if (checked.outcome === 'hold') await pauseCase(c, db, id, `Summons answer held: ${checked.check.reason}`)
   await tellFiler(c, db, id, 'answered')
   return c.redirect(`/side/${key}`, 303)
 })
@@ -311,12 +334,18 @@ webRoutes.post('/side/:key/rebuttal', async (c) => {
   const { text = '' } = await field(c, ['text'])
   if (!text) return sidePage(c, db, key, 'Write your rebuttal first.')
   if (row.is_public && hasContactInfo(text)) return sidePage(c, db, key, 'Public cases can’t include emails, phone numbers or addresses.')
+  const checked = await screen(c, db, row.defendant_id ?? `side-${row.id}`, { kind: 'rebuttal', caseID: row.id, fields: [{ label: 'your rebuttal', text }] })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, `Rebuttal: ${checked.check.reason}`, true)
+    return sidePage(c, db, key, checked.refusal!.message)
+  }
   try {
     await db.update(cases).set({ rebuttal_b: text.slice(0, REBUTTAL_MAX) }).where(eq(cases.id, row.id))
   } catch (err) {
     if (!REFUSED.has(String((err as { code?: unknown }).code))) throw err
     return sidePage(c, db, key, 'Rebuttals have closed.')
   }
+  if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Rebuttal held: ${checked.check.reason}`)
   return c.redirect(`/side/${key}`, 303)
 })
 
@@ -329,5 +358,6 @@ webRoutes.post('/side/:key/removal', async (c) => {
   if (reason.length < 5) return sidePage(c, db, key, 'Say briefly why it should be removed.')
   await db.insert(removalRequests).values({ id: crypto.randomUUID(), case_id: row.id, reason: reason.slice(0, 500) })
   await db.update(cases).set({ hidden: true }).where(eq(cases.id, row.id))
+  await alertOwner(c.env, `Removal request: ${row.title}`, `The other side of a case asked for it to be removed. It's hidden until you decide.\n\nCase: ${row.title} (${row.id})\nTheir reason: ${reason.slice(0, 500)}\n\nOpen Moderation in the app to review it.`)
   return c.redirect(`/side/${key}`, 303)
 })

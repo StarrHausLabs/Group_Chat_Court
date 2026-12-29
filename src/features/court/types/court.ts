@@ -78,6 +78,10 @@ export interface CourtCase {
   isDaily: boolean;
   isPublic: boolean;
   canShare: boolean;
+  /** A picture of the case may be made: public ones, or a private verdict both sides approved. */
+  canShareCard: boolean;
+  /** Private ruled cases only. mine and other are null for jurors. */
+  cardApproval: { mine: boolean | null; other: boolean | null; both: boolean } | null;
   underReview: boolean;
   privateLock: boolean;
   closed: boolean;
@@ -88,7 +92,69 @@ export interface CourtCase {
   counts: Record<Choice, number> | null;
   total: number | null;
   summons: { token: string; status: SummonsStatus; expiresAt: string } | null;
+  paused: boolean;
+  /** Both sides answered: jurors read one story, vote, then hear the other. */
+  flip: boolean;
+  firstSide: 'a' | 'b';
+  myFirstVote: Choice | null;
+  myScale: Scale | null;
+  flipStats: FlipStats | null;
+  statementsOn: boolean;
+  statementsOff: boolean;
+  canTurnOffStatements: boolean;
+  statements: Statement[];
+  jurorOfTheCase: Statement | null;
+  canMakeStatement: boolean;
   createdAt: string;
+}
+
+export type Scale = 'mountain' | 'molehill';
+
+export interface FlipStats {
+  flips: number;
+  flipped: number;
+  percent: number;
+  mountain: number;
+  molehill: number;
+}
+
+export interface Statement {
+  key: string;
+  body: string;
+  choice: Choice | null;
+  flipped: boolean;
+  agrees: number;
+  agreed: boolean;
+  mine: boolean;
+  hidden: boolean;
+}
+
+export interface FlipCase {
+  id: string;
+  title: string;
+  category: string;
+  flipped: number;
+  votes: number;
+  closed: boolean;
+}
+
+export interface Notice {
+  id: string;
+  kind: string;
+  caseID: string | null;
+  status: string;
+  reason: string;
+  appeal: 'open' | 'granted' | 'denied' | null;
+  canAppeal: boolean;
+}
+
+export interface Notices {
+  account: { error: string; message: string } | null;
+  accountAppeal: 'open' | 'granted' | 'denied' | null;
+  aiConsent: boolean;
+  aiProvider: string;
+  notices: Notice[];
+  appealTo: string;
 }
 
 /** Something new on a case that Home should point out. */

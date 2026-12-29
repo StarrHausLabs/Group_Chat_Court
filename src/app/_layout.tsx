@@ -140,6 +140,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
       <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="support" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="legal" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

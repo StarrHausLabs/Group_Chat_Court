@@ -7,7 +7,15 @@ export interface SideNames {
 
 export const CHOICES: Choice[] = ['side_a', 'side_b', 'both', 'no_one'];
 
-export const CATEGORIES = ['Dating', 'Marriage', 'Family', 'Roommates', 'Friendships', 'Work', 'Money'] as const;
+export const CATEGORIES = ['Food', 'Roommates', 'Friends', 'Family', 'Couples', 'Work', 'Pets', 'Other'] as const;
+
+/** The two categories that need a reminder of what fits. */
+export const CATEGORY_HINT: Partial<Record<(typeof CATEGORIES)[number], string>> = {
+  Couples: 'Couples (silly stuff only)',
+  Work: 'Work (petty only)',
+};
+
+export const PETTY_NOTE = 'Keep it petty. Nothing serious, private or intimate.';
 
 export const DISCLAIMER = 'For entertainment only. Not legal advice.';
 

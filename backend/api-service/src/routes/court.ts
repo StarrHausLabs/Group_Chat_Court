@@ -61,13 +61,41 @@ import {
   votes,
 } from '../db/schema'
 import { NewlyAiError } from '../platform/ai'
+import { aiConsents, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases } from '../db/schema'
+import { flipStats } from '../court/cases'
+import { AI_PROVIDER, OWNER_EMAIL } from '../court/rules'
+import { HELD, accountHold, alertOwner, flag, log, newID, pauseCase, refusalBody, screen, turnsSerious, type Field } from '../court/safety'
+import { reviewReport } from '../court/reports'
 
 export const courtRoutes = new Hono<HonoEnv>()
 courtRoutes.use('/court/*', authMiddleware)
 
-const CATEGORIES = ['Dating', 'Marriage', 'Family', 'Roommates', 'Friendships', 'Work', 'Money']
+const CATEGORIES = ['Food', 'Roommates', 'Friends', 'Family', 'Couples', 'Work', 'Pets', 'Other']
+const CONSENT_NEEDED = {
+  error: 'ai_consent',
+  provider: AI_PROVIDER,
+  message: `Your case text is sent to ${AI_PROVIDER} so the AI judge can write the sentence and check it follows the rules. Agree to continue.`,
+}
+/** Three cases about the same nickname from one filer in 30 days is repeat targeting. */
+const REPEAT_TARGET = 3
+
+async function hasConsent(db: DB, userId: string): Promise<boolean> {
+  const [row] = await db.select({ id: aiConsents.user_id }).from(aiConsents).where(eq(aiConsents.user_id, userId))
+  return Boolean(row)
+}
+
+/** Records the agreement when this request carries it; false when they still need to agree. */
+async function ensureConsent(db: DB, userId: string, body: Record<string, unknown>): Promise<boolean> {
+  if (body.aiConsent === true) {
+    await db.insert(aiConsents).values({ user_id: userId, provider: AI_PROVIDER }).onConflictDoNothing()
+    return true
+  }
+  return hasConsent(db, userId)
+}
 const CONTACT_INFO = { error: 'contact_info', message: 'Public cases can’t include emails, phone numbers or addresses. Take them out and try again.' }
 const SEALED = { error: 'not_found', message: 'This case is sealed or has been removed.' }
+const PAUSED = { error: 'paused', message: 'This case is paused while we take a look. Voting is on hold.' }
+const MIN_FLIP_VOTES = 10
 
 function newCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -127,6 +155,7 @@ const listed = (userId: string) =>
     isNotNull(cases.opened_at),
     isNull(cases.ruling),
     gt(cases.closes_at, sql`now()`),
+    eq(cases.paused, false),
     notReportedBy(userId),
     notBlocked(userId),
   )
@@ -251,7 +280,7 @@ courtRoutes.get('/court/cases', async (c) => {
   const rows = await db
     .select()
     .from(cases)
-    .where(or(mine, and(or(joined, judged), isNotNull(cases.opened_at), notBlocked(userId))))
+    .where(or(mine, and(or(joined, judged), isNotNull(cases.opened_at), eq(cases.paused, false), notBlocked(userId))))
     .orderBy(desc(cases.created_at))
     .limit(60)
   const waiting = rows.filter((r) => !r.opened_at).map((r) => r.id)
@@ -290,6 +319,7 @@ courtRoutes.get('/court/cases', async (c) => {
         news,
         total: tally ? totalOf(tally) : null,
         isPublic: r.is_public,
+        paused: r.paused,
         closesAt: r.closes_at,
         createdAt: r.created_at,
       }
@@ -301,12 +331,15 @@ courtRoutes.post('/court/cases', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   const body = await readBody(c)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
   const title = clean(body.title, 200)
   const story = clean(body.story, 2000)
   const evidence = clean(body.evidence, 1200) || null
   const sideA = clean(body.sideA, NICKNAME_MAX)
   const sideB = clean(body.sideB, NICKNAME_MAX)
-  const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Friendships'
+  const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Other'
   if (title.length < 8) return c.json({ error: 'invalid', message: 'Give the court a question of at least 8 characters.' }, 400)
   if (story.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
   if (!sideA || !sideB) return c.json({ error: 'invalid', message: 'Give both sides a nickname.' }, 400)
@@ -327,6 +360,36 @@ courtRoutes.post('/court/cases', async (c) => {
     judge = body.judge
   }
   const id = crypto.randomUUID()
+  const fields: Field[] = [
+    { label: 'title', text: title },
+    { label: 'story', text: story },
+    { label: 'evidence', text: evidence ?? '' },
+    { label: 'your nickname', text: sideA },
+    { label: 'other side’s nickname', text: sideB },
+  ]
+  const checked = await screen(c, db, userId, { kind: 'case', caseID: id, fields })
+  if (checked.outcome === 'block') return c.json(refusalBody(checked.refusal!), 400)
+  let paused = checked.outcome === 'hold'
+  const since = new Date(Date.now() - 30 * DAY_MS)
+  const [repeat] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(cases)
+    .where(and(eq(cases.author_id, userId), gt(cases.created_at, since), sql`lower(${cases.defendant_name}) = lower(${sideB})`))
+  if (Number(repeat?.n ?? 0) + 1 >= REPEAT_TARGET && !paused) {
+    paused = true
+    await flag(c, db, {
+      kind: 'case',
+      source: 'auto',
+      caseID: id,
+      authorID: userId,
+      excerpt: `${title}\n${story}`.slice(0, 600),
+      outcome: 'held',
+      category: 'harassment',
+      reason: `Possible repeat targeting: case number ${Number(repeat?.n ?? 0) + 1} about “${sideB}” from the same person in 30 days.`,
+      priority: 'high',
+      status: 'open',
+    })
+  }
   const twoSided = body.twoSided === true
   if (twoSided) {
     // Before the case itself, so a case never exists without its summons.
@@ -355,12 +418,13 @@ courtRoutes.post('/court/cases', async (c) => {
       judge,
       mode: twoSided ? 'both' : 'one',
       voting_hours: hours,
+      paused,
       opened_at: twoSided ? null : now,
       closes_at: hours && !twoSided ? new Date(now.getTime() + hours * HOUR_MS) : null,
     })
     .returning()
   await addMember(db, id, userId, 'plaintiff')
-  return c.json({ case: await present(db, row!, userId) })
+  return c.json({ case: await present(db, row!, userId), held: paused ? HELD : null })
 })
 
 courtRoutes.post('/court/join', async (c) => {
@@ -417,10 +481,13 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   const userId = c.get('userId')
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row) return c.json(SEALED, 404)
-  const { choice } = await readBody(c)
+  if (row.paused) return c.json(PAUSED, 409)
+  const { choice, firstChoice } = await readBody(c)
   if (!CHOICES.includes(choice as Choice)) return c.json({ error: 'invalid', message: 'Pick a verdict.' }, 400)
+  // The Flip: the vote before the other side's story. Only the final choice counts.
+  const first = CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
   try {
-    await db.insert(votes).values({ case_id: row.id, user_id: userId, choice: choice as Choice })
+    await db.insert(votes).values({ case_id: row.id, user_id: userId, choice: choice as Choice, first_choice: first })
   } catch (err) {
     return refused(c, err, {
       '23505': 'You already voted on this case. Votes are final.',
@@ -429,6 +496,48 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
     })
   }
   return c.json({ case: await present(db, row, userId) })
+})
+
+// After the final vote: was this a mountain or a molehill? Once, and only by someone who voted.
+courtRoutes.post('/court/cases/:id/scale', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row) return c.json(SEALED, 404)
+  const { scale } = await readBody(c)
+  if (scale !== 'mountain' && scale !== 'molehill') return c.json({ error: 'invalid', message: 'Pick Mountain or Molehill.' }, 400)
+  try {
+    const [done] = await db
+      .update(votes)
+      .set({ scale })
+      .where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId), isNull(votes.scale)))
+      .returning({ id: votes.case_id })
+    if (!done) return c.json({ error: 'refused', message: 'Vote first, then call it.' }, 409)
+  } catch (err) {
+    return refused(c, err, { CV003: 'You already called this one.' })
+  }
+  return c.json({ case: await present(db, row, userId) })
+})
+
+// Cases where the most jurors changed their mind after hearing the other side.
+courtRoutes.get('/court/flips', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const rows = await db
+    .select()
+    .from(cases)
+    .where(and(eq(cases.is_public, true), eq(cases.hidden, false), eq(cases.paused, false), isNotNull(cases.both_in_at), notReportedBy(userId), notBlocked(userId)))
+    .orderBy(desc(cases.opened_at))
+    .limit(100)
+  const stats = await flipStats(db, rows.map((r) => r.id))
+  const list = rows
+    .map((r) => ({ r, s: stats.get(r.id) }))
+    .filter((x) => x.s && x.s.flips >= MIN_FLIP_VOTES && x.s.flipped > 0)
+    .sort((a, b) => b.s!.percent - a.s!.percent || b.s!.flips - a.s!.flips)
+    .slice(0, 10)
+  return c.json({
+    cases: list.map(({ r, s }) => ({ id: r.id, title: r.title, category: r.category, flipped: s!.percent, votes: s!.flips, closed: Boolean(r.ruling) || isClosed(r.closes_at) })),
+  })
 })
 
 // Old cases only: cases filed now use a summons.
@@ -441,9 +550,18 @@ courtRoutes.post('/court/cases/:id/defense', async (c) => {
   if (!(await roleOf(db, row.id, userId))) return c.json({ error: 'forbidden', message: 'Join with the case code to answer as the defendant.' }, 403)
   if (row.ruling || isClosed(row.closes_at)) return c.json({ error: 'closed', message: 'This case has closed.' }, 409)
   if (row.defense) return c.json({ error: 'taken', message: 'The other side has already responded.' }, 409)
-  const defense = clean((await readBody(c)).defense, 2000)
+  const defenseBody = await readBody(c)
+  const defense = clean(defenseBody.defense, 2000)
   if (defense.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
-  if (row.is_public && hasContactInfo(defense)) return c.json(CONTACT_INFO, 400)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, defenseBody))) return c.json(CONSENT_NEEDED, 428)
+  const checked = await screen(c, db, userId, { kind: 'defense', caseID: row.id, fields: [{ label: 'your side', text: defense }] })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, checked.check.reason, true)
+    return c.json(refusalBody(checked.refusal!), 400)
+  }
+  if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Response held: ${checked.check.reason}`)
   try {
     await db.update(cases).set({ defense, defendant_id: userId }).where(and(eq(cases.id, row.id), isNull(cases.defense)))
   } catch (err) {
@@ -460,7 +578,14 @@ courtRoutes.post('/court/cases/:id/rebuttal', async (c) => {
   if (!row || !isSide(row, userId)) return c.json(SEALED, 404)
   const text = clean((await readBody(c)).text, REBUTTAL_MAX)
   if (!text) return c.json({ error: 'invalid', message: 'Write your rebuttal first.' }, 400)
-  if (row.is_public && hasContactInfo(text)) return c.json(CONTACT_INFO, 400)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  const checked = await screen(c, db, userId, { kind: 'rebuttal', caseID: row.id, fields: [{ label: 'rebuttal', text }] })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, checked.check.reason, true)
+    return c.json(refusalBody(checked.refusal!), 400)
+  }
+  if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Rebuttal held: ${checked.check.reason}`)
   try {
     await db
       .update(cases)
@@ -508,7 +633,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
     const [out] = await db.select({ outcome: sql<Review | null>`api.review_outcome(${row.id})` }).from(sql`(select 1) as t`)
     if (out?.outcome === 'too_soft' || out?.outcome === 'too_harsh') again = { previous: verdict.sentence, verdict: out.outcome }
   }
-  if (isTemplate(row) || !row.ruling || row.ruling === 'hung' || (verdict && !again)) return c.json({ case: await present(db, row, userId) })
+  if (row.paused || isTemplate(row) || !row.ruling || row.ruling === 'hung' || (verdict && !again)) return c.json({ case: await present(db, row, userId) })
 
   try {
     const { sentence, serious } = await writeSentence(
@@ -596,6 +721,23 @@ courtRoutes.post('/court/cases/:id/share', async (c) => {
   return c.json({ url: webLink(c, `/c/${row.id}`) })
 })
 
+courtRoutes.post('/court/cases/:id/card-approval', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const ok = (await readBody(c)).ok === true
+  const row = await reload(db, c.req.param('id'))
+  if (!row || row.is_public || row.daily_day !== null) return c.json({ error: 'forbidden', message: 'Only private cases need both sides to approve a card.' }, 403)
+  const col = row.author_id === userId ? 'a' : row.defendant_id === userId ? 'b' : null
+  if (!col) return c.json({ error: 'forbidden', message: 'Only the two sides of the case can approve a card.' }, 403)
+  const [updated] = await db
+    .update(cases)
+    .set(col === 'a' ? { share_ok_a: ok } : { share_ok_b: ok })
+    .where(eq(cases.id, row.id))
+    .returning()
+  if (!updated) return c.json(SEALED, 404)
+  return c.json({ case: await present(db, updated, userId) })
+})
+
 courtRoutes.delete('/court/cases/:id', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const row = await reload(db, c.req.param('id'))
@@ -610,14 +752,28 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row) return c.json(SEALED, 404)
   const id = row.id
-  await db.insert(reports).values({ id: crypto.randomUUID(), case_id: id, user_id: userId })
-  if (row.is_public) {
-    const [count] = await db
-      .select({ n: sql<number>`count(distinct ${reports.user_id})::int` })
-      .from(reports)
-      .where(eq(reports.case_id, id))
-    if ((count?.n ?? 0) >= REPORTS_TO_HIDE) await db.update(cases).set({ hidden: true }).where(eq(cases.id, id))
-  }
+  const reason = clean((await readBody(c)).reason, 300) || null
+  const evidence = (row.evidence as { text: string }[]).map((e) => e.text).join('\n')
+  const result = await reviewReport(c, db, {
+    reporterID: userId,
+    caseID: id,
+    target: 'case',
+    targetUser: row.author_id,
+    kind: 'case',
+    fields: [
+      { label: 'title', text: row.title },
+      { label: 'story', text: row.story },
+      { label: 'other side', text: row.defense ?? '' },
+      { label: 'evidence', text: evidence },
+      { label: 'rebuttals', text: [row.rebuttal_a, row.rebuttal_b].filter(Boolean).join('\n') },
+    ],
+    reason,
+    hideAt: REPORTS_TO_HIDE,
+    hide: async () => {
+      await db.update(cases).set({ hidden: true, paused: true }).where(eq(cases.id, id))
+    },
+  })
+  if (result === 'limited') return c.json({ error: 'limited', message: 'You’ve sent a lot of reports today. Try again tomorrow.' }, 429)
   await db.delete(caseMembers).where(and(eq(caseMembers.case_id, id), eq(caseMembers.user_id, userId), eq(caseMembers.role, 'juror')))
   return c.json({ ok: true })
 })
@@ -645,6 +801,11 @@ courtRoutes.post('/court/cases/:id/removal', async (c) => {
   if (reason.length < 5) return c.json({ error: 'invalid', message: 'Say briefly why this case is about you.' }, 400)
   await db.insert(removalRequests).values({ id: crypto.randomUUID(), case_id: row.id, user_id: userId, reason })
   if (row.defendant_id === userId) await db.update(cases).set({ hidden: true }).where(eq(cases.id, row.id))
+  await alertOwner(
+    c.env,
+    'Removal request: “this case is about me”',
+    `Case: ${row.title}\nFrom: ${row.defendant_id === userId ? 'the other side of the case (hidden right away)' : 'someone who isn’t a side (still showing)'}\nReason: ${reason}\n\nReview it on the Moderation screen in the app.`,
+  )
   return c.json({ ok: true })
 })
 
@@ -709,7 +870,20 @@ courtRoutes.delete('/court/me', async (c) => {
   await db.delete(jurorResults).where(eq(jurorResults.user_id, userId))
   await db.delete(jurorProfiles).where(eq(jurorProfiles.user_id, userId))
   await db.delete(judgePurchases).where(eq(judgePurchases.user_id, userId))
-  await db.delete(blocks).where(eq(blocks.user_id, userId))
+  await db.delete(blocks).where(or(eq(blocks.user_id, userId), eq(blocks.blocked_id, userId)))
+  await db.delete(statementAgrees).where(or(eq(statementAgrees.user_id, userId), eq(statementAgrees.author_id, userId)))
+  await db.delete(statements).where(eq(statements.user_id, userId))
+  await db.delete(reports).where(eq(reports.user_id, userId))
+  await db.update(reports).set({ target_user: null }).where(eq(reports.target_user, userId))
+  await db.delete(removalRequests).where(eq(removalRequests.user_id, userId))
+  await db.delete(adUnlocks).where(eq(adUnlocks.user_id, userId))
+  await db.delete(removeAdsPurchases).where(eq(removeAdsPurchases.user_id, userId))
+  await db.delete(aiConsents).where(eq(aiConsents.user_id, userId))
+  await db.delete(strikes).where(eq(strikes.user_id, userId))
+  await db.delete(modAppeals).where(eq(modAppeals.user_id, userId))
+  await db.delete(accountStatus).where(eq(accountStatus.user_id, userId))
+  await db.delete(modLog).where(eq(modLog.user_id, userId))
+  await db.delete(modItems).where(eq(modItems.author_id, userId))
   await db
     .update(cases)
     .set({
@@ -720,4 +894,74 @@ courtRoutes.delete('/court/me', async (c) => {
     })
     .where(eq(cases.defendant_id, userId))
   return c.json({ ok: true })
+})
+
+const OUTCOME_TEXT: Record<string, string> = {
+  held: 'Waiting for a quick review before it appears.',
+  hidden: 'Hidden after a review.',
+  blocked: 'Not posted.',
+}
+
+// What of theirs is hidden or waiting, why, and how to appeal. Never who reported it.
+courtRoutes.get('/court/notices', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const [items, appeals, hold, consent] = await Promise.all([
+    db
+      .select()
+      .from(modItems)
+      .where(and(eq(modItems.author_id, userId), inArray(modItems.outcome, ['held', 'hidden']), gt(modItems.created_at, new Date(Date.now() - 30 * DAY_MS))))
+      .orderBy(desc(modItems.created_at))
+      .limit(20),
+    db.select().from(modAppeals).where(eq(modAppeals.user_id, userId)),
+    accountHold(db, userId),
+    hasConsent(db, userId),
+  ])
+  const appealed = new Map(appeals.map((a) => [a.item_id, a.status]))
+  return c.json({
+    account: hold ? refusalBody(hold) : null,
+    accountAppeal: appeals.find((a) => !a.item_id)?.status ?? null,
+    aiConsent: consent,
+    aiProvider: AI_PROVIDER,
+    notices: items.map((i) => ({
+      id: i.id,
+      kind: i.kind,
+      caseID: i.case_id,
+      status: i.status === 'open' ? OUTCOME_TEXT[i.outcome] ?? 'Under review.' : i.status === 'approved' ? 'Approved and back up.' : 'Removed.',
+      reason: i.reason,
+      appeal: appealed.get(i.id) ?? null,
+      canAppeal: !appealed.has(i.id),
+    })),
+    appealTo: OWNER_EMAIL,
+  })
+})
+
+// An appeal goes to a person: the AI never decides one.
+courtRoutes.post('/court/appeals', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const body = await readBody(c)
+  const text = clean(body.text, 500)
+  if (text.length < 5) return c.json({ error: 'invalid', message: 'Say briefly why this should come back.' }, 400)
+  const itemID = typeof body.itemID === 'string' ? body.itemID : null
+  if (itemID) {
+    const [item] = await db.select({ id: modItems.id }).from(modItems).where(and(eq(modItems.id, itemID), eq(modItems.author_id, userId)))
+    if (!item) return c.json({ error: 'not_found', message: 'That notice is gone.' }, 404)
+  }
+  const [open] = await db
+    .select({ id: modAppeals.id })
+    .from(modAppeals)
+    .where(and(eq(modAppeals.user_id, userId), itemID ? eq(modAppeals.item_id, itemID) : isNull(modAppeals.item_id), eq(modAppeals.status, 'open')))
+  if (open) return c.json({ error: 'taken', message: 'Your appeal is already waiting for a review.' }, 409)
+  const id = newID()
+  await db.insert(modAppeals).values({ id, user_id: userId, item_id: itemID, text })
+  await log(db, { itemID, actor: 'system', action: 'appeal', userID: userId, note: text.slice(0, 200) })
+  await alertOwner(c.env, 'New appeal', `Someone appealed ${itemID ? 'a moderation decision' : 'their account pause'}:\n\n${text}\n\nDecide it on the Moderation screen in the app.`)
+  return c.json({ ok: true })
+})
+
+courtRoutes.post('/court/consent', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  await db.insert(aiConsents).values({ user_id: c.get('userId'), provider: AI_PROVIDER }).onConflictDoNothing()
+  return c.json({ ok: true, provider: AI_PROVIDER })
 })

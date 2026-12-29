@@ -1,23 +1,35 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
-import { pressHaptic } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
+import { useRemoveAds } from '@/features/ads/hooks/use-remove-ads';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
 import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
   const s = useRecordScreen();
+  const ads = useRemoveAds();
+  const n = s.notices;
   const r = s.record;
   const persona = r ? juryPersonality(r) : null;
+
+  const appealBox = (id: string) =>
+    s.appealing === id ? (
+      <View className="gap-2">
+        <Input className="leading-none" testID="appeal-text" placeholder="Why should this come back?" maxLength={500} value={s.appealText} onChangeText={s.setAppealText} />
+        {s.appealError ? <Text className="text-sm text-danger">{s.appealError}</Text> : null}
+        <Button testID="send-appeal" onPress={() => (pressHaptic(), s.sendAppeal())}>Send appeal</Button>
+      </View>
+    ) : null;
 
   return (
     <View className="flex-1 bg-background">
@@ -30,6 +42,46 @@ export default function RecordScreen() {
         <Text className="text-3xl font-bold text-foreground">Record</Text>
         <Text className="text-sm text-muted">{s.user?.name ? `Juror ${s.user.name}` : s.user?.email}</Text>
       </View>
+
+      {n?.account ? (
+        <Card>
+          <View testID="account-paused" className="gap-2">
+            <MonoText className="text-xs tracking-widest text-guilty">ACCOUNT PAUSED</MonoText>
+            <Text className="text-base leading-6 text-foreground">{n.account.message}</Text>
+            {n.accountAppeal ? (
+              <Text className="text-sm text-muted">Appeal {n.accountAppeal === 'open' ? 'sent. The owner will review it.' : n.accountAppeal}.</Text>
+            ) : (
+              <Pressable onPress={() => s.openAppeal('account')}>
+                <Text className="text-sm font-semibold text-foreground underline">Appeal this pause</Text>
+              </Pressable>
+            )}
+            {appealBox('account')}
+          </View>
+        </Card>
+      ) : null}
+
+      {n && n.notices.length > 0 ? (
+        <Section title="Hidden by moderation">
+          <Card list>
+            {n.notices.map((x) => (
+              <View key={x.id} className="gap-2 py-3">
+                <Text className="text-base font-semibold text-foreground">Your {x.kind} was {x.status}</Text>
+                <Text className="text-sm leading-5 text-muted">{x.reason}</Text>
+                {x.appeal ? (
+                  <Text className="text-sm text-muted">Appeal {x.appeal === 'open' ? 'sent. The owner will review it.' : x.appeal}.</Text>
+                ) : null}
+                {x.canAppeal && !x.appeal ? (
+                  <Pressable onPress={() => s.openAppeal(x.id)}>
+                    <Text className="text-sm font-semibold text-foreground underline">Appeal</Text>
+                  </Pressable>
+                ) : null}
+                {appealBox(x.id)}
+              </View>
+            ))}
+          </Card>
+          <Text className="text-xs text-muted">Appeals go to the owner of the court, who decides each one personally.</Text>
+        </Section>
+      ) : null}
 
       {r && persona ? (
         <View className="gap-6">
@@ -85,7 +137,7 @@ export default function RecordScreen() {
           <Card list>
             <ListRow title="Leaderboard" onPress={() => router.push('/ranks')} />
             <ListRow title="Judges" onPress={() => router.push('/judges')} />
-            {s.isAdmin ? <ListRow title="Cases to review" onPress={() => router.push('/moderation')} /> : null}
+            {s.isAdmin ? <ListRow title="Admin: review queue" onPress={() => router.push('/moderation')} /> : null}
           </Card>
 
           {r.mostControversial ? (
@@ -129,6 +181,33 @@ export default function RecordScreen() {
         </View>
       ) : null}
 
+      <Section title="Purchases">
+        <Card list>
+          {ads.owned ? (
+            <ListRow title="Ads removed" subtitle="Thanks for supporting the court" />
+          ) : ads.price ? (
+            <ListRow
+              testID="remove-ads"
+              title={ads.busy === 'buy' ? 'Opening the store…' : 'Remove ads'}
+              subtitle={`${ads.price}, one time. Feed ads go for good.`}
+              onPress={ads.busy ? undefined : ads.buy}
+            />
+          ) : (
+            <ListRow title="Remove ads" subtitle="Not available in the store yet" />
+          )}
+          <ListRow testID="restore-all" title={ads.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle="Judges and Remove Ads" onPress={ads.busy ? undefined : ads.restore} />
+        </Card>
+        {ads.message ? <Text className="text-sm text-muted">{ads.message}</Text> : null}
+      </Section>
+
+      <Section title="Help">
+        <Card list>
+          <ListRow testID="support-email" title="Contact support" subtitle="misslilamist@gmail.com" onPress={() => Linking.openURL('mailto:misslilamist@gmail.com?subject=Mountain%20v.%20Molehill')} />
+          <ListRow title="Terms of use" onPress={() => router.push('/legal?doc=terms')} />
+          <ListRow title="Privacy policy" onPress={() => router.push('/legal?doc=privacy')} />
+        </Card>
+      </Section>
+
       <Section title="Account">
         <Card list>
           <ListRow title="Rules of the court" onPress={() => router.push('/rules')} />
@@ -139,7 +218,7 @@ export default function RecordScreen() {
 
       {s.deleting ? (
         <Card>
-          <Text className="text-sm text-foreground">Enter your password to delete your account and everything you’ve filed.</Text>
+          <Text className="text-sm text-foreground">Enter your password to delete your account and your personal data: cases, votes, statements and record. This can’t be undone.</Text>
           <Input className="leading-none" secureTextEntry placeholder="Password" value={s.password} onChangeText={s.setPassword} />
           {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
           <Button variant="danger" onPress={() => (pressHaptic(), s.closeAccount())}>

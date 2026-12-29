@@ -46,7 +46,31 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-iap"
+      "expo-iap",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "Lets Mountain v. Molehill show ads that fit you better. Your cases and evidence are never shared with advertisers."
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "Lets Mountain v. Molehill show ads that fit you better. Your cases and evidence are never shared with advertisers."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Lets you save case cards and videos to your photos.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo", "video"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

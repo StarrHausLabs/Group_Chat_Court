@@ -15,6 +15,7 @@ type ListRowProps = {
   /** If set, the row is pressable AND shows a chevron. If omitted, there is NO chevron and
    *  the row is not pressable — so a chevron can never be a dead "fake button". */
   onPress?: () => void;
+  testID?: string;
 };
 
 /**
@@ -30,7 +31,7 @@ type ListRowProps = {
  *   <ListRow title="Bench Press" subtitle="Chest · 4 sets" onPress={() => router.push(`/exercise/${id}`)} />
  *   <ListRow title="Units" right={<Text className="text-muted">kg</Text>} />   // not tappable — no chevron
  */
-export function ListRow({ title, subtitle, left, right, onPress }: ListRowProps) {
+export function ListRow({ title, subtitle, left, right, onPress, testID }: ListRowProps) {
   const muted = useThemeColor('muted');
   const body = (
     <View className="flex-row items-center gap-3 py-3" style={{ minHeight: 44 }}>
@@ -54,6 +55,9 @@ export function ListRow({ title, subtitle, left, right, onPress }: ListRowProps)
   // haptic on press makes every tap feel responsive (nicer than a bare RN Pressable).
   return (
     <PressableFeedback
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
       onPress={() => {
         Presets.System.selection();
         onPress();

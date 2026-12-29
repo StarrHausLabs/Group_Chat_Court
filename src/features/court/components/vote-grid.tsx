@@ -29,6 +29,9 @@ interface VoteGridProps {
   names: SideNames;
   onVote: (choice: Choice) => void;
   busy: boolean;
+  /** The confirm button's words, e.g. for The Flip's first vote. */
+  cta?: string;
+  note?: string;
 }
 
 function label(c: Choice, names: SideNames): string {
@@ -38,7 +41,7 @@ function label(c: Choice, names: SideNames): string {
 }
 
 /** Pick, then confirm: a vote can't be changed. */
-export function VoteGrid({ names, onVote, busy }: VoteGridProps) {
+export function VoteGrid({ names, onVote, busy, cta = 'Cast my final vote', note = 'One vote, no changes. The jury’s split shows once yours is in.' }: VoteGridProps) {
   const [picked, setPicked] = useState<Choice | null>(null);
   const someone = picked !== null;
 
@@ -77,10 +80,10 @@ export function VoteGrid({ names, onVote, busy }: VoteGridProps) {
       <View className="flex-row gap-3">{(['both', 'no_one'] as Choice[]).map((c) => option(c, false))}</View>
       {someone ? (
         <Button testID="cast-vote" isDisabled={busy} onPress={() => (pressHaptic(), picked ? onVote(picked) : null)}>
-          {busy ? 'Sealing your ballot…' : 'Cast my final vote'}
+          {busy ? 'Sealing your ballot…' : cta}
         </Button>
       ) : null}
-      <Text className="px-1 text-center text-xs text-muted">One vote, no changes. The jury’s split shows once yours is in.</Text>
+      <Text className="px-1 text-center text-xs text-muted">{note}</Text>
     </View>
   );
 }

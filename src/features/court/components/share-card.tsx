@@ -6,12 +6,21 @@ import { Text } from '@/components/text';
 import { Court } from '@/constants/theme';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
+import { CardFooter } from '@/features/court/components/story-slides';
 import type { CourtCase } from '@/features/court/types/court';
 import { duration } from '@/features/court/utils/deadline';
 import { RULING_STAMP, blameLine, share, teaser } from '@/features/court/utils/verdicts';
 
 const WIDTH = 360;
 const HEIGHT = 640;
+export const MIN_FLIP_VOTES = 10;
+
+/** "61% flipped": real numbers, only once the case has closed and at least 10 jurors took The Flip. */
+export function flipLine(c: CourtCase): string | null {
+  const f = c.flipStats;
+  if (!c.ruling || !f || f.flips < MIN_FLIP_VOTES || f.flipped === 0) return null;
+  return `${f.percent}% flipped after hearing both sides`;
+}
 
 interface ShareCardProps {
   courtCase: CourtCase;
@@ -25,6 +34,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
   const guilty = ruling === 'side_a' || ruling === 'side_b' || ruling === 'both';
   const blamed = ruling === 'side_a' ? c.sideA : ruling === 'side_b' ? c.sideB : null;
   const pct = ruling && ruling !== 'hung' && c.counts && c.total ? share(c.counts, c.total, ruling) : null;
+  const flipped = flipLine(c);
 
   return (
     <View className="absolute" style={{ left: -WIDTH * 4, top: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -50,6 +60,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
               {RULING_STAMP[ruling]}
             </Text>
             <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
+            {flipped ? <SerifText className="text-center text-2xl text-violet">{flipped}</SerifText> : null}
             {c.verdict ? (
               <View className="self-stretch">
                 <Card tone="gold">
@@ -71,10 +82,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
           </View>
         )}
 
-        <View className="flex-row items-center justify-between border-t border-border pt-3">
-          <SerifText className="text-lg text-gold">MOUNTAIN V. MOLEHILL</SerifText>
-          <Text className="text-xs font-semibold text-muted">Just for fun</Text>
-        </View>
+        <CardFooter />
       </View>
     </View>
   );

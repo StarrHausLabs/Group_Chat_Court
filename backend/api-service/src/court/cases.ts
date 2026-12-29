@@ -55,7 +55,11 @@ export async function roleOf(db: DB, caseId: string, userId: string): Promise<st
 
 /** Anyone with the link may see it: a listed public case, or a built-in Case of the Day. */
 export const isShareable = (row: CaseRow) =>
-  !row.hidden && row.opened_at !== null && (row.is_public || (row.daily_day !== null && row.closes_at !== null))
+  !row.hidden && !row.paused && row.opened_at !== null && (row.is_public || (row.daily_day !== null && row.closes_at !== null))
+
+/** A private verdict card: the jury has ruled, nothing is held for review, and both sides said yes. */
+export const isPrivateCardOk = (row: CaseRow) =>
+  !row.is_public && row.daily_day === null && !row.hidden && !row.paused && row.ruling !== null && row.ruling !== 'hung' && row.share_ok_a && row.share_ok_b
 
 export const isTemplate = (row: CaseRow) => row.daily_day !== null && row.closes_at === null
 
@@ -79,6 +83,8 @@ export async function loadVisible(db: DB, id: string, userId: string): Promise<C
   const [row] = await db.select().from(cases).where(eq(cases.id, id))
   if (!row) return null
   if (isSide(row, userId)) return row
+  // Held for review: only the two sides can still open it.
+  if (row.paused) return null
   // Until both stories are in, the case exists only for the two sides.
   if (!row.opened_at) return null
   if (row.daily_day !== null) return row
@@ -114,14 +120,76 @@ async function review(db: DB, row: CaseRow, userId: string, voted: boolean) {
   }
 }
 
+/** Which story this juror reads first in The Flip: random per juror, the same every time they open it. */
+export function firstSideFor(caseId: string, userId: string): 'a' | 'b' {
+  let h = 0
+  for (const ch of `${userId}:${caseId}`) h = (h * 31 + ch.charCodeAt(0)) | 0
+  return h & 1 ? 'b' : 'a'
+}
+
+export interface FlipStats {
+  flips: number
+  flipped: number
+  percent: number
+  mountain: number
+  molehill: number
+}
+
+export async function flipStats(db: DB, ids: string[]): Promise<Map<string, FlipStats>> {
+  const out = new Map<string, FlipStats>()
+  if (!ids.length) return out
+  const rows = (await db.execute(sql`select * from api.flip_counts(${JSON.stringify(ids)}::jsonb)`)).rows as {
+    case_id: string
+    flips: number
+    flipped: number
+    mountain: number
+    molehill: number
+  }[]
+  for (const r of rows) {
+    const flips = Number(r.flips)
+    const flipped = Number(r.flipped)
+    out.set(r.case_id, { flips, flipped, percent: flips ? Math.round((flipped / flips) * 100) : 0, mountain: Number(r.mountain), molehill: Number(r.molehill) })
+  }
+  return out
+}
+
+export interface StatementView {
+  key: string
+  body: string
+  choice: Choice | null
+  flipped: boolean
+  agrees: number
+  agreed: boolean
+  mine: boolean
+  hidden: boolean
+}
+
+/** What the database lets this viewer read. Empty until they've cast a final vote or the case closed. */
+export async function statementsFor(db: DB, caseId: string, viewer: string): Promise<StatementView[]> {
+  const rows = (
+    await db.execute(
+      sql`select key, body, choice, flipped, agrees, agreed, mine, hidden from api.visible_statements(${caseId}, ${viewer}) order by agrees desc, created_at asc`,
+    )
+  ).rows as unknown as StatementView[]
+  return rows.map((r) => ({ ...r, agrees: Number(r.agrees) }))
+}
+
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role] = await Promise.all([
+  const [tallies, [mine], role, [open]] = await Promise.all([
     visibleTallies(db, [row.id], userId),
-    db.select({ choice: votes.choice }).from(votes).where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId))),
+    db
+      .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
+      .from(votes)
+      .where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId))),
     roleOf(db, row.id, userId),
+    db.execute(sql`select api.statements_open(${row.id}) as open`).then((r) => r.rows as { open: boolean }[]),
   ])
   const counts = tallies.get(row.id) ?? null
+  const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
+  const flip = flips?.get(row.id) ?? null
+  const shown = said.filter((s) => !s.hidden || s.mine)
+  const top = shown.filter((s) => !s.hidden && s.agrees > 0).sort((a, b) => b.agrees - a.agrees)[0] ?? null
   const isAuthor = row.author_id === userId
   const side = isAuthor ? 'plaintiff' : row.defendant_id === userId ? 'defendant' : 'juror'
   const closed = isTemplate(row) || row.ruling !== null || isClosed(row.closes_at)
@@ -159,6 +227,12 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     isDaily: row.daily_day !== null,
     isPublic: row.is_public,
     canShare: isShareable(row),
+    // Private cases never get a public link; the card alone, once both sides approve it.
+    canShareCard: isShareable(row) || isPrivateCardOk(row),
+    cardApproval:
+      !row.is_public && row.daily_day === null && row.ruling !== null && row.ruling !== 'hung'
+        ? { mine: side === 'plaintiff' ? row.share_ok_a : side === 'defendant' ? row.share_ok_b : null, other: side === 'plaintiff' ? row.share_ok_b : side === 'defendant' ? row.share_ok_a : null, both: row.share_ok_a && row.share_ok_b }
+        : null,
     underReview: row.hidden && side !== 'juror',
     closed,
     closesAt: row.closes_at,
@@ -174,6 +248,19 @@ export async function present(db: DB, row: CaseRow, userId: string) {
         }
       : null,
     privateLock: row.private_lock,
+    paused: row.paused,
+    // The Flip: two stories, read one at a time. One-sided cases skip it.
+    flip: sidesLabel(row) === 'both' && !isTemplate(row),
+    firstSide: firstSideFor(row.id, userId),
+    myFirstVote: (mine?.first as Choice | null | undefined) ?? null,
+    myScale: (mine?.scale as 'mountain' | 'molehill' | null | undefined) ?? null,
+    flipStats: flip && counts ? flip : null,
+    statementsOn: Boolean(open?.open),
+    statementsOff: row.statements_off,
+    canTurnOffStatements: side !== 'juror',
+    statements: shown,
+    jurorOfTheCase: top,
+    canMakeStatement: Boolean(open?.open) && Boolean(mine) && side === 'juror' && !said.some((s) => s.mine),
     createdAt: row.created_at,
   }
 }

@@ -23,7 +23,26 @@ const pem = (key: string) => key.replace(/\\n/g, '\n')
 
 const APPLE_HOSTS = ['https://api.storekit.itunes.apple.com', 'https://api.storekit-sandbox.itunes.apple.com']
 
+/** A product the store confirms this app sold, whatever it is. */
+export interface StoreSale {
+  productId: string
+  transactionId: string
+}
+
 export async function appleTransaction(env: StoreEnv, transactionId: string): Promise<Purchase | null> {
+  const sale = await appleSale(env, transactionId)
+  const judge = sale ? judgeForProduct(sale.productId) : null
+  return sale && judge ? { judge, transactionId: sale.transactionId } : null
+}
+
+export async function googlePurchase(env: StoreEnv, productId: string, purchaseToken: string): Promise<Purchase | null> {
+  const judge = judgeForProduct(productId)
+  if (!judge) return null
+  const sale = await googleSale(env, productId, purchaseToken)
+  return sale ? { judge, transactionId: sale.transactionId } : null
+}
+
+export async function appleSale(env: StoreEnv, transactionId: string): Promise<StoreSale | null> {
   if (!/^\d{1,40}$/.test(transactionId)) return null
   const token = await new SignJWT({ bid: env.APPLE_BUNDLE_ID })
     .setProtectedHeader({ alg: 'ES256', kid: env.APPLE_IAP_KEY_ID!, typ: 'JWT' })
@@ -42,16 +61,14 @@ export async function appleTransaction(env: StoreEnv, transactionId: string): Pr
     const { signedTransactionInfo } = (await res.json()) as { signedTransactionInfo: string }
     // Read straight from Apple over TLS, so the signature adds nothing here.
     const info = decodeJwt(signedTransactionInfo) as { bundleId?: string; productId?: string; originalTransactionId?: string; revocationDate?: number }
-    const judge = judgeForProduct(info.productId ?? '')
-    if (info.bundleId !== env.APPLE_BUNDLE_ID || !judge || info.revocationDate || !info.originalTransactionId) return null
-    return { judge, transactionId: info.originalTransactionId }
+    if (info.bundleId !== env.APPLE_BUNDLE_ID || !info.productId || info.revocationDate || !info.originalTransactionId) return null
+    return { productId: info.productId, transactionId: info.originalTransactionId }
   }
   return null
 }
 
-export async function googlePurchase(env: StoreEnv, productId: string, purchaseToken: string): Promise<Purchase | null> {
-  const judge = judgeForProduct(productId)
-  if (!judge || !purchaseToken) return null
+export async function googleSale(env: StoreEnv, productId: string, purchaseToken: string): Promise<StoreSale | null> {
+  if (!productId || !purchaseToken) return null
   const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/androidpublisher' })
     .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
     .setIssuer(env.GOOGLE_PLAY_CLIENT_EMAIL!)
@@ -73,7 +90,7 @@ export async function googlePurchase(env: StoreEnv, productId: string, purchaseT
   if (!res.ok) throw new StoreError(res.status)
   const info = (await res.json()) as { purchaseState?: number }
   // 0 is bought; 1 is refunded and 2 is still pending.
-  return info.purchaseState === 0 ? { judge, transactionId: purchaseToken } : null
+  return info.purchaseState === 0 ? { productId, transactionId: purchaseToken } : null
 }
 
 export class StoreError extends Error {

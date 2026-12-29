@@ -1,18 +1,25 @@
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
+import { Presets } from 'react-native-pulsar';
 
 import { useNow } from '@/features/court/hooks/use-now';
 import { shareText } from '@/features/court/hooks/use-share-case';
 import { useCourtStore } from '@/features/court/store/court-store';
-import type { Choice, Review } from '@/features/court/types/court';
+import type { Choice, Review, Scale, Statement } from '@/features/court/types/court';
 import { isClosed } from '@/features/court/utils/deadline';
 import { inviteLink, summonsLink } from '@/features/court/utils/links';
-import { confirmAction, confirmDelete, explain } from '@/lib/confirm';
+import { REPORT_REASONS, explainRefusal, withConsent } from '@/features/court/utils/refusal';
+import { ApiError } from '@/lib/api';
+import { chooseOne, confirmAction, confirmDelete, explain } from '@/lib/confirm';
 
 function message(e: unknown, fallback: string) {
-  return e instanceof Error ? e.message : fallback;
+  if (e instanceof ApiError && e.code === 'paused') return 'This case is paused while the court reviews it.';
+  return explainRefusal(e, fallback);
 }
+
+/** The Flip: first vote on one story, the other side revealed, then keep or flip. */
+type FlipStage = 'first' | 'confirm' | 'repick';
 
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
@@ -26,6 +33,8 @@ export function useCaseScreen(id: string) {
   const [removal, setRemoval] = useState<string | null>(null);
   const [summonsCopied, setSummonsCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [firstVote, setFirstVote] = useState<Choice | null>(null);
+  const [flipStage, setFlipStage] = useState<FlipStage>('first');
 
   const refresh = async () => {
     try {
@@ -86,6 +95,78 @@ export function useCaseScreen(id: string) {
 
   const castVote = (choice: Choice) => run('vote', () => store.vote(id, choice), 'Your vote didn’t reach the court.');
 
+  const flipping = Boolean(courtCase && courtCase.flip && courtCase.role === 'juror' && !courtCase.myVote && !closed && !courtCase.paused);
+
+  const castFirst = (choice: Choice) => {
+    Presets.System.impactHeavy();
+    setFirstVote(choice);
+    setFlipStage('confirm');
+  };
+
+  const keepVote = () => (firstVote ? run('vote', () => store.vote(id, firstVote, firstVote), 'Your vote didn’t reach the court.') : null);
+
+  const flipVote = () => setFlipStage('repick');
+
+  const castFinal = (choice: Choice) => run('vote', () => store.vote(id, choice, firstVote), 'Your vote didn’t reach the court.');
+
+  const pickScale = (scale: Scale) => run('scale', () => store.callScale(id, scale), 'That didn’t send. Try again.');
+
+  const sendStatement = async (text: string) => {
+    if (text.length < 2) return false;
+    let held: string | null = null;
+    const ok = await run(
+      'statement',
+      async () => {
+        held = await store.makeStatement(id, text);
+      },
+      'Your statement didn’t send.',
+    );
+    if (ok && held) explain('Waiting for a quick review', held);
+    return ok;
+  };
+
+  const deleteStatement = () =>
+    confirmDelete({
+      title: 'Delete your statement?',
+      message: 'You can’t add another one to this case.',
+      onConfirm: () => run('statement-delete', () => store.deleteStatement(id), 'Your statement wasn’t deleted.'),
+    });
+
+  const agreeStatement = (key: string) => run(`agree-${key}`, () => store.agreeStatement(id, key), 'That didn’t count. Try again.');
+
+  const reportStatement = (st: Statement) =>
+    chooseOne({
+      title: 'Why are you reporting it?',
+      message: 'The juror isn’t told who reported it.',
+      options: REPORT_REASONS,
+      onPick: async (reason) => {
+        if (await run('statement-report', () => store.reportStatement(id, st.key, reason), 'The report didn’t send.')) {
+          explain('Thanks for reporting', 'The court will review it. Statements with several reports are hidden until then.');
+        }
+      },
+    });
+
+  const blockJuror = (st: Statement) =>
+    confirmDelete({
+      title: 'Block this juror?',
+      message: 'You won’t see their statements or cases. They aren’t told.',
+      confirmLabel: 'Block',
+      onConfirm: () => run('statement-block', () => store.blockStatement(id, st.key), 'The block didn’t go through.'),
+    });
+
+  const statementMore = (st: Statement) =>
+    chooseOne({ title: 'This statement', options: ['Report it', 'Block this juror'], onPick: (o) => (o === 'Report it' ? reportStatement(st) : blockJuror(st)) });
+
+  const toggleStatements = () => {
+    const off = !courtCase?.statementsOff;
+    confirmAction({
+      title: off ? 'Turn statements off?' : 'Turn statements back on?',
+      message: off ? 'Jurors can’t add statements and the ones already here are hidden.' : 'Jurors can explain their votes again.',
+      confirmLabel: off ? 'Turn off' : 'Turn on',
+      onConfirm: () => run('statements-off', () => store.setStatementsOff(id, off), 'That didn’t change. Try again.'),
+    });
+  };
+
   const review = (choice: Review) => run('review', () => store.reviewSentence(id, choice), 'Your rating didn’t send.');
 
   const closeVoting = () =>
@@ -98,7 +179,7 @@ export function useCaseScreen(id: string) {
 
   const sendDefense = async () => {
     if (draft.trim().length < 20) return setError('Give the court at least a couple of sentences.');
-    if (await run('defense', () => store.submitDefense(id, draft.trim()), 'Your side didn’t send.')) setDraft('');
+    if (await run('defense', () => withConsent(() => store.submitDefense(id, draft.trim())), 'Your side didn’t send.')) setDraft('');
   };
 
   const sendRebuttal = async () => {
@@ -155,11 +236,11 @@ export function useCaseScreen(id: string) {
     });
 
   const reportCase = () =>
-    confirmDelete({
-      title: 'Report this case?',
-      message: 'You won’t see it again. Use this for harassment, real names of outsiders or anything unsafe. Several reports hide a case until the court reviews it.',
-      confirmLabel: 'Report',
-      onConfirm: () => leave('report', () => store.report(id), 'The report didn’t send.'),
+    chooseOne({
+      title: 'Why are you reporting this case?',
+      message: 'You won’t see it again, and no one is told who reported it.',
+      options: REPORT_REASONS,
+      onPick: (reason) => leave('report', () => store.report(id, reason), 'The report didn’t send.'),
     });
 
   const blockPerson = () =>
@@ -200,6 +281,19 @@ export function useCaseScreen(id: string) {
     refreshing,
     onRefresh,
     castVote,
+    flipping,
+    flipStage,
+    firstVote,
+    castFirst,
+    keepVote,
+    flipVote,
+    castFinal,
+    pickScale,
+    sendStatement,
+    deleteStatement,
+    agreeStatement,
+    statementMore,
+    toggleStatements,
     review,
     rule,
     closeVoting,

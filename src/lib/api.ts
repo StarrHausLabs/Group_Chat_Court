@@ -1,11 +1,24 @@
 import { API_URL, BEARER_TOKEN_KEY, tokenStorage } from '@/lib/auth';
 
+export interface ApiErrorBody {
+  error?: string;
+  message?: string;
+  field?: string | null;
+  support?: boolean;
+  provider?: string;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly body: ApiErrorBody = {},
   ) {
     super(message);
+  }
+
+  get code() {
+    return this.body.error ?? null;
   }
 }
 
@@ -28,8 +41,8 @@ async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
     },
   });
   if (!response.ok) {
-    const data = (await response.json().catch(() => ({}))) as { message?: string };
-    throw new ApiError(data.message ?? 'Something went wrong. Pull to try again.', response.status);
+    const data = (await response.json().catch(() => ({}))) as ApiErrorBody;
+    throw new ApiError(data.message ?? 'Something went wrong. Pull to try again.', response.status, data);
   }
   return response.json() as Promise<T>;
 }

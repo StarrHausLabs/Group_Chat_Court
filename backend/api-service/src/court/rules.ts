@@ -74,3 +74,56 @@ export function teaser(story: string): string {
   const cut = line.slice(0, 89)
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 40))}…`
 }
+
+/** Every report, removal request and ad report is emailed here. */
+export const OWNER_EMAIL = 'misslilamist@gmail.com'
+
+// Typed to dodge a filter: "k1ll", "$lut", "s.l.u.t".
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[0@4]/g, (ch) => (ch === '0' ? 'o' : 'a'))
+    .replace(/[1!|]/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/[5$]/g, 's')
+    .replace(/7/g, 't')
+    .replace(/\b(\w)[.\-*_](?=\w\b)/g, '$1')
+}
+
+const SLURS =
+  /\b(n[i1]gg(?:a|er|ah|uh)s?|f[a@]gg?(?:ot|ots|y)?|dykes?|trann(?:y|ies)|retard(?:s|ed)?|sp[i1]cs?|ch[i1]nks?|k[i1]kes?|wetbacks?|gooks?|beaners?|towelheads?|raghead|coons?|jungle ?bunn(?:y|ies)|sandn[i1]gg\w*|paki|tard)\b/
+const THREATS =
+  /\b(i(?:'?ll| will| am going to|'?m gonna| gonna)\s+(?:kill|murder|stab|shoot|hurt|beat|end|find|destroy)\s+(?:you|u|him|her|them)|kill (?:yo)?urself|kys|go die|hope (?:you|u|he|she|they) (?:die|get hurt)|watch your back|i know where (?:you|u|he|she|they) live)\b/
+const SEXUAL =
+  /\b(porn\w*|nudes?|naked pics?|dick ?pics?|send (?:me )?nudes|blow ?jobs?|hand ?jobs?|horny|boobs|tits|titties|penis|vagina|pussy|cock|cum(?:ming|shot)?|orgasm\w*|masturbat\w*|onlyfans|sexting|hookup pics|threesome|anal|milf|xxx)\b/
+const HARASSMENT =
+  /\b(whores?|sluts?|cunts?|bitch(?:es)?|skank\w*|worthless piece|piece of shit|ugly (?:ass|bitch|whore)|fat (?:ass|bitch|pig)|nobody loves you|everyone hates you|you should(?:n'?t)? (?:die|exist|be alive))\b/
+// A handle or profile link points straight at a real person.
+const HANDLE = /(?:^|\s)@[a-z0-9_.]{3,30}\b|\b(?:instagram|tiktok|facebook|snapchat|twitter|x|linkedin)\.com\/\S+|\bsnap(?:chat)?:\s*\S+/i
+const SSN = /\b\d{3}-\d{2}-\d{4}\b/
+
+export type ContentProblem = 'slur' | 'threat' | 'sexual' | 'harassment' | 'personal'
+
+/** The first rule a text breaks, or null when it may be shown. */
+export function contentProblem(...texts: (string | null | undefined)[]): ContentProblem | null {
+  for (const raw of texts) {
+    if (!raw) continue
+    const text = normalize(raw)
+    if (SLURS.test(text)) return 'slur'
+    if (THREATS.test(text)) return 'threat'
+    if (SEXUAL.test(text)) return 'sexual'
+    if (HARASSMENT.test(text)) return 'harassment'
+    if (hasContactInfo(raw) || HANDLE.test(raw) || SSN.test(raw)) return 'personal'
+  }
+  return null
+}
+
+export const CONTENT_MESSAGES: Record<ContentProblem, string> = {
+  slur: 'The court doesn’t allow slurs. Take them out and try again.',
+  threat: 'The court doesn’t allow threats, even as a joke. Take them out and try again.',
+  sexual: 'The court doesn’t allow sexual content. Keep it PG and try again.',
+  harassment: 'Name-calling isn’t allowed. Describe what happened instead and try again.',
+  personal: 'Leave out emails, phone numbers, addresses and social handles, then try again.',
+}
+
+export const AI_PROVIDER = 'OpenAI'

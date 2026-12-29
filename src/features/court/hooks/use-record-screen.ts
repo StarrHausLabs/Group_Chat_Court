@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { authClient } from '@/lib/auth';
 import { apiGet } from '@/lib/api';
-import { confirmDelete } from '@/lib/confirm';
+import { confirmDelete, explain } from '@/lib/confirm';
 
 export function useRecordScreen() {
   const { user, signOut } = useAuth();
@@ -17,11 +17,15 @@ export function useRecordScreen() {
   const [isAdmin, setAdmin] = useState(false);
   const [nickname, setNickname] = useState<string | null>(null);
   const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const notices = useCourtStore((s) => s.notices);
+  const [appealing, setAppealing] = useState<string | null>(null);
+  const [appealText, setAppealText] = useState('');
+  const [appealError, setAppealError] = useState<string | null>(null);
 
   // Memoized: an unstable callback makes useFocusEffect refetch after every render.
   const load = useCallback(async () => {
     try {
-      await useCourtStore.getState().loadRecord();
+      await Promise.all([useCourtStore.getState().loadRecord(), useCourtStore.getState().loadNotices()]);
     } catch {
       // keep the last record on screen
     }
@@ -53,6 +57,27 @@ export function useRecordScreen() {
     }
   };
 
+  /** `appealing` is a notice id, or 'account' for an account pause. */
+  const sendAppeal = async () => {
+    if (!appealing) return;
+    setAppealError(null);
+    if (appealText.trim().length < 5) return setAppealError('Tell the owner in a sentence why this should come back.');
+    try {
+      await useCourtStore.getState().appeal(appealText.trim(), appealing === 'account' ? null : appealing);
+      setAppealing(null);
+      setAppealText('');
+      explain('Appeal sent', 'The owner of the court reviews every appeal personally.');
+    } catch (e) {
+      setAppealError(e instanceof Error ? e.message : 'Your appeal didn’t send.');
+    }
+  };
+
+  const openAppeal = (id: string) => {
+    setAppealError(null);
+    setAppealText('');
+    setAppealing(appealing === id ? null : id);
+  };
+
   const closeAccount = () => {
     setError(null);
     if (!password) return setError('Enter your password to confirm it’s you.');
@@ -76,5 +101,5 @@ export function useRecordScreen() {
     });
   };
 
-  return { isAdmin, nickname, setNickname, saveNickname, nicknameError, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
+  return { notices, appealing, openAppeal, appealText, setAppealText, appealError, sendAppeal, isAdmin, nickname, setNickname, saveNickname, nicknameError, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
 }

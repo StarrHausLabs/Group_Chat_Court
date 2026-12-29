@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["SlideVideoModule"] },
+  "android": { "modules": ["expo.modules.slidevideo.SlideVideoModule"] }
+}

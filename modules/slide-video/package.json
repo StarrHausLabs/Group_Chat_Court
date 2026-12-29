@@ -1,0 +1,9 @@
+{
+  "name": "slide-video",
+  "version": "1.0.0",
+  "description": "Turns a few still cards into a short MP4 on the phone",
+  "main": "index.ts",
+  "license": "MIT",
+  "author": "Mountain v. Molehill",
+  "homepage": "https://expo.dev"
+}

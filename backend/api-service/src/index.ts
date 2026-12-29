@@ -12,6 +12,8 @@ import { judgeRoutes } from './routes/judges'
 import { jurorRoutes } from './routes/jurors'
 import { moderationRoutes } from './routes/moderation'
 import { webRoutes } from './routes/web'
+import { statementRoutes } from './routes/statements'
+import { adRoutes } from './routes/ads'
 
 const app = new Hono<HonoEnv>()
 app.use('*', loggerMiddleware)
@@ -26,6 +28,8 @@ app.route('/', judgeRoutes)
 app.route('/', jurorRoutes)
 app.route('/', moderationRoutes)
 app.route('/', webRoutes)
+app.route('/', statementRoutes)
+app.route('/', adRoutes)
 
 const handler = { fetch: app.fetch }
 

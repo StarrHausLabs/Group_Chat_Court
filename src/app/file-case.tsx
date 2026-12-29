@@ -12,7 +12,7 @@ import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useFileCaseScreen } from '@/features/court/hooks/use-file-case-screen';
-import { CATEGORIES, JUDGES, NICKNAME_MAX } from '@/features/court/utils/verdicts';
+import { CATEGORIES, CATEGORY_HINT, JUDGES, NICKNAME_MAX, PETTY_NOTE } from '@/features/court/utils/verdicts';
 
 const MODES = [
   { value: 'both', label: 'Get both sides' },
@@ -44,7 +44,10 @@ export default function FileCaseScreen() {
           Cancel
         </Button>
       </View>
-      <SerifText className="text-3xl font-bold text-foreground">File a case</SerifText>
+      <View className="gap-2">
+        <SerifText className="text-3xl font-bold text-foreground">File a case</SerifText>
+        <Text testID="petty-note" className="text-base font-semibold text-gold">{PETTY_NOTE}</Text>
+      </View>
 
       <Section title="Whose story will the jury hear?">
         <ChoiceChips options={MODES} value={s.twoSided ? 'both' : 'one'} onChange={(v) => s.setTwoSided(v === 'both')} />
@@ -56,7 +59,7 @@ export default function FileCaseScreen() {
       </Section>
 
       <Section title="Category">
-        <ChoiceChips options={CATEGORIES.map((c) => ({ value: c as string, label: c }))} value={s.category} onChange={s.setCategory} />
+        <ChoiceChips options={CATEGORIES.map((c) => ({ value: c as string, label: CATEGORY_HINT[c] ?? c }))} value={s.category} onChange={s.setCategory} />
       </Section>
 
       <TextField>
@@ -120,7 +123,12 @@ export default function FileCaseScreen() {
       <Card>
         <Text className="text-base font-semibold text-foreground">Keep people safe</Text>
         <Text className="text-sm leading-5 text-muted">
-          Don’t include real full names, phone numbers, addresses or workplaces. Use nicknames for everyone.
+          Don’t include real full names, phone numbers, addresses or workplaces. Use nicknames for everyone. No cases about kids, breakups,
+          health, money over $100, politics or religion.
+        </Text>
+        <Text className="text-sm leading-5 text-muted">
+          Every case is checked before it posts. To write the sentence, your case is sent to an AI service run by OpenAI. You’ll be asked to agree
+          the first time.
         </Text>
       </Card>
 

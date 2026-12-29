@@ -11,20 +11,28 @@ import { SerifText } from '@/features/court/components/serif-text';
 
 const RULES = [
   {
-    title: 'Keep it in your circle',
-    body: 'Cases are for everyday arguments between you and people you know. Never use the court to name, shame, expose or target anyone publicly.',
+    title: 'Adults only',
+    body: 'You must be 18 or older to use Mountain v. Molehill.',
+  },
+  {
+    title: 'Keep it petty',
+    body: 'Food, chores, roommates, group chats, plans, pets, TV shows, gifts, bad manners, splitting a small bill, silly couple arguments. Low stakes, everyday stuff.',
+  },
+  {
+    title: 'Not for this court',
+    body: 'Sex, bodies or private photos and messages. Cheating, breakups, divorce, custody or pregnancy. Abuse, violence, crime, legal fights, addiction, self-harm, death or grief. Medical or mental health. Firing, discrimination or workplace complaints. Money over $100. Politics or religion. Anything about a child, or naming someone in full.',
   },
   {
     title: 'Zero tolerance for abuse',
-    body: 'No harassment, threats, hate, sexual content, or private details like addresses, phone numbers or photos of other people. Cases that break this are removed and the account can be closed.',
+    body: 'No hate, slurs, strong profanity, sexual insults, threats, harassment, blackmail or private details. Everything is checked before it posts. Breaking a rule gets a warning, then a 24-hour pause, and the owner can ban an account.',
   },
   {
     title: 'Serious matters need real help',
-    body: 'If an argument involves abuse, safety or a crime, the court dismisses it. Please talk to someone you trust or a local support service.',
+    body: 'If something involves abuse, danger or self-harm, the court won’t take the case and will show you where to get support. You’re never penalized for that.',
   },
   {
     title: 'Report and block',
-    body: 'Report any case that crosses a line, and block anyone you don’t want to hear from. Blocked people can’t see your cases or join them. Reports are reviewed within 24 hours.',
+    body: 'Report any case, statement or person that crosses a line, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Record tab.',
   },
 ];
 
@@ -51,9 +59,9 @@ export default function RulesScreen() {
       <Section title="The AI judge">
         <Card>
           <Text className="text-sm leading-5 text-muted">
-            Verdicts are written by an AI model. When someone calls the verdict, the case title, both sides’ statements, any
-            evidence and the vote count are sent to the AI service that writes the ruling. Names of jurors are never sent.
-            Verdicts are for fun and are not advice.
+            Sentences are written by an AI model from OpenAI. The case title, both sides’ stories, any evidence and the vote count
+            are sent to OpenAI to write the sentence and to check posts against these rules. Juror names are never sent, and nothing
+            you write is shared with advertisers. Sentences are for fun and are not advice.
           </Text>
         </Card>
       </Section>

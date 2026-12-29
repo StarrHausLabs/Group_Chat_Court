@@ -1,0 +1,14 @@
+Mountain v. Molehill (formerly The Group Chat Court) lets friends settle small disagreements. Someone files a case, friends vote as the jury, and only the jury's votes decide the verdict. After voting closes, an AI model on our server writes a light-hearted sentence that follows the jury's verdict. The AI never decides who is guilty.
+
+Sign-in: create an account on the first screen with any name, email and a password of 8+ characters, and accept the court rules. Email and password is the only sign-in.
+
+To review:
+1. Home: vote on the Case of the Day. Under "Got a case code?" you can enter a 6-character code to join a friend's case as a juror.
+2. Home > File a case: choose a category, write the question and story, add nicknames for each side and pick a judge, then submit.
+3. Case screen: after hearing both sides, jurors see "Still sure?" and can keep or flip their vote once. Fewer than 3 votes or a tie is a hung jury, so a full verdict needs 3 accounts.
+4. Ranks and My cases tabs: rankings and your own cases.
+5. Profile: your record, Style Shop, Restore purchases, Sign out and Delete account (removes the account and its data).
+
+Safety: users agree to the rules at sign-up; text is filtered; cases can be reported from the case screen; users can be blocked; serious cases get no sentence and are hidden for review by the developer.
+
+Purchases: optional one-time, non-consumable in-app purchases unlock extra judges, themes and card styles. Sharing and the free judge are always available.

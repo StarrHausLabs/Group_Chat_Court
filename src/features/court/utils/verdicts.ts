@@ -1,4 +1,4 @@
-import type { Choice, CourtRecord, Judge, Review, Ruling, Standing } from '@/features/court/types/court';
+import type { Choice, CourtRecord, Judge, Ruling, Scale, Stamp, Standing } from '@/features/court/types/court';
 
 export interface SideNames {
   sideA: string;
@@ -25,9 +25,28 @@ export const HOW_IT_WORKS = 'Your friends decide who’s guilty. The judge decid
 /** Shown under every sentence. */
 export const AI_NOTE = 'The jury decides the verdict. Sentences are written by AI.';
 
-export function sentenceLabel(ruling: Ruling, final?: boolean): string {
-  if (ruling === 'no_one') return 'The judge’s peace order';
-  return final ? 'The judge’s final sentence' : 'The judge’s sentence';
+export function sentenceLabel(ruling: Ruling): string {
+  return ruling === 'no_one' ? 'The judge’s peace order' : 'The judge’s sentence';
+}
+
+export const JUDGE_NICKNAME_MAX = 20;
+
+export const SCALE_LABEL: Record<Scale, string> = { mountain: 'Mountain', molehill: 'Molehill' };
+
+/** "71% say molehill" under the stamp. */
+export function stampSplit(stamp: Stamp): string {
+  if (stamp.percent === null) return 'No one made the call. That counts as a molehill.';
+  if (stamp.mountain === stamp.molehill) return 'A tie. That counts as a molehill.';
+  return `${stamp.percent}% say ${stamp.scale}`;
+}
+
+/** The big line of the Verdict Clip. */
+export function clipHeadline(ruling: Ruling, names: SideNames): { lead: string; word: string } {
+  if (ruling === 'both') return { lead: 'You’re', word: 'BOTH guilty!' };
+  if (ruling === 'no_one') return { lead: 'The jury says no one did it.', word: 'Case dismissed!' };
+  if (ruling === 'hung') return { lead: 'The jury couldn’t agree.', word: 'Hung jury!' };
+  const who = ruling === 'side_a' ? names.sideA : names.sideB;
+  return { lead: `A jury of your peers found ${who}`, word: 'GUILTY!' };
 }
 
 export const NICKNAME_MAX = 24;
@@ -61,12 +80,6 @@ export function findingLine(ruling: Ruling, names: SideNames): string {
   if (ruling === 'both') return `${names.sideA} and ${names.sideB} are both guilty.`;
   return `${choiceLabel(ruling, names)}.`;
 }
-
-export const REVIEWS: { value: Review; label: string }[] = [
-  { value: 'too_soft', label: 'Too Soft' },
-  { value: 'fair', label: 'Fair' },
-  { value: 'too_harsh', label: 'Too Harsh' },
-];
 
 export const JUDGES: { value: Judge; name: string; blurb: string; line: string }[] = [
   { value: 'main', name: 'The Judge', blurb: 'Firm but funny. Dry, blunt, unimpressed.', line: 'The court has heard enough. Apologize and replace the fries.' },

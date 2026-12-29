@@ -10,6 +10,7 @@ import { Pressable } from "@/components/pressable";
 import { MonoText } from "@/features/court/components/mono-text";
 import { SerifText } from "@/features/court/components/serif-text";
 import { SidesBadge } from "@/features/court/components/sides-badge";
+import { Stamp } from "@/features/court/components/stamp";
 import type { HotCase } from "@/features/court/types/court";
 import { closesIn } from "@/features/court/utils/deadline";
 
@@ -61,9 +62,13 @@ export function CaseList({ cases, now }: CaseListProps) {
                     ? "Vote to see the count"
                     : `${c.total} ${c.total === 1 ? "vote" : "votes"}`}
                 </MonoText>
-                <MonoText className="text-xs text-guilty">
-                  {closesIn(c.closesAt, now)}
-                </MonoText>
+                {c.stamp ? (
+                  <Stamp scale={c.stamp} size="xs" />
+                ) : (
+                  <MonoText className="text-xs text-guilty">
+                    {closesIn(c.closesAt, now)}
+                  </MonoText>
+                )}
               </View>
             </View>
           </Pressable>

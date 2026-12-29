@@ -3,8 +3,6 @@ export type Choice = 'side_a' | 'side_b' | 'both' | 'no_one';
 /** What the jury decided. `hung` is a tie or fewer than 3 votes. */
 export type Ruling = Choice | 'hung';
 
-export type Review = 'too_soft' | 'fair' | 'too_harsh';
-
 export type CaseRole = 'plaintiff' | 'defendant' | 'juror';
 
 export type Judge = 'main' | 'sassy' | 'rude' | 'mom' | 'grandma' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
@@ -16,11 +14,18 @@ export type SummonsStatus = 'pending' | 'expired' | 'declined' | 'answered';
 
 export interface Verdict {
   sentence: string;
-  /** The judge wouldn't joke about this one, so jurors don't rate it. */
+  /** The judge wouldn't joke about this one. */
   serious?: boolean;
-  final?: boolean;
-  firstSentence?: string;
-  review?: Exclude<Review, 'fair'>;
+  /** How big a deal the jury called it; it shaped the sentence. */
+  scale?: Scale;
+}
+
+/** The jury's mountain-or-molehill call on a closed case. percent is the winning share, null with no calls. */
+export interface Stamp {
+  scale: Scale;
+  mountain: number;
+  molehill: number;
+  percent: number | null;
 }
 
 export interface Exhibit {
@@ -40,6 +45,7 @@ export interface HotCase {
   sides: Sides;
   /** Null until this person has voted. */
   total: number | null;
+  stamp: Scale | null;
 }
 
 export interface CourtCase {
@@ -63,14 +69,12 @@ export interface CourtCase {
   judge: Judge;
   ruling: Ruling | null;
   verdict: Verdict | null;
-  review: {
-    open: boolean;
-    endsAt: string;
-    myChoice: Review | null;
-    canReview: boolean;
-    counts: Record<Review, number> | null;
-    total: number | null;
-  } | null;
+  /** The filer's nickname for the judge, if they gave one. */
+  judgeName: string | null;
+  /** Closed cases only. */
+  stamp: Stamp | null;
+  /** This juror still owes the mountain-or-molehill call; results stay sealed until then. */
+  needsScale: boolean;
   judgeDue: boolean;
   isDaily: boolean;
   isPublic: boolean;
@@ -155,7 +159,7 @@ export interface Notices {
 }
 
 /** Something new on a case that Home should point out. */
-export type News = 'answered' | 'declined' | 'private' | 'expired' | 'rate' | 'ruled';
+export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled';
 
 export interface DocketEntry {
   id: string;
@@ -169,6 +173,7 @@ export interface DocketEntry {
   summonsEndsAt: string | null;
   news: News | null;
   total: number | null;
+  stamp: Scale | null;
   isPublic: boolean;
   closesAt: string | null;
   createdAt: string;
@@ -207,6 +212,7 @@ export interface CourtRecord extends Standing {
 
 export interface RankedJuror extends Standing {
   nickname: string;
+  avatar: Record<string, number> | null;
   isMe: boolean;
 }
 

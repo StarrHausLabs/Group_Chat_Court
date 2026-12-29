@@ -1,4 +1,4 @@
-import { Button, Input } from 'heroui-native';
+import { Button, Input, Switch } from 'heroui-native';
 import { router } from 'expo-router';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
@@ -7,6 +7,8 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { JurorAvatar } from '@/features/court/components/juror-avatar';
+import { useCourtStore } from '@/features/court/store/court-store';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
@@ -18,6 +20,9 @@ import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
   const s = useRecordScreen();
+  const avatar = useCourtStore((st) => st.avatar);
+  const soundOn = useCourtStore((st) => st.soundOn);
+  const setSoundOn = useCourtStore((st) => st.setSoundOn);
   const ads = useRemoveAds();
   const styles = useStyleShop();
   const restoreAll = async () => {
@@ -43,9 +48,16 @@ export default function RecordScreen() {
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} />}>
-      <View className="gap-1">
-        <Text className="text-3xl font-bold text-foreground">Record</Text>
-        <Text className="text-sm text-muted">{s.user?.name ? `Juror ${s.user.name}` : s.user?.email}</Text>
+      <View className="flex-row items-center gap-4">
+        <View className="flex-1 gap-1">
+          <Text className="text-3xl font-bold text-foreground">Record</Text>
+          <Text className="text-sm text-muted">{s.user?.name ? `Juror ${s.user.name}` : s.user?.email}</Text>
+        </View>
+        {avatar ? (
+          <Pressable testID="record-avatar" accessibilityLabel="Edit your juror avatar" onPress={() => router.push('/avatar')} className="rounded-full border-2 border-gold">
+            <JurorAvatar parts={avatar} size={56} />
+          </Pressable>
+        ) : null}
       </View>
 
       {n?.account ? (
@@ -140,8 +152,9 @@ export default function RecordScreen() {
           </Card>
 
           <Card list>
+            <ListRow testID="open-avatar" title={avatar ? 'Edit your juror avatar' : 'Make your juror avatar'} subtitle="Free. Original parts, no photos" onPress={() => router.push('/avatar')} />
             <ListRow title="Leaderboard" onPress={() => router.push('/ranks')} />
-            <ListRow title="Judges" onPress={() => router.push('/judges')} />
+            <ListRow title="Judges" subtitle="Pick one or give yours a nickname" onPress={() => router.push('/judges')} />
             {s.isAdmin ? <ListRow title="Admin: review queue" onPress={() => router.push('/moderation')} /> : null}
           </Card>
 
@@ -217,6 +230,11 @@ export default function RecordScreen() {
 
       <Section title="Account">
         <Card list>
+          <ListRow
+            title="Gavel and stamp sounds"
+            subtitle="Vibration stays on. Your phone’s silent switch always wins"
+            right={<Switch testID="sound-switch" accessibilityLabel="Gavel and stamp sounds" isSelected={soundOn} onSelectedChange={setSoundOn} />}
+          />
           <ListRow title="Rules of the court" onPress={() => router.push('/rules')} />
           <ListRow title="Sign out" onPress={s.signOut} />
           <ListRow title="Delete account" onPress={() => s.setDeleting(!s.deleting)} />

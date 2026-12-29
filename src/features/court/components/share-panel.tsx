@@ -16,10 +16,12 @@ interface SharePanelProps {
   /** Shows the card-style picker when given. */
   courtCase?: CourtCase;
   now?: number;
+  /** Replays the verdict clip full screen. */
+  onPlayClip?: () => void;
 }
 
 /** Every share starts here, and nothing posts until the person picks an app and confirms it there. */
-export function SharePanel({ sharing: s, courtCase, now }: SharePanelProps) {
+export function SharePanel({ sharing: s, courtCase, now, onPlayClip }: SharePanelProps) {
   const send = s.send;
   const social = s.social;
 
@@ -70,6 +72,33 @@ export function SharePanel({ sharing: s, courtCase, now }: SharePanelProps) {
           {s.savePhotos ? (
             <Button testID="save-photos" variant="ghost" onPress={() => (pressHaptic(), s.savePhotos?.())} isDisabled={s.busy !== null}>
               {s.busy === 'save' ? 'Saving…' : 'Save to Photos'}
+            </Button>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {s.shareGif ? (
+        <Card>
+          <SerifText className="text-lg font-semibold text-foreground">The verdict clip</SerifText>
+          <Text className="text-xs text-muted">
+            {s.shareClip ? 'A tall video for TikTok, Instagram, Snapchat and Facebook, or a GIF for texts and DMs. Nicknames only. The clip is silent.' : 'A GIF for texts and DMs. Nicknames only.'}
+          </Text>
+          {onPlayClip ? (
+            <Button testID="play-clip" variant="secondary" onPress={() => (pressHaptic(), onPlayClip())} isDisabled={s.busy !== null}>
+              Play the clip
+            </Button>
+          ) : null}
+          {s.shareClip ? (
+            <Button testID="share-clip" onPress={() => (pressHaptic(), s.shareClip?.())} isDisabled={s.busy !== null}>
+              {s.busy === 'clip' ? 'Making the clip…' : 'Share the video'}
+            </Button>
+          ) : null}
+          <Button testID="share-gif" variant="secondary" onPress={() => (pressHaptic(), s.shareGif?.())} isDisabled={s.busy !== null}>
+            {s.busy === 'gif' ? 'Making the GIF…' : 'Send as a GIF'}
+          </Button>
+          {s.saveClip ? (
+            <Button testID="save-clip" variant="ghost" onPress={() => (pressHaptic(), s.saveClip?.())} isDisabled={s.busy !== null}>
+              {s.busy === 'saveClip' ? 'Saving…' : 'Save the clip to Photos'}
             </Button>
           ) : null}
         </Card>

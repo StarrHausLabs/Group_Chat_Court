@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
+import { JudgeNameCard } from '@/features/court/components/judge-name-card';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useJudges } from '@/features/court/hooks/use-judges';
 import type { Judge } from '@/features/court/types/court';
@@ -28,6 +29,7 @@ export default function JudgesScreen() {
   const pickedPrice = pickedProduct ? s.prices[pickedProduct.productId] : undefined;
   const canBuy = picked !== 'main' && !s.owned.includes(picked) && pickedProduct && pickedPrice;
   const pickedName = JUDGES.find((j) => j.value === picked)?.name ?? 'The Judge';
+  const pickedOwned = picked === 'main' || s.owned.includes(picked);
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
@@ -51,15 +53,17 @@ export default function JudgesScreen() {
           const price = product ? s.prices[product.productId] : undefined;
           const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? 'Yours' : (price ?? '');
           const selected = picked === j.value;
+          const nick = s.nicknames[j.value];
+          const name = nick ? `${nick} (${j.name})` : j.name;
           return (
             <Pressable key={j.value} testID={`judge-${j.value}`} accessibilityState={{ selected }} onPress={() => setPicked(j.value)}>
               {selected ? (
                 <Card tone="violet-gold">
-                  <JudgeRow name={j.name} tag={tag} line={j.line} big />
+                  <JudgeRow name={name} tag={tag} line={j.line} big />
                 </Card>
               ) : (
                 <Card>
-                  <JudgeRow name={j.name} tag={tag} line={j.line} />
+                  <JudgeRow name={name} tag={tag} line={j.line} />
                 </Card>
               )}
             </Pressable>
@@ -70,6 +74,17 @@ export default function JudgesScreen() {
           <Text className="px-1 text-sm leading-5 text-muted">More judges are on their way. For now, The Judge hears every case.</Text>
         ) : null}
       </View>
+
+      {pickedOwned && !s.loading ? (
+        <JudgeNameCard
+          key={picked}
+          judge={picked}
+          baseName={pickedName}
+          current={s.nicknames[picked]}
+          busy={s.busy === `name-${picked}`}
+          onSave={(name) => s.rename(picked, name)}
+        />
+      ) : null}
 
       {s.message ? <Text className="text-sm leading-5 text-foreground">{s.message}</Text> : null}
 

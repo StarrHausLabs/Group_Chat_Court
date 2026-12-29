@@ -6,7 +6,8 @@ import { InitialDisc } from '@/features/court/components/initial-disc';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase } from '@/features/court/types/court';
-import { RULING_STAMP, blameLine, share, teaser } from '@/features/court/utils/verdicts';
+import { RULING_STAMP, blameLine, share, stampSplit, teaser } from '@/features/court/utils/verdicts';
+import { Stamp } from '@/features/court/components/stamp';
 import { CARD_WIDTH, LookFrame } from '@/features/style/components/look-frame';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import type { CardLook } from '@/features/style/types/style';
@@ -78,6 +79,12 @@ export function StorySlides({ courtCase: c, refs, look }: StorySlidesProps) {
               {RULING_STAMP[ruling]}
             </Text>
             <Text className="text-center text-lg font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
+            {c.stamp && c.closed ? (
+              <View className="items-center gap-1">
+                <Stamp scale={c.stamp.scale} size="md" />
+                <Text className="text-center text-base font-semibold text-muted">{stampSplit(c.stamp)}</Text>
+              </View>
+            ) : null}
           </View>
         ) : (
           <View className="items-center gap-4">

@@ -6,7 +6,7 @@ import { Presets } from 'react-native-pulsar';
 import { useNow } from '@/features/court/hooks/use-now';
 import { shareText } from '@/features/court/hooks/use-share-case';
 import { useCourtStore } from '@/features/court/store/court-store';
-import type { Choice, Review, Scale, Statement } from '@/features/court/types/court';
+import type { Choice, Scale, Statement } from '@/features/court/types/court';
 import { isClosed } from '@/features/court/utils/deadline';
 import { inviteLink, summonsLink } from '@/features/court/utils/links';
 import { REPORT_REASONS, explainRefusal, withConsent } from '@/features/court/utils/refusal';
@@ -167,8 +167,6 @@ export function useCaseScreen(id: string) {
     });
   };
 
-  const review = (choice: Review) => run('review', () => store.reviewSentence(id, choice), 'Your rating didn’t send.');
-
   const closeVoting = () =>
     confirmAction({
       title: 'Close the voting?',
@@ -294,7 +292,6 @@ export function useCaseScreen(id: string) {
     agreeStatement,
     statementMore,
     toggleStatements,
-    review,
     rule,
     closeVoting,
     sendDefense,

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button, Chip, TextArea } from 'heroui-native';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
@@ -16,7 +17,6 @@ import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { BackLink } from '@/features/court/components/back-link';
 import { MonoText } from '@/features/court/components/mono-text';
-import { SentenceReview } from '@/features/court/components/sentence-review';
 import { BonusJudge } from '@/features/ads/components/bonus-judge';
 import { SerifText } from '@/features/court/components/serif-text';
 import { ShareCard } from '@/features/court/components/share-card';
@@ -25,7 +25,10 @@ import { StorySlides } from '@/features/court/components/story-slides';
 import { SidesBadge } from '@/features/court/components/sides-badge';
 import { SummonsCard } from '@/features/court/components/summons-card';
 import { TallyBars } from '@/features/court/components/tally-bars';
+import { ClipFrame } from '@/features/court/components/clip-frame';
 import { VerdictCard } from '@/features/court/components/verdict-card';
+import { VerdictClip } from '@/features/court/components/verdict-clip';
+import { useCourtStore } from '@/features/court/store/court-store';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCaseScreen } from '@/features/court/hooks/use-case-screen';
 import { useShareCase } from '@/features/court/hooks/use-share-case';
@@ -42,6 +45,16 @@ export default function CaseScreen() {
   const sharing = useShareCase(c);
   const isParty = c ? c.role !== 'juror' : false;
   const waiting = c?.sides === 'waiting';
+  const clipsSeen = useCourtStore((st) => st.clipsSeen);
+  const markClipSeen = useCourtStore((st) => st.markClipSeen);
+  const [replay, setReplay] = useState(false);
+  // The clip plays once, the first time this person opens the verdict, and again whenever they ask.
+  const clipReady = Boolean(c?.ruling && c?.verdict && !waiting);
+  const showClip = clipReady && c !== undefined && (replay || !clipsSeen[c.id]);
+  const closeClip = () => {
+    setReplay(false);
+    if (c) markClipSeen(c.id);
+  };
 
   const sideA = c ? (
               <Section title={`${c.sideA}’s side`}>
@@ -115,7 +128,12 @@ export default function CaseScreen() {
             ) : null}
           </View>
 
-          {c.ruling && !waiting ? <VerdictCard courtCase={c} ruling={c.ruling} animate={s.justRuled} /> : null}
+          {c.ruling && !waiting ? <VerdictCard courtCase={c} ruling={c.ruling} animate={s.justRuled && !showClip} /> : null}
+          {clipReady ? (
+            <Button testID="replay-clip" variant="secondary" onPress={() => (pressHaptic(), setReplay(true))}>
+              Play the verdict clip
+            </Button>
+          ) : null}
 
           {c.underReview ? (
             <Card>
@@ -205,8 +223,6 @@ export default function CaseScreen() {
                 </Card>
               ) : null}
 
-              {c.review ? <SentenceReview review={c.review} now={s.now} busy={s.busy === 'review'} onReview={s.review} /> : null}
-
               <BonusJudge courtCase={c} />
 
               {c.paused ? (
@@ -232,6 +248,8 @@ export default function CaseScreen() {
                   <VoteGrid names={c} onVote={s.castFinal} busy={s.busy === 'vote'} note="Your final vote. This one counts." />
                 ) : !c.myVote && !isParty && !s.closed && !c.paused ? (
                   <VoteGrid names={c} onVote={s.castVote} busy={s.busy === 'vote'} />
+                ) : c.needsScale ? (
+                  <ScalePrompt busy={s.busy === 'scale'} onPick={s.pickScale} />
                 ) : c.counts && c.total !== null ? (
                   <Card>
                     <TallyBars counts={c.counts} total={c.total} myVote={c.myVote} names={c} />
@@ -249,8 +267,6 @@ export default function CaseScreen() {
                   </Card>
                 )}
               </Section>
-
-              {c.myVote && !c.myScale && c.role === 'juror' && !s.closed ? <ScalePrompt busy={s.busy === 'scale'} onPick={s.pickScale} /> : null}
 
               <JurorStatements
                 courtCase={c}
@@ -324,6 +340,12 @@ export default function CaseScreen() {
 
       {c && (c.canShare || c.canShareCard) ? <ShareCard ref={sharing.card} courtCase={c} now={s.now} look={look} /> : null}
       {c?.canShare ? <StorySlides courtCase={c} refs={sharing.slides} look={look} /> : null}
+      {c?.ruling && sharing.clipBeat ? (
+        <View className="absolute" style={{ left: -2000, top: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ClipFrame frameRef={sharing.clipRef} courtCase={c} ruling={c.ruling} lines={sharing.clipLines} beat={sharing.clipBeat} />
+        </View>
+      ) : null}
+      {c?.ruling && clipReady ? <VerdictClip courtCase={c} ruling={c.ruling} visible={showClip} onClose={closeClip} /> : null}
     </KeyboardAwareScrollView>
   );
 }

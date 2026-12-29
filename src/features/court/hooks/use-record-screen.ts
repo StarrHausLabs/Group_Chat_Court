@@ -25,7 +25,7 @@ export function useRecordScreen() {
   // Memoized: an unstable callback makes useFocusEffect refetch after every render.
   const load = useCallback(async () => {
     try {
-      await Promise.all([useCourtStore.getState().loadRecord(), useCourtStore.getState().loadNotices()]);
+      await Promise.all([useCourtStore.getState().loadRecord(), useCourtStore.getState().loadNotices(), useCourtStore.getState().loadAvatar().catch(() => {})]);
     } catch {
       // keep the last record on screen
     }

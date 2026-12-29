@@ -14,6 +14,7 @@ import { useNow } from '@/features/court/hooks/use-now';
 import type { DocketEntry } from '@/features/court/types/court';
 import { closesIn, duration, isClosed } from '@/features/court/utils/deadline';
 import { RULING_INK, RULING_STAMP } from '@/features/court/utils/verdicts';
+import { Stamp } from '@/features/court/components/stamp';
 import { cn } from '@/lib/cn';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 
@@ -88,9 +89,12 @@ export default function DocketScreen() {
                 title={d.title}
                 subtitle={detail(d, now)}
                 right={
-                  <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? RULING_INK[d.ruling] : 'text-foreground')}>
-                    {status(d, now)}
-                  </MonoText>
+                  <View className="items-end gap-1">
+                    <MonoText className={cn('text-xs font-bold tracking-widest', d.ruling ? RULING_INK[d.ruling] : 'text-foreground')}>
+                      {status(d, now)}
+                    </MonoText>
+                    {d.ruling && d.stamp ? <Stamp scale={d.stamp} size="xs" testID={`docket-stamp-${d.id}`} /> : null}
+                  </View>
                 }
                 onPress={() => router.push(`/case/${d.id}`)}
               />

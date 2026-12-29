@@ -4,6 +4,7 @@ import { Card } from '@/components/card';
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { SerifText } from '@/features/court/components/serif-text';
+import { Stamp } from '@/features/court/components/stamp';
 import type { Scale } from '@/features/court/types/court';
 
 interface ScalePromptProps {
@@ -12,25 +13,35 @@ interface ScalePromptProps {
 }
 
 const OPTIONS: { value: Scale; label: string; hint: string }[] = [
-  { value: 'mountain', label: 'Mountain', hint: 'This was a big deal' },
-  { value: 'molehill', label: 'Molehill', hint: 'Way overblown' },
+  { value: 'mountain', label: 'Mountain', hint: 'A big deal' },
+  { value: 'molehill', label: 'Molehill', hint: 'Not a big deal' },
 ];
 
-/** One last question after the final vote. */
+/** One last call after the final guilt vote. The results stay sealed until it's made. */
 export function ScalePrompt({ busy, onPick }: ScalePromptProps) {
   return (
     <Card>
-      <SerifText className="text-xl font-bold text-foreground">Mountain or molehill?</SerifText>
-      <View className="flex-row gap-3">
+      <View className="gap-1">
+        <SerifText className="text-2xl font-bold text-foreground">Mountain or molehill?</SerifText>
+        <Text className="text-sm leading-5 text-muted">One final call. Make it to see how the jury voted.</Text>
+      </View>
+      <View className="gap-3">
         {OPTIONS.map((o) => (
-          <View key={o.value} className="flex-1">
-            <Pressable testID={`scale-${o.value}`} accessibilityRole="button" accessibilityLabel={o.label} isDisabled={busy} onPress={() => onPick(o.value)}>
-              <View className="min-h-16 items-center justify-center gap-1 rounded-xl bg-surface-secondary px-3 py-3">
-                <Text className="text-base font-bold text-foreground">{o.label}</Text>
-                <Text className="text-xs text-muted">{o.hint}</Text>
+          <Pressable
+            key={o.value}
+            testID={`scale-${o.value}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${o.label}: ${o.hint}`}
+            isDisabled={busy}
+            onPress={() => onPick(o.value)}>
+            <View className="min-h-24 flex-row items-center justify-between gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3">
+              <View className="flex-1 gap-1">
+                <Text className="text-2xl font-black uppercase text-foreground">{o.label}</Text>
+                <Text className="text-sm text-muted">{o.hint}</Text>
               </View>
-            </Pressable>
-          </View>
+              <Stamp scale={o.value} size="sm" />
+            </View>
+          </Pressable>
         ))}
       </View>
     </Card>

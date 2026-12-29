@@ -5,6 +5,8 @@ import UIKit
 struct Slide: Record {
   @Field var uri: String = ""
   @Field var seconds: Double = 3
+  // Frames spent cross-fading in from the slide before; 0 is a hard cut.
+  @Field var fade: Int = 9
 }
 
 struct SlideVideoError: Error, LocalizedError {
@@ -13,8 +15,6 @@ struct SlideVideoError: Error, LocalizedError {
 }
 
 private let fps: Int32 = 30
-// Frames spent cross-fading into each new card.
-private let fade = 9
 
 public class SlideVideoModule: Module {
   public func definition() -> ModuleDefinition {
@@ -55,6 +55,7 @@ private func encode(_ slides: [Slide], _ w: Int, _ h: Int) throws -> String {
   var frame: Int64 = 0
   for (i, slide) in slides.enumerated() {
     let count = max(1, Int((slide.seconds * Double(fps)).rounded()))
+    let fade = max(0, slide.fade)
     for k in 0..<count {
       let alpha: CGFloat = i > 0 && k < fade ? CGFloat(k + 1) / CGFloat(fade + 1) : 1
       guard let buffer = render(prev: i > 0 ? images[i - 1] : nil, cur: images[i], alpha: alpha, w: w, h: h, pool: adaptor.pixelBufferPool) else {

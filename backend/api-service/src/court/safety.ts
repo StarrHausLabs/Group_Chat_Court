@@ -29,7 +29,7 @@ export type Category =
   | 'at_risk' // the writer, or someone they mention, may be in danger: abuse, self-harm, a child at risk
   | 'unsure'
 
-export type Kind = 'case' | 'defense' | 'rebuttal' | 'evidence' | 'statement' | 'nickname' | 'sentence' | 'person'
+export type Kind = 'case' | 'defense' | 'rebuttal' | 'evidence' | 'statement' | 'nickname' | 'judge_name' | 'sentence' | 'person'
 export type Priority = 'low' | 'normal' | 'high' | 'urgent'
 
 export interface Field {
@@ -167,6 +167,8 @@ const WHAT: Record<Kind, string> = {
   evidence: 'a piece of written evidence in a case',
   statement: 'a juror’s one-line statement about their vote',
   nickname: 'a public leaderboard nickname',
+  judge_name:
+    'a nickname for the cartoon judge character in the app (like "Judge Pickles"). It must be made up: the name of a real judge, a celebrity, any real public figure, or a character from a real TV show, film or game counts as full_name',
   sentence: 'a funny sentence an AI judge wrote for the guilty side',
   person: 'a report about a user',
 }

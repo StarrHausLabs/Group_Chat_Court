@@ -7,7 +7,8 @@ import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase } from '@/features/court/types/court';
 import { duration } from '@/features/court/utils/deadline';
-import { RULING_STAMP, blameLine, share, teaser } from '@/features/court/utils/verdicts';
+import { RULING_STAMP, blameLine, share, stampSplit, teaser } from '@/features/court/utils/verdicts';
+import { Stamp } from '@/features/court/components/stamp';
 import { CARD_HEIGHT, CARD_WIDTH, LookFrame } from '@/features/style/components/look-frame';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import type { CardLook } from '@/features/style/types/style';
@@ -87,6 +88,12 @@ export function ShareCardFace({ courtCase: c, now, look, frameRef, testID }: Sha
           </Text>
           <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
           {flipped ? <SerifText className="text-center text-2xl text-violet">{flipped}</SerifText> : null}
+          {c.stamp && c.closed ? (
+            <View className="items-center gap-1">
+              <Stamp scale={c.stamp.scale} size="sm" />
+              <Text className="text-center text-sm font-semibold text-muted">{stampSplit(c.stamp)}</Text>
+            </View>
+          ) : null}
           {c.verdict ? (
             <View className="self-stretch">
               <Card tone="gold">

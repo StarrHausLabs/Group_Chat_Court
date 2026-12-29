@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'driz
 import type { HonoEnv } from '../env'
 import {
   bothSidesIn,
+  caseStamps,
   isShareable,
   isSide,
   isTemplate,
@@ -28,8 +29,6 @@ import {
   NICKNAME_MAX,
   REBUTTAL_MAX,
   REPORTS_TO_HIDE,
-  REVIEWS,
-  REVIEW_MS,
   SHARE_WEIGHT,
   SUMMONS_MS,
   VOTING_HOURS,
@@ -39,10 +38,9 @@ import {
   jurorStanding,
   type Choice,
   type HotSort,
-  type Review,
 } from '../court/rules'
 import { sha256Hex } from '../access/code'
-import { writeSentence, type Resentence } from '../court/sentence'
+import { sentencingCase, writeSentence } from '../court/sentence'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
 import {
@@ -50,7 +48,9 @@ import {
   caseMembers,
   caseShares,
   cases,
+  judgeNicknames,
   judgePurchases,
+  jurorAvatars,
   jurorProfiles,
   jurorResults,
   removalRequests,
@@ -232,7 +232,7 @@ courtRoutes.get('/court/hot', async (c) => {
     .where(and(listed(userId), c.req.query('both') === '1' ? bothSidesIn : undefined))
     .orderBy(...order)
     .limit(30)
-  const tallies = await visibleTallies(db, rows.map((r) => r.id), userId)
+  const [tallies, stamps] = await Promise.all([visibleTallies(db, rows.map((r) => r.id), userId), caseStamps(db, rows)])
   return c.json({
     cases: rows.map((r) => {
       const tally = tallies.get(r.id)
@@ -240,6 +240,7 @@ courtRoutes.get('/court/hot', async (c) => {
         id: r.id,
         title: r.title,
         category: r.category,
+        stamp: stamps.get(r.id)?.scale ?? null,
         excerpt: r.story.slice(0, 140),
         closesAt: r.closes_at,
         sides: sidesLabel(r),
@@ -260,14 +261,12 @@ courtRoutes.get('/court/cases', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   await settle(db)
-  const [memberships, ballots, reviewed] = await Promise.all([
+  const [memberships, ballots] = await Promise.all([
     db.select({ id: caseMembers.case_id }).from(caseMembers).where(eq(caseMembers.user_id, userId)),
     db.select({ id: votes.case_id }).from(votes).where(eq(votes.user_id, userId)),
-    db.select({ id: sentenceReviews.case_id }).from(sentenceReviews).where(eq(sentenceReviews.user_id, userId)),
   ])
   const member = new Set(memberships.map((r) => r.id))
   const voted = new Set(ballots.map((r) => r.id))
-  const rated = new Set(reviewed.map((r) => r.id))
   const mine = or(eq(cases.author_id, userId), eq(cases.defendant_id, userId))
   const joined = member.size ? inArray(cases.id, [...member]) : undefined
   // Cases they voted on from a feed, for as long as they could still open them.
@@ -284,9 +283,10 @@ courtRoutes.get('/court/cases', async (c) => {
     .orderBy(desc(cases.created_at))
     .limit(60)
   const waiting = rows.filter((r) => !r.opened_at).map((r) => r.id)
-  const [tallies, out] = await Promise.all([
+  const [tallies, out, stamps] = await Promise.all([
     visibleTallies(db, rows.map((r) => r.id), userId),
     waiting.length ? db.select().from(summonses).where(inArray(summonses.case_id, waiting)) : [],
+    caseStamps(db, rows),
   ])
   const summonsOf = new Map(out.map((s) => [s.case_id, s]))
   return c.json({
@@ -295,14 +295,10 @@ courtRoutes.get('/court/cases', async (c) => {
       const verdict = r.verdict as Verdict | null
       const s = summonsOf.get(r.id)
       const summons = !s ? null : s.status === 'pending' && isClosed(s.expires_at) ? 'expired' : s.status
-      const canRate =
-        voted.has(r.id) && !rated.has(r.id) && !verdict?.final && r.sentenced_at !== null && r.sentenced_at.getTime() + REVIEW_MS > Date.now()
       const news =
         r.author_id === userId && (r.author_notice || summons === 'expired')
           ? (r.author_notice ?? 'expired')
-          : canRate
-            ? 'rate'
-            : r.ruling && r.ruling !== 'hung' && !verdict
+          : r.ruling && r.ruling !== 'hung' && !verdict
               ? 'ruled'
               : null
       return {
@@ -312,6 +308,7 @@ courtRoutes.get('/court/cases', async (c) => {
         defendantName: r.defendant_name,
         role: r.author_id === userId ? 'plaintiff' : r.defendant_id === userId ? 'defendant' : 'juror',
         ruling: r.ruling,
+        stamp: stamps.get(r.id)?.scale ?? null,
         sides: sidesLabel(r),
         summons,
         summonsEndsAt: s?.expires_at ?? null,
@@ -514,7 +511,11 @@ courtRoutes.post('/court/cases/:id/scale', async (c) => {
       .returning({ id: votes.case_id })
     if (!done) return c.json({ error: 'refused', message: 'Vote first, then call it.' }, 409)
   } catch (err) {
-    return refused(c, err, { CV003: 'You already called this one.' })
+    return refused(c, err, {
+      CV001: 'Voting on this case has closed.',
+      CV003: 'You already called this one.',
+      CV005: 'You said no one is guilty, so there’s nothing to call.',
+    })
   }
   return c.json({ case: await present(db, row, userId) })
 })
@@ -611,7 +612,7 @@ courtRoutes.post('/court/cases/:id/continue', async (c) => {
 })
 
 // Brings in whatever is due: closes a case that has no deadline when a side asks, has the judge write
-// the sentence for the jury's ruling, or resentences once when the jurors rejected it.
+// the sentence for the jury's ruling and their mountain-or-molehill call.
 courtRoutes.post('/court/cases/:id/verdict', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
@@ -627,74 +628,24 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
   row = await reload(db, row.id)
   if (!row) return c.json(SEALED, 404)
 
-  const verdict = row.verdict as Verdict | null
-  let again: Resentence | undefined
-  if (verdict && !verdict.final && row.sentenced_at) {
-    const [out] = await db.select({ outcome: sql<Review | null>`api.review_outcome(${row.id})` }).from(sql`(select 1) as t`)
-    if (out?.outcome === 'too_soft' || out?.outcome === 'too_harsh') again = { previous: verdict.sentence, verdict: out.outcome }
-  }
-  if (row.paused || isTemplate(row) || !row.ruling || row.ruling === 'hung' || (verdict && !again)) return c.json({ case: await present(db, row, userId) })
+  if (row.paused || isTemplate(row) || !row.ruling || row.ruling === 'hung' || row.verdict) return c.json({ case: await present(db, row, userId) })
 
   try {
-    const { sentence, serious } = await writeSentence(
-      c.env,
-      userId,
-      {
-        id: row.id,
-        judge: toJudge(row.judge),
-        title: row.title,
-        category: row.category,
-        sideA: row.author_name,
-        sideB: row.defendant_name,
-        storyA: row.story,
-        storyB: row.defense,
-        evidence: row.evidence as { by: string; text: string }[],
-        rebuttalA: row.rebuttal_a,
-        rebuttalB: row.rebuttal_b,
-        ruling: row.ruling as Choice,
-      },
-      again,
-    )
+    // Mountain makes the judge firmer, molehill lighter and sillier. A tie is a molehill.
+    const scale = (await caseStamps(db, [row])).get(row.id)?.scale ?? 'molehill'
+    const { sentence, serious } = await writeSentence(c.env, userId, sentencingCase(row, scale))
+    const first: Verdict = serious ? { sentence, serious } : { sentence, scale }
     // Two people can ask at once: the first sentence saved stands for both.
-    if (again) {
-      const next: Verdict = { sentence, final: true, firstSentence: again.previous, review: again.verdict }
-      await db
-        .update(cases)
-        .set({ verdict: next })
-        .where(and(eq(cases.id, row.id), sql`${cases.verdict}->>'final' is null`))
-    } else {
-      const first: Verdict = serious ? { sentence, serious } : { sentence }
-      const rated = row.ruling !== 'no_one' && !serious
-      await db
-        .update(cases)
-        .set({ verdict: first, sentenced_at: rated ? sql`now()` : null, ...(serious ? { hidden: true } : {}) })
-        .where(and(eq(cases.id, row.id), isNull(cases.verdict)))
-    }
+    await db
+      .update(cases)
+      .set({ verdict: first, sentenced_at: sql`now()`, ...(serious ? { hidden: true } : {}) })
+      .where(and(eq(cases.id, row.id), isNull(cases.verdict)))
   } catch (err) {
     return aiError(c, err)
   }
   const ruled = await reload(db, row.id)
   if (!ruled) return c.json(SEALED, 404)
   return c.json({ case: await present(db, ruled, userId) })
-})
-
-courtRoutes.post('/court/cases/:id/review', async (c) => {
-  const db = createDb(c.env.DATABASE_URL)
-  const userId = c.get('userId')
-  const row = await loadVisible(db, c.req.param('id'), userId)
-  if (!row) return c.json(SEALED, 404)
-  const { choice } = await readBody(c)
-  if (!REVIEWS.includes(choice as Review)) return c.json({ error: 'invalid', message: 'Pick Too Soft, Fair or Too Harsh.' }, 400)
-  try {
-    await db.insert(sentenceReviews).values({ case_id: row.id, user_id: userId, choice: choice as Review })
-  } catch (err) {
-    return refused(c, err, {
-      '23505': 'You already rated this sentence.',
-      CV001: 'The 24 hours to rate this sentence are over.',
-      CV002: 'Only jurors who voted on this case can rate the sentence.',
-    })
-  }
-  return c.json({ case: await present(db, row, userId) })
 })
 
 // One way: a poster can always pull a case back from strangers, but not publish one that friends
@@ -865,6 +816,8 @@ courtRoutes.delete('/court/me', async (c) => {
   await db.select({ done: sql`api.purge_case(${cases.id})` }).from(cases).where(eq(cases.author_id, userId))
   await db.delete(votes).where(eq(votes.user_id, userId))
   await db.delete(sentenceReviews).where(eq(sentenceReviews.user_id, userId))
+  await db.delete(judgeNicknames).where(eq(judgeNicknames.user_id, userId))
+  await db.delete(jurorAvatars).where(eq(jurorAvatars.user_id, userId))
   await db.delete(caseMembers).where(eq(caseMembers.user_id, userId))
   await db.delete(caseShares).where(eq(caseShares.user_id, userId))
   await db.delete(jurorResults).where(eq(jurorResults.user_id, userId))

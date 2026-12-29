@@ -1,25 +1,59 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 import type { DB } from '../db/client'
-import { blocks, caseMembers, cases, sentenceReviews, summonses, votes } from '../db/schema'
-import { CHOICES, REBUTTAL_MS, REVIEW_MS, REVIEWS, isClosed, type Choice, type Review, type Ruling } from './rules'
+import { blocks, caseMembers, cases, judgeNicknames, summonses, votes } from '../db/schema'
+import { CHOICES, REBUTTAL_MS, isClosed, type Choice, type Ruling } from './rules'
+import type { Scale } from './sentence'
 
 export type CaseRow = typeof cases.$inferSelect
 
 export interface Verdict {
   sentence: string
-  /** The judge wouldn't joke about it, so jurors have nothing to rate. */
+  /** The judge wouldn't joke about it. */
   serious?: boolean
-  /** Set by a resentencing, which can happen once. */
-  final?: boolean
-  firstSentence?: string
-  review?: 'too_soft' | 'too_harsh'
+  /** The jury's mountain-or-molehill call the sentence was written for. */
+  scale?: Scale
 }
 
-/** Only the sentence goes out. Cases from the old rules also stored the judge's own take on guilt, which is never shown. */
+/** Only the sentence goes out. Old cases also stored the judge's own take on guilt and a resentencing, never shown now. */
 function sentenceOnly(v: Verdict | null): Verdict | null {
   if (!v) return null
-  const { sentence, serious, final, firstSentence, review } = v
-  return { sentence, ...(serious ? { serious } : {}), ...(final ? { final } : {}), ...(firstSentence ? { firstSentence } : {}), ...(review ? { review } : {}) }
+  const { sentence, serious, scale } = v
+  return { sentence, ...(serious ? { serious } : {}), ...(scale ? { scale } : {}) }
+}
+
+export interface Stamp {
+  scale: Scale
+  mountain: number
+  molehill: number
+  /** Share of the calls that went the stamp's way, for "71% say molehill". Null when nobody made a call. */
+  percent: number | null
+}
+
+/** The mountain-or-molehill stamp, for closed cases only. A case with no stamp is still open or found no one guilty. */
+export async function caseStamps(db: DB, rows: Pick<CaseRow, 'id' | 'ruling'>[]): Promise<Map<string, Stamp>> {
+  const out = new Map<string, Stamp>()
+  const ids = rows.filter((r) => r.ruling !== null && r.ruling !== 'no_one').map((r) => r.id)
+  if (!ids.length) return out
+  const found = (await db.execute(sql`select * from api.case_stamps(${JSON.stringify(ids)}::jsonb)`)).rows as {
+    case_id: string
+    scale: Scale
+    mountain: number
+    molehill: number
+  }[]
+  for (const r of found) {
+    const mountain = Number(r.mountain)
+    const molehill = Number(r.molehill)
+    const total = mountain + molehill
+    out.set(r.case_id, { scale: r.scale, mountain, molehill, percent: total ? Math.round(((r.scale === 'mountain' ? mountain : molehill) / total) * 100) : null })
+  }
+  return out
+}
+
+/** What one person calls a judge they own, if they renamed it. */
+export async function judgeNameFor(db: DB, userId: string | null, judge: string): Promise<string | null> {
+  if (!userId) return null
+  const [n] = await db.select({ name: judgeNicknames.name }).from(judgeNicknames).where(and(eq(judgeNicknames.user_id, userId), eq(judgeNicknames.judge, judge)))
+  return n?.name ?? null
 }
 
 export type Tally = Record<Choice, number>
@@ -98,32 +132,6 @@ export async function loadVisible(db: DB, id: string, userId: string): Promise<C
   return (await roleOf(db, id, userId)) ? row : null
 }
 
-async function review(db: DB, row: CaseRow, userId: string, voted: boolean) {
-  const verdict = row.verdict as Verdict | null
-  if (!row.sentenced_at || !verdict) return null
-  const endsAt = new Date(row.sentenced_at.getTime() + REVIEW_MS)
-  const open = !verdict.final && endsAt.getTime() > Date.now()
-  const [[mine], rows, [out]] = await Promise.all([
-    db
-      .select({ choice: sentenceReviews.choice })
-      .from(sentenceReviews)
-      .where(and(eq(sentenceReviews.case_id, row.id), eq(sentenceReviews.user_id, userId))),
-    db.select({ choice: sql<Review>`choice`, n: sql<number>`n` }).from(sql`api.review_tally(${row.id}, ${userId})`),
-    db.select({ outcome: sql<Review | null>`api.review_outcome(${row.id})` }).from(sql`(select 1) as t`),
-  ])
-  const counts: Record<Review, number> = { too_soft: 0, fair: 0, too_harsh: 0 }
-  for (const r of rows) counts[r.choice] = Number(r.n)
-  return {
-    open,
-    endsAt,
-    myChoice: (mine?.choice as Review | undefined) ?? null,
-    canReview: open && voted && !mine && !isSide(row, userId),
-    counts: mine || !open ? counts : null,
-    total: mine || !open ? REVIEWS.reduce((sum, c) => sum + counts[c], 0) : null,
-    resentenceDue: !verdict.final && (out?.outcome === 'too_soft' || out?.outcome === 'too_harsh'),
-  }
-}
-
 /** Which story this juror reads first in The Flip: random per juror, the same every time they open it. */
 export function firstSideFor(caseId: string, userId: string): 'a' | 'b' {
   let h = 0
@@ -180,7 +188,7 @@ export async function statementsFor(db: DB, caseId: string, viewer: string): Pro
 
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role, [open]] = await Promise.all([
+  const [tallies, [mine], role, [open], stamps, judgeName] = await Promise.all([
     visibleTallies(db, [row.id], userId),
     db
       .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
@@ -188,6 +196,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
       .where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId))),
     roleOf(db, row.id, userId),
     db.execute(sql`select api.statements_open(${row.id}) as open`).then((r) => r.rows as { open: boolean }[]),
+    caseStamps(db, [row]),
+    // The filer's nickname for the judge they picked; everyone sees the same name on the case.
+    judgeNameFor(db, row.author_id, row.judge),
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -199,7 +210,6 @@ export async function present(db: DB, row: CaseRow, userId: string) {
   const closed = isTemplate(row) || row.ruling !== null || isClosed(row.closes_at)
   const waiting = !row.opened_at
   const [summons] = waiting && isAuthor ? await db.select().from(summonses).where(eq(summonses.case_id, row.id)) : []
-  const reviewed = await review(db, row, userId, Boolean(mine))
   const rebuttalEnds = row.opened_at && row.both_in_at ? new Date(row.opened_at.getTime() + REBUTTAL_MS) : null
   const rebuttalOpen = rebuttalEnds !== null && !closed && rebuttalEnds.getTime() > Date.now()
   const myRebuttal = isAuthor ? row.rebuttal_a : row.rebuttal_b
@@ -223,11 +233,13 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     canRebut: rebuttalOpen && side !== 'juror' && !myRebuttal,
     sides: sidesLabel(row),
     judge: row.judge,
+    judgeName,
     ruling: row.ruling as Ruling | null,
     verdict: sentenceOnly(row.verdict as Verdict | null),
-    review: reviewed && { ...reviewed, resentenceDue: undefined },
+    // Never while voting is open.
+    stamp: closed ? (stamps.get(row.id) ?? null) : null,
     // Something for the judge to do: whoever opens the case brings it in.
-    judgeDue: !isTemplate(row) && ((closed && !row.verdict && row.ruling !== 'hung') || Boolean(reviewed?.resentenceDue)),
+    judgeDue: !isTemplate(row) && closed && !row.verdict && row.ruling !== 'hung',
     isDaily: row.daily_day !== null,
     isPublic: row.is_public,
     canShare: isShareable(row),
@@ -257,7 +269,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     flip: sidesLabel(row) === 'both' && !isTemplate(row),
     firstSide: firstSideFor(row.id, userId),
     myFirstVote: (mine?.first as Choice | null | undefined) ?? null,
-    myScale: (mine?.scale as 'mountain' | 'molehill' | null | undefined) ?? null,
+    myScale: (mine?.scale as Scale | null | undefined) ?? null,
+    // A juror's ballot is done after the guilt vote and the mountain-or-molehill call ("No one is guilty" skips the call).
+    needsScale: side === 'juror' && !closed && Boolean(mine) && mine?.choice !== 'no_one' && !mine?.scale,
     flipStats: flip && counts ? flip : null,
     statementsOn: Boolean(open?.open),
     statementsOff: row.statements_off,

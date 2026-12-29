@@ -5,6 +5,8 @@ import { Card } from '@/components/card';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
+import { JurorAvatar } from '@/features/court/components/juror-avatar';
+import { asAvatar } from '@/features/court/utils/avatar';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useCourtStore } from '@/features/court/store/court-store';
@@ -13,6 +15,11 @@ import { RANKED_VOTES, rankProgress } from '@/features/court/utils/verdicts';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
+
+function Face({ juror }: { juror: RankedJuror }) {
+  const parts = asAvatar(juror.avatar);
+  return parts ? <JurorAvatar parts={parts} size={36} /> : <InitialDisc name={juror.nickname} tone="violet" size="sm" />;
+}
 
 function Podium({ jurors }: { jurors: RankedJuror[] }) {
   const Court = useCourtColors();
@@ -24,14 +31,19 @@ function Podium({ jurors }: { jurors: RankedJuror[] }) {
         const j = jurors[spot.place];
         if (!j) return <View key={spot.place} className="flex-1" />;
         const first = spot.place === 0;
+        const face = asAvatar(j.avatar);
         return (
           <View key={spot.place} className={cn('flex-1 items-center gap-2', first ? 'pt-0' : spot.place === 1 ? 'pt-6' : 'pt-10')}>
             <View
               className={cn('items-center justify-center rounded-full border-4 bg-surface', first ? 'size-24 border-gold' : spot.place === 1 ? 'size-18 border-foreground' : 'size-18 border-bronze')}
               style={first ? { boxShadow: Court.goldGlow } : undefined}>
-              <Text className={cn('font-display', first ? 'text-5xl text-gold' : spot.place === 1 ? 'text-3xl text-foreground' : 'text-3xl text-bronze')}>
-                {j.nickname.charAt(0).toUpperCase()}
-              </Text>
+              {face ? (
+                <JurorAvatar parts={face} size={first ? 88 : 64} />
+              ) : (
+                <Text className={cn('font-display', first ? 'text-5xl text-gold' : spot.place === 1 ? 'text-3xl text-foreground' : 'text-3xl text-bronze')}>
+                  {j.nickname.charAt(0).toUpperCase()}
+                </Text>
+              )}
             </View>
             <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
               {j.isMe ? 'You' : j.nickname}
@@ -52,6 +64,7 @@ export default function RanksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const record = useCourtStore((s) => s.record);
   const loadRecord = useCourtStore((s) => s.loadRecord);
+  const myAvatar = useCourtStore((s) => s.avatar);
 
   const load = () =>
     Promise.all([
@@ -92,7 +105,7 @@ export default function RanksScreen() {
         {record && mine ? (
           <Card tone="violet">
             <View className="flex-row items-center gap-3">
-              <InitialDisc name={record.nickname ?? 'You'} tone="violet" size="md" />
+              {myAvatar ? <JurorAvatar parts={myAvatar} size={48} /> : <InitialDisc name={record.nickname ?? 'You'} tone="violet" size="md" />}
               <View className="flex-1 gap-0.5">
                 <Text className="text-xs font-semibold uppercase text-violet">Your rank</Text>
                 <SerifText className="text-2xl text-foreground">{(record.rank ?? 'Not ranked yet').toUpperCase()}</SerifText>
@@ -117,7 +130,7 @@ export default function RanksScreen() {
                 {rest.map((j, i) => (
                   <View key={`${i}-${j.nickname}`} className="flex-row items-center gap-3 py-3">
                     <Text className="w-6 text-sm font-bold text-muted">{i + 4}</Text>
-                    <InitialDisc name={j.nickname} tone="violet" size="sm" />
+                    <Face juror={j} />
                     <View className="flex-1">
                       <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
                         {j.isMe ? `${j.nickname} (you)` : j.nickname}

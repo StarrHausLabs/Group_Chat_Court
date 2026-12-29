@@ -223,6 +223,25 @@ export const jurorProfiles = apiSchema.table('juror_profiles', {
   held: boolean('held').notNull().default(false),
 });
 
+// A juror's drawn avatar: one pick per part, all original artwork. No photos.
+export const jurorAvatars = apiSchema.table('juror_avatars', {
+  user_id: text('user_id').primaryKey(),
+  parts: jsonb('parts').notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// What someone calls a judge they own ("Judge Pickles"). Only the name changes, never the voice.
+export const judgeNicknames = apiSchema.table(
+  'judge_nicknames',
+  {
+    user_id: text('user_id').notNull(),
+    judge: text('judge').notNull(),
+    name: text('name').notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.user_id, t.judge] }) }),
+);
+
 export const caseShares = apiSchema.table(
   'case_shares',
   {

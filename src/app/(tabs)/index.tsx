@@ -27,7 +27,6 @@ const NEWS: Record<News, string> = {
   declined: 'The other side declined your summons.',
   private: 'The other side asked to keep this private.',
   expired: 'Your summons ran out of time.',
-  rate: 'The sentence is in. Is it fair?',
   ruled: 'The jury has spoken. Open it for the judge’s sentence.',
 };
 

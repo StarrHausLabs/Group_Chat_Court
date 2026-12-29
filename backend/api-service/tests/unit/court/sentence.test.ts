@@ -14,6 +14,7 @@ const base: SentencingCase = {
   rebuttalA: null,
   rebuttalB: null,
   ruling: 'side_a',
+  scale: 'molehill',
 }
 
 describe('isSafeSentence', () => {
@@ -35,8 +36,8 @@ describe('isSafeSentence', () => {
 it('has a safe fallback for every outcome', () => {
   for (const ruling of ['side_a', 'side_b', 'both', 'no_one'] as const) {
     for (const storyB of ['Their side', null]) {
-      for (const again of [undefined, 'too_soft', 'too_harsh'] as const) {
-        const text = fallbackSentence({ ...base, ruling, storyB }, again && { previous: 'x', verdict: again })
+      for (const scale of ['mountain', 'molehill'] as const) {
+        const text = fallbackSentence({ ...base, ruling, storyB, scale })
         expect(isSafeSentence(text, storyB === null), text).toBe(true)
       }
     }
@@ -44,6 +45,11 @@ it('has a safe fallback for every outcome', () => {
 })
 
 describe('sentencePrompt', () => {
+  it('is firmer for a mountain and sillier for a molehill', () => {
+    expect(sentencePrompt({ ...base, scale: 'mountain' })).toContain('Be firmer')
+    expect(sentencePrompt(base)).toContain('lighter and sillier')
+    expect(sentencePrompt({ ...base, ruling: 'no_one', scale: 'mountain' })).not.toContain('Be firmer')
+  })
   it('tells the judge what the jury decided', () => expect(sentencePrompt(base)).toContain('The jury found Fry Thief GUILTY'))
   it('keeps the same rules for the rude judge', () => {
     const prompt = sentencePrompt({ ...base, judge: 'rude' })

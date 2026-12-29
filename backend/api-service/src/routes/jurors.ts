@@ -4,7 +4,7 @@ import { settle } from '../court/cases'
 import { NICKNAME_MAX, RANKED_VOTES, hasContactInfo, jurorStanding } from '../court/rules'
 import { HELD, accountHold, refusalBody, screen } from '../court/safety'
 import { createDb } from '../db/client'
-import { jurorProfiles, jurorResults } from '../db/schema'
+import { jurorAvatars, jurorProfiles, jurorResults } from '../db/schema'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 
@@ -18,16 +18,17 @@ jurorRoutes.get('/jurors/leaderboard', async (c) => {
   const matched = sql<number>`count(*) filter (where ${jurorResults.matched})`
   const counted = sql<number>`count(*)`
   const rows = await db
-    .select({ user_id: jurorProfiles.user_id, nickname: jurorProfiles.nickname, matched: matched.mapWith(Number), counted: counted.mapWith(Number) })
+    .select({ user_id: jurorProfiles.user_id, nickname: jurorProfiles.nickname, avatar: jurorAvatars.parts, matched: matched.mapWith(Number), counted: counted.mapWith(Number) })
     .from(jurorProfiles)
     .innerJoin(jurorResults, eq(jurorResults.user_id, jurorProfiles.user_id))
+    .leftJoin(jurorAvatars, eq(jurorAvatars.user_id, jurorProfiles.user_id))
     .where(and(eq(jurorProfiles.held, false)))
-    .groupBy(jurorProfiles.user_id, jurorProfiles.nickname)
+    .groupBy(jurorProfiles.user_id, jurorProfiles.nickname, jurorAvatars.parts)
     .having(sql`count(*) >= ${RANKED_VOTES}`)
     .orderBy(desc(sql`${matched}::numeric / ${counted}`), desc(counted), jurorProfiles.nickname)
     .limit(50)
   return c.json({
-    jurors: rows.map((r) => ({ nickname: r.nickname, counted: r.counted, ...jurorStanding(r.matched, r.counted), isMe: r.user_id === userId })),
+    jurors: rows.map((r) => ({ nickname: r.nickname, avatar: r.avatar ?? null, counted: r.counted, ...jurorStanding(r.matched, r.counted), isMe: r.user_id === userId })),
   })
 })
 
@@ -53,4 +54,38 @@ jurorRoutes.post('/jurors/me', async (c) => {
     .values({ user_id: userId, nickname, held })
     .onConflictDoUpdate({ target: jurorProfiles.user_id, set: { nickname, held } })
   return c.json({ nickname, held: held ? HELD : null })
+})
+
+/** Avatar parts are picked from the app's own drawings, so only small numbers per known part are kept. */
+const AVATAR_PARTS = ['skin', 'face', 'hair', 'hairColor', 'glasses', 'outfit', 'outfitColor', 'accessory', 'background'] as const
+const PART_MAX = 31
+
+function cleanAvatar(value: unknown): Record<string, number> | null {
+  if (!value || typeof value !== 'object') return null
+  const out: Record<string, number> = {}
+  for (const key of AVATAR_PARTS) {
+    const n = (value as Record<string, unknown>)[key]
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > PART_MAX) return null
+    out[key] = n
+  }
+  return out
+}
+
+jurorRoutes.get('/jurors/avatar', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const [row] = await db.select({ parts: jurorAvatars.parts }).from(jurorAvatars).where(eq(jurorAvatars.user_id, c.get('userId')))
+  return c.json({ avatar: row?.parts ?? null })
+})
+
+jurorRoutes.post('/jurors/avatar', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const body = (await c.req.json().catch(() => ({}))) as { avatar?: unknown }
+  const parts = cleanAvatar(body.avatar)
+  if (!parts) return c.json({ error: 'invalid', message: 'That avatar couldn’t be saved. Try again.' }, 400)
+  await db
+    .insert(jurorAvatars)
+    .values({ user_id: userId, parts })
+    .onConflictDoUpdate({ target: jurorAvatars.user_id, set: { parts, updated_at: new Date() } })
+  return c.json({ avatar: parts })
 })

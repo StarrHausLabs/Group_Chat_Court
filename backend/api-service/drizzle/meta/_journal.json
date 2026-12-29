@@ -127,6 +127,20 @@
       "when": 1798505300090,
       "tag": "0017_slow_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798523223647,
+      "tag": "0018_rainy_shinobi_shaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798523224313,
+      "tag": "0019_scale_vote_rules",
+      "breakpoints": true
     }
   ]
 }

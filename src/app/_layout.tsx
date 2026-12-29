@@ -130,6 +130,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="join/[code]" />
         <Stack.Screen name="claim/[key]" />
         <Stack.Screen name="judges" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="avatar" options={{ presentation: 'modal' }} />
         <Stack.Screen name="moderation" />
         <Stack.Screen name="style-shop" />
       </Stack.Protected>

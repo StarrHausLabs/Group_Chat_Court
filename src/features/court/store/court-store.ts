@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, NewCaseInput, Notices, Review, Scale } from '@/features/court/types/court';
+import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, NewCaseInput, Notices, Scale } from '@/features/court/types/court';
+import type { AvatarParts } from '@/features/court/types/avatar';
+import { asAvatar } from '@/features/court/utils/avatar';
 import { ApiError, apiDelete, apiGet, apiPost } from '@/lib/api';
 import { zustandStorage } from '@/lib/storage';
 
@@ -19,6 +21,12 @@ interface CourtData {
   notices: Notices | null;
   ownedJudges: Judge[];
   seatedCelebrated: boolean;
+  /** Cases whose verdict clip has already played here. */
+  clipsSeen: Record<string, true>;
+  /** The gavel and stamp sounds. */
+  soundOn: boolean;
+  /** The juror's drawn avatar, once they make one. */
+  avatar: AvatarParts | null;
 }
 
 interface CourtState extends CourtData {
@@ -40,7 +48,10 @@ interface CourtState extends CourtData {
   appeal: (text: string, itemID: string | null) => Promise<void>;
   giveConsent: () => Promise<void>;
   callVerdict: (id: string) => Promise<CourtCase>;
-  reviewSentence: (id: string, choice: Review) => Promise<void>;
+  markClipSeen: (id: string) => void;
+  setSoundOn: (on: boolean) => void;
+  loadAvatar: () => Promise<void>;
+  saveAvatar: (parts: AvatarParts) => Promise<void>;
   submitDefense: (id: string, defense: string) => Promise<void>;
   sendRebuttal: (id: string, text: string) => Promise<void>;
   continueOneSided: (id: string) => Promise<void>;
@@ -71,6 +82,9 @@ const EMPTY: CourtData = {
   notices: null,
   ownedJudges: [],
   seatedCelebrated: false,
+  clipsSeen: {},
+  soundOn: true,
+  avatar: null,
 };
 
 export const useCourtStore = create<CourtState>()(
@@ -160,9 +174,6 @@ export const useCourtStore = create<CourtState>()(
           if (notices) set({ notices: { ...notices, aiConsent: true } });
         },
         callVerdict: (id) => act(id, 'verdict'),
-        reviewSentence: async (id, choice) => {
-          await act(id, 'review', { choice });
-        },
         submitDefense: async (id, defense) => {
           await act(id, 'defense', { defense });
         },
@@ -217,6 +228,16 @@ export const useCourtStore = create<CourtState>()(
         },
         setOwnedJudges: (owned) => set({ ownedJudges: owned }),
         markSeated: () => set({ seatedCelebrated: true }),
+        markClipSeen: (id) => set({ clipsSeen: { ...get().clipsSeen, [id]: true } }),
+        setSoundOn: (soundOn) => set({ soundOn }),
+        loadAvatar: async () => {
+          const reply = await apiGet<{ avatar: unknown }>('/jurors/avatar');
+          set({ avatar: asAvatar(reply.avatar) });
+        },
+        saveAvatar: async (parts) => {
+          const reply = await apiPost<{ avatar: unknown }>('/jurors/avatar', { avatar: parts });
+          set({ avatar: asAvatar(reply.avatar) ?? parts });
+        },
         reset: () => set(EMPTY),
         wipe: async () => {
           await apiDelete('/court/me');
@@ -226,8 +247,8 @@ export const useCourtStore = create<CourtState>()(
     },
     {
       name: 'court',
-      version: 1,
-      // Version 0 saved cases in the old shape. They load again from the server.
+      version: 2,
+      // Older versions saved cases in an old shape. They load again from the server.
       migrate: () => EMPTY,
       storage: createJSONStorage(() => zustandStorage),
       partialize: (s) => ({
@@ -238,6 +259,9 @@ export const useCourtStore = create<CourtState>()(
         flips: s.flips,
         ownedJudges: s.ownedJudges,
         seatedCelebrated: s.seatedCelebrated,
+        clipsSeen: s.clipsSeen,
+        soundOn: s.soundOn,
+        avatar: s.avatar,
       }),
     },
   ),

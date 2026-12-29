@@ -37,7 +37,19 @@ export const Court = {
   violetGlow: '0 0 24px rgba(172,146,255,0.3)',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+/** Colours for the juror avatar maker. Each part stores an index into one of these. */
+export const AvatarPalette = {
+  skin: ['#FBE2CF', '#F3C8A5', '#E2A87F', '#C98B62', '#A86C45', '#87532F', '#653B20', '#452714'],
+  hair: ['#1C1714', '#4A2E1C', '#8A5A33', '#D9A55B', '#F2DB9B', '#B8B4AE', '#C24B3A', '#7E5CF0'],
+  outfit: ['#3B2C7A', '#FFC53D', '#1F1D24', '#E05A6B', '#2F8F83', '#4B7BE5', '#F2EFE8', '#7A4A22'],
+  background: ['#2A1F5C', '#3A2C08', '#17151A', '#1E3A36', '#4A1E2A', '#1D2B4F', '#AC92FF', '#FFC53D'],
+  ink: '#1C1714',
+  white: '#FFFFFF',
+  blush: 'rgba(224,90,107,0.35)',
+  lens: 'rgba(28,23,20,0.85)',
+} as const;
+
+export type ThemeColor =keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {

@@ -9,6 +9,7 @@ import { STORE, storeModule } from '@/lib/judge-store';
 
 interface JudgesReply {
   owned: Judge[];
+  nicknames?: Partial<Record<Judge, string>>;
   products: { judge: Judge; productId: string }[];
   ready: Record<'apple' | 'google', boolean>;
 }
@@ -36,6 +37,7 @@ export function useJudges() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const known = useRef<string[]>([]);
+  const [nicknames, setNicknames] = useState<Partial<Record<Judge, string>>>({});
 
   useEffect(() => {
     const store = storeModule();
@@ -47,6 +49,7 @@ export function useJudges() {
         if (!live) return;
         useCourtStore.getState().setOwnedJudges(reply.owned);
         setProducts(reply.products);
+        setNicknames(reply.nicknames ?? {});
         known.current = reply.products.map((p) => p.productId);
         // Nothing is offered unless the server could confirm the purchase afterwards.
         if (!store || !reply.ready[STORE]) return;
@@ -124,5 +127,19 @@ export function useJudges() {
     }
   };
 
-  return { owned, products, prices, loading, busy, message, buy, restore, onSale: Object.keys(prices).length > 0 };
+  /** Returns null when saved, or the reason the name was turned down. */
+  const rename = async (judge: Judge, name: string): Promise<string | null> => {
+    setBusy(`name-${judge}`);
+    try {
+      const reply = await apiPost<{ nicknames: Partial<Record<Judge, string>> }>('/judges/nickname', { judge, name: name.trim() });
+      setNicknames(reply.nicknames ?? {});
+      return null;
+    } catch (e) {
+      return text(e, 'That name couldn’t be saved. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return { owned, nicknames, rename, products, prices, loading, busy, message, buy, restore, onSale: Object.keys(prices).length > 0 };
 }

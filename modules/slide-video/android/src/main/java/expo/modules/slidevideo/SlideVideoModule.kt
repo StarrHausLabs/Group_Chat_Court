@@ -20,11 +20,11 @@ import java.io.File
 class Slide : Record {
   @Field var uri: String = ""
   @Field var seconds: Double = 3.0
+  // Frames spent cross-fading in from the slide before; 0 is a hard cut.
+  @Field var fade: Int = 9
 }
 
 private const val FPS = 30
-// Frames spent cross-fading into each new card.
-private const val FADE = 9
 
 class SlideVideoModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -164,9 +164,10 @@ private fun encode(slides: List<Slide>, w: Int, h: Int, out: File) {
   try {
     slides.forEachIndexed { i, slide ->
       val count = maxOf(1, Math.round(slide.seconds * FPS).toInt())
+      val fade = maxOf(0, slide.fade)
       for (k in 0 until count) {
-        if (i > 0 && k < FADE) {
-          val mix = blend(bitmaps[i - 1], bitmaps[i], (k + 1).toFloat() / (FADE + 1))
+        if (i > 0 && k < fade) {
+          val mix = blend(bitmaps[i - 1], bitmaps[i], (k + 1).toFloat() / (fade + 1))
           feed(toYuv(mix))
           mix.recycle()
           continue

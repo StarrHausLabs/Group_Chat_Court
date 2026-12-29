@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useAdsStore } from '@/features/ads/store/ads-store';
+import { openRemoveAds } from '@/features/ads/utils/open-remove-ads';
 import { AD_REPORT_REASONS } from '@/features/ads/utils/ad-reasons';
 import { adsModule, prepareAds, requestOptions, unitID } from '@/features/ads/utils/admob';
 import { chooseOne, explain } from '@/lib/confirm';
@@ -56,7 +56,7 @@ export function BannerSlot() {
           <Text className="text-xs font-bold text-gold-ink">Ad</Text>
         </View>
         <View className="flex-1" />
-        <Pressable testID="banner-remove-ads" accessibilityRole="link" hitSlop={8} onPress={() => router.navigate('/record')}>
+        <Pressable testID="banner-remove-ads" accessibilityRole="link" hitSlop={8} onPress={openRemoveAds}>
           <Text className="text-xs font-semibold text-muted underline">Remove ads</Text>
         </Pressable>
         <Pressable testID="banner-report-ad" accessibilityRole="button" hitSlop={8} onPress={report}>

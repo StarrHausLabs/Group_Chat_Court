@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Text as NativeText, View } from 'react-native';
 import type { NativeAd } from 'react-native-google-mobile-ads';
@@ -6,6 +5,7 @@ import type { NativeAd } from 'react-native-google-mobile-ads';
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useAdsStore } from '@/features/ads/store/ads-store';
+import { openRemoveAds } from '@/features/ads/utils/open-remove-ads';
 import { AD_REPORT_REASONS } from '@/features/ads/utils/ad-reasons';
 import { adsModule, prepareAds, requestOptions, unitID } from '@/features/ads/utils/admob';
 import { chooseOne, explain } from '@/lib/confirm';
@@ -93,7 +93,7 @@ export function FeedAd() {
         </View>
       </NativeAdView>
       <View className="flex-row gap-4">
-        <Pressable testID="remove-ads-link" accessibilityRole="link" onPress={() => router.push('/record')}>
+        <Pressable testID="remove-ads-link" accessibilityRole="link" onPress={openRemoveAds}>
           <Text className="text-xs font-semibold text-muted underline">Remove ads</Text>
         </Pressable>
         <Pressable testID="report-ad" accessibilityRole="button" onPress={report}>

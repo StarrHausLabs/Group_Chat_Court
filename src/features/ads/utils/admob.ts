@@ -39,11 +39,26 @@ interface Prepared {
 
 let prepared: Promise<Prepared> | null = null;
 
+const SAVED_CONSENT_AFTER_MS = 6000;
+
+/** If the consent check stalls, answers with the choice saved earlier. Never settles without one, so a first-time form is never skipped. */
+function savedConsent(ads: Ads) {
+  return new Promise<Awaited<ReturnType<Ads['AdsConsent']['getConsentInfo']>>>((resolve) => {
+    setTimeout(() => {
+      ads.AdsConsent.getConsentInfo()
+        .then((info) => {
+          if (info.canRequestAds) resolve(info);
+        })
+        .catch(() => {});
+    }, SAVED_CONSENT_AFTER_MS);
+  });
+}
+
 async function prepare(): Promise<Prepared> {
   const ads = adsModule();
   if (!ads) return { canRequest: false, personalized: false };
   // Consent where the law asks for it (Google's consent form), then Apple's tracking prompt.
-  const consent = await ads.AdsConsent.gatherConsent().catch(() => null);
+  const consent = await Promise.race([ads.AdsConsent.gatherConsent().catch(() => null), savedConsent(ads)]);
   if (consent && !consent.canRequestAds) return { canRequest: false, personalized: false };
   let personalized = true;
   if (consent?.status === ads.AdsConsentStatus.OBTAINED) {

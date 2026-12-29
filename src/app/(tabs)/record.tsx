@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { useScrollToPurchases } from '@/features/ads/hooks/use-scroll-to-purchases';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { useCourtStore } from '@/features/court/store/court-store';
@@ -21,6 +22,7 @@ import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
   const padding = useTabPadding();
+  const purchases = useScrollToPurchases();
   const s = useRecordScreen();
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
@@ -46,6 +48,7 @@ export default function RecordScreen() {
   return (
     <View className="flex-1 bg-background">
     <ScrollView
+      ref={purchases.scrollRef}
       className="flex-1 bg-background"
       contentContainerClassName={padding}
       keyboardShouldPersistTaps="handled"
@@ -201,6 +204,7 @@ export default function RecordScreen() {
         </View>
       ) : null}
 
+      <View onLayout={purchases.onLayout}>
       <Section title="Purchases">
         <Card list>
           <ListRow testID="style-shop" title="Style Shop" subtitle="App themes and share card styles" onPress={() => router.push('/style-shop')} />
@@ -221,6 +225,7 @@ export default function RecordScreen() {
         {ads.message ? <Text className="text-sm text-muted">{ads.message}</Text> : null}
         {styles.message ? <Text className="text-sm text-muted">{styles.message}</Text> : null}
       </Section>
+      </View>
 
       <Section title="Help">
         <Card list>

@@ -31,7 +31,7 @@ export const useAdsStore = create<AdsState>()(
       removeAskedAt: 0,
       askRemove: () => set({ removeAskedAt: Date.now() }),
       load: async () => {
-        const config = { ...(await apiGet<AdsConfig>('/ads/config')), enabled: true, removeAds: false }; // TEMP-PREVIEW
+        const config = await apiGet<AdsConfig>('/ads/config');
         set({ config });
         return config;
       },

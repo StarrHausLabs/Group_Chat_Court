@@ -1,8 +1,11 @@
 ---
 name: court-app-decisions
-description: Key product decisions for Mountain v. Molehill, formerly The Group Chat Court (accounts, AI judge, invites, name)
+description: "Key product decisions for Mountain v. Molehill, formerly The Group Chat Court (accounts, AI judge, invites, name)"
 metadata:
+  node_type: memory
   type: project
+  originSessionId: 31879a74-0592-47e8-90eb-cf6e137e60a3
+  modified: 2026-12-29T01:29:20.566Z
 ---
 
 The app uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
@@ -11,6 +14,11 @@ The other side can answer a summons on the web without the app (`routes/web.ts`)
 Judge lineup (user's list, 2026-12-28; Lighthearted removed, old cases read as The Judge): The Judge (free), Sassy, Rude, Disappointed Mom, Southern Grandma live; HR Manager, Reality Reunion Host, Medieval King, Sports Announcer, Overly Calm Therapist built but hidden behind an admin switch (moderation screen, `judge_settings` table). All $0.99 one-time purchases via expo-iap with product ids `judge_<id>` (`court/judges.ts`), on sale only once the store keys listed in `env.ts` are set and the store returns a price. Serious cases get no sentence and are hidden for review. Store links for "Get the app" go in `court/links.ts`.
 **Why:** the user asked for each of these in their feature briefs.
 **How to apply:** keep new judges on the same safety rules in `court/sentence.ts`; never let the AI choose who is guilty.
+
+Jury-decides rule (user, 2026-12-29, overrides everything earlier): the verdict comes only from counting jurors' final votes in SQL; a tie or fewer than 3 votes is a hung jury with no AI call. The AI gets the finished verdict and writes only the sentence (or a peace order for "no one"). `followsVerdict` in sentence.ts rejects any reply that names a different guilty party or disputes the jury, retries up to 3 times, then uses a fallback. Wording everywhere: "The jury's verdict" / "The judge's sentence"; main line "Your friends decide who's guilty. The judge decides what they owe."; results order: "The jury has spoken", GUILTY, vote split, "The judge's sentence", plus a small "Sentences are written by AI" note.
+**Why:** the user's explicit top-priority instruction. **How to apply:** never reintroduce "AI verdict" or "the judge rules" wording, in the app, website, emails or store text.
+
+Style Shop (user request, paused 2026-12-29 until the jury fix was done): themes theme_drama/theme_midnight/theme_soft at $1.99 and card packs cards_tabloid/cards_news/cards_movie at $0.99, sold through RevenueCat (project proj42938488, iOS app app125abb52ff, Android app54b9adaba4; products and entitlements already made). The old RC app appb298338975 has the wrong bundle and is left untouched.
 
 Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); not published as of 2026-12-27.
 

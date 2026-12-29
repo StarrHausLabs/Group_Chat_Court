@@ -78,6 +78,11 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
           {RULING_STAMP[ruling]}
         </Text>
         <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
+        {c.total ? (
+          <Text className="text-center text-sm text-muted">
+            {c.total === 1 ? '1 juror voted' : `${c.total} jurors voted`}
+          </Text>
+        ) : null}
       </Animated.View>
 
       {verdict ? (

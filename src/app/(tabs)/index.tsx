@@ -9,7 +9,7 @@ import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { BiggestFlips } from '@/features/court/components/biggest-flips';
 import { DuelPanels } from '@/features/court/components/duel-panels';
 import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
@@ -34,6 +34,7 @@ const NEWS: Record<News, string> = {
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];
 
 export default function CourtScreen() {
+  const Court = useCourtColors();
   const { daily, news, voting, refreshing, error, castVote, onRefresh } = useCourtScreen();
   const now = useNow();
   const { send: shareCase } = useShareCase(daily);

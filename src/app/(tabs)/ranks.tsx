@@ -4,7 +4,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { Card } from '@/components/card';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useCourtStore } from '@/features/court/store/court-store';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 
 
 function Podium({ jurors }: { jurors: RankedJuror[] }) {
+  const Court = useCourtColors();
   // Second, first, third, left to right.
   const order = [{ place: 1 }, { place: 0 }, { place: 2 }];
   return (
@@ -45,6 +46,7 @@ function Podium({ jurors }: { jurors: RankedJuror[] }) {
 }
 
 export default function RanksScreen() {
+  const Court = useCourtColors();
   const [jurors, setJurors] = useState<RankedJuror[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);

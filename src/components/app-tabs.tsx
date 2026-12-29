@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -25,6 +25,7 @@ function TabItem({
   focused: boolean;
   onPress: () => void;
 }) {
+  const Court = useCourtColors();
   return (
     <Pressable
       onPress={onPress}
@@ -46,6 +47,7 @@ function TabItem({
 }
 
 function CourtTabBar({ state, navigation }: BottomTabBarProps) {
+  const Court = useCourtColors();
   const current = state.routes[state.index]?.name;
   const go = (name: string) => {
     if (current === name) return;
@@ -74,6 +76,7 @@ function CourtTabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 export default function AppTabs() {
+  const Court = useCourtColors();
   return (
     <Tabs
       tabBar={(props) => <CourtTabBar {...props} />}

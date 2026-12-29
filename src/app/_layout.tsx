@@ -10,7 +10,7 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { Uniwind } from 'uniwind';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,7 +21,7 @@ import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
-import { Court } from '@/constants/theme';
+import { StyleRoot } from '@/features/style/components/style-root';
 
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;
@@ -66,13 +66,9 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 // not an app.json plugin option.
 hideExpoDeveloperUi();
 
-// The court is a night room: dark on every device.
+// The court is a night room: dark on every device until someone picks another theme in the
+// Style Shop (StyleRoot then paints theirs).
 Uniwind.setTheme('dark');
-
-const CourtTheme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: Court.bg, card: Court.card, primary: Court.gold },
-};
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
@@ -106,11 +102,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
-          <ThemeProvider value={CourtTheme}>
-            <AuthProvider>
+          <AuthProvider>
+            <StyleRoot>
               <RootStack />
-            </AuthProvider>
-          </ThemeProvider>
+            </StyleRoot>
+          </AuthProvider>
         </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
@@ -135,6 +131,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="claim/[key]" />
         <Stack.Screen name="judges" options={{ presentation: 'modal' }} />
         <Stack.Screen name="moderation" />
+        <Stack.Screen name="style-shop" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />

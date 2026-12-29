@@ -7,13 +7,14 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card } from '@/components/card';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useJudges } from '@/features/court/hooks/use-judges';
 import type { Judge } from '@/features/court/types/court';
 import { JUDGES } from '@/features/court/utils/verdicts';
 
 export default function JudgesScreen() {
+  const Court = useCourtColors();
   const s = useJudges();
   const [picked, setPicked] = useState<Judge>('main');
 
@@ -40,7 +41,7 @@ export default function JudgesScreen() {
           accessibilityLabel="Close"
           onPress={() => router.back()}
           className="size-11 items-center justify-center rounded-full bg-surface">
-          <SymbolView name="xmark" size={18} tintColor={Court.white} fallback={<Text className="text-lg text-foreground">×</Text>} />
+          <SymbolView name="xmark" size={18} tintColor={Court.fg} fallback={<Text className="text-lg text-foreground">×</Text>} />
         </Pressable>
       </View>
 

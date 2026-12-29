@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import type { Choice } from '@/features/court/types/court';
 import { choiceLabel, type SideNames } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
@@ -22,8 +22,6 @@ const INK: Record<Choice, string> = {
   both: 'text-foreground',
   no_one: 'text-foreground',
 };
-
-const GLOW: Partial<Record<Choice, string>> = { side_a: Court.goldGlow, side_b: Court.violetGlow };
 
 interface VoteGridProps {
   names: SideNames;
@@ -43,6 +41,8 @@ function label(c: Choice, names: SideNames): string {
 /** Pick, then confirm: a vote can't be changed. */
 export function VoteGrid({ names, onVote, busy, cta = 'Cast my final vote', note = 'One vote, no changes. The jury’s split shows once yours is in.' }: VoteGridProps) {
   const [picked, setPicked] = useState<Choice | null>(null);
+  const colors = useCourtColors();
+  const GLOW: Partial<Record<Choice, string>> = { side_a: colors.goldGlow, side_b: colors.violetGlow };
   const someone = picked !== null;
 
   const option = (c: Choice, tall: boolean) => {

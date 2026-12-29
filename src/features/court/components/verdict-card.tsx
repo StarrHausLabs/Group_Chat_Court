@@ -5,7 +5,7 @@ import { Presets } from 'react-native-pulsar';
 
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { Gavel, SoundBlock } from '@/features/court/components/gavel';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -24,6 +24,7 @@ const RAISED = 38;
 
 /** The jury's verdict (gavel strike, then the word and the vote split), then the judge's sentence. Still and instant with Reduce Motion. */
 export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps) {
+  const Court = useCourtColors();
   const reduced = useReducedMotion();
   const play = animate && !reduced;
   const swing = useSharedValue(play ? RAISED : 0);

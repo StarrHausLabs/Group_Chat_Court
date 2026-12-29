@@ -24,4 +24,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
 module.exports = withUniwindConfig(config, {
   cssEntryFile: './src/global.css',
-  dtsFile: './src/uniwind-types.d.ts',});
+  dtsFile: './src/uniwind-types.d.ts',
+  // Style Shop: three app themes and three share-card looks, all defined in global.css.
+  extraThemes: ['drama', 'midnight', 'soft', 'tabloid', 'news', 'movie'],
+});

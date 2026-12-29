@@ -5,7 +5,7 @@ import { Text } from '@/components/text';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { JurorStatements } from '@/features/court/components/juror-statements';
 import { Reveal } from '@/features/court/components/reveal';
@@ -29,10 +29,13 @@ import { VerdictCard } from '@/features/court/components/verdict-card';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCaseScreen } from '@/features/court/hooks/use-case-screen';
 import { useShareCase } from '@/features/court/hooks/use-share-case';
+import { useShareLook } from '@/features/style/hooks/use-share-look';
 import { closesIn, closingTime, duration } from '@/features/court/utils/deadline';
 import { DISCLAIMER, REBUTTAL_MAX, caseNumber } from '@/features/court/utils/verdicts';
 
 export default function CaseScreen() {
+  const Court = useCourtColors();
+  const look = useShareLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useCaseScreen(id);
   const c = s.courtCase;
@@ -269,7 +272,7 @@ export default function CaseScreen() {
                 </Card>
               ) : null}
 
-              <SharePanel sharing={sharing} />
+              <SharePanel sharing={sharing} courtCase={c} now={s.now} />
 
               {c.code && !s.closed ? (
                 <Card>
@@ -319,8 +322,8 @@ export default function CaseScreen() {
         </Card>
       )}
 
-      {c && (c.canShare || c.canShareCard) ? <ShareCard ref={sharing.card} courtCase={c} now={s.now} /> : null}
-      {c?.canShare ? <StorySlides courtCase={c} refs={sharing.slides} /> : null}
+      {c && (c.canShare || c.canShareCard) ? <ShareCard ref={sharing.card} courtCase={c} now={s.now} look={look} /> : null}
+      {c?.canShare ? <StorySlides courtCase={c} refs={sharing.slides} look={look} /> : null}
     </KeyboardAwareScrollView>
   );
 }

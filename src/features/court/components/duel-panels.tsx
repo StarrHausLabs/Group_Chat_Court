@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { cn } from '@/lib/cn';
 
@@ -17,6 +17,7 @@ interface DuelPanelsProps {
 }
 
 function Panel({ name, quote, pct, side }: { name: string; quote: string | null; pct: number | null; side: 'a' | 'b' }) {
+  const Court = useCourtColors();
   const gold = side === 'a';
   return (
     <View className={cn('min-h-44 flex-1 gap-3 overflow-hidden rounded-xl border p-3', gold ? 'border-gold-deep' : 'border-violet-deep')}>

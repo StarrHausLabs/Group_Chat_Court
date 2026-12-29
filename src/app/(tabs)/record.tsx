@@ -11,6 +11,7 @@ import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { useRemoveAds } from '@/features/ads/hooks/use-remove-ads';
+import { useStyleShop } from '@/features/style/hooks/use-style-shop';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
 import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
@@ -18,6 +19,10 @@ import { StatusBarScrim } from '@/components/status-bar-scrim';
 export default function RecordScreen() {
   const s = useRecordScreen();
   const ads = useRemoveAds();
+  const styles = useStyleShop();
+  const restoreAll = async () => {
+    await Promise.all([ads.restore(), styles.restore()]);
+  };
   const n = s.notices;
   const r = s.record;
   const persona = r ? juryPersonality(r) : null;
@@ -183,6 +188,7 @@ export default function RecordScreen() {
 
       <Section title="Purchases">
         <Card list>
+          <ListRow testID="style-shop" title="Style Shop" subtitle="App themes and share card styles" onPress={() => router.push('/style-shop')} />
           {ads.owned ? (
             <ListRow title="Ads removed" subtitle="Thanks for supporting the court" />
           ) : ads.price ? (
@@ -195,9 +201,10 @@ export default function RecordScreen() {
           ) : (
             <ListRow title="Remove ads" subtitle="Not available in the store yet" />
           )}
-          <ListRow testID="restore-all" title={ads.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle="Judges and Remove Ads" onPress={ads.busy ? undefined : ads.restore} />
+          <ListRow testID="restore-all" title={ads.busy === 'restore' || styles.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle="Judges, Remove Ads and styles" onPress={ads.busy || styles.busy ? undefined : restoreAll} />
         </Card>
         {ads.message ? <Text className="text-sm text-muted">{ads.message}</Text> : null}
+        {styles.message ? <Text className="text-sm text-muted">{styles.message}</Text> : null}
       </Section>
 
       <Section title="Help">

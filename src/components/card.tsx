@@ -3,7 +3,7 @@ import { Children, type ReactNode } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
-import { Court } from '@/constants/theme';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 
 type CardProps = {
   children: ReactNode;
@@ -22,6 +22,7 @@ type CardProps = {
 };
 
 function Toned({ tone, children }: { tone: NonNullable<CardProps['tone']>; children: ReactNode }) {
+  const Court = useCourtColors();
   const violet = tone !== 'gold';
   const bordered = tone !== 'violet';
   return (

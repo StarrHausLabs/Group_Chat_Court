@@ -6,21 +6,28 @@ import { pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { SOCIAL_APPS, type useShareCase } from '@/features/court/hooks/use-share-case';
+import type { CourtCase } from '@/features/court/types/court';
+import { LookPicker } from '@/features/style/components/look-picker';
 
 const MESSAGE_MAX = 200;
 
 interface SharePanelProps {
   sharing: ReturnType<typeof useShareCase>;
+  /** Shows the card-style picker when given. */
+  courtCase?: CourtCase;
+  now?: number;
 }
 
 /** Every share starts here, and nothing posts until the person picks an app and confirms it there. */
-export function SharePanel({ sharing: s }: SharePanelProps) {
+export function SharePanel({ sharing: s, courtCase, now }: SharePanelProps) {
   const send = s.send;
   const social = s.social;
 
   return (
     <View className="gap-4">
       {s.approval && s.approve ? <Approval sharing={s} /> : null}
+
+      {send && courtCase && now !== undefined ? <LookPicker courtCase={courtCase} now={now} /> : null}
 
       {send ? (
         <Card>

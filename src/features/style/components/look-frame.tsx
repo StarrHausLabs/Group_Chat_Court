@@ -50,7 +50,7 @@ function Classic({ label, children }: PartProps) {
         <SerifText className="text-2xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         {label ? <MonoText className="text-sm tracking-widest text-muted">{label}</MonoText> : null}
       </View>
-      <View className="gap-6">{children}</View>
+      <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
       <View className="items-center gap-1 border-t border-border pt-3">
         <SerifText className="text-lg text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         <Text className="text-xs font-semibold text-muted">{CARD_FOOTER} · Just for fun</Text>
@@ -62,7 +62,7 @@ function Classic({ label, children }: PartProps) {
 function Tabloid({ label, children }: PartProps) {
   return (
     <View className="flex-1">
-      <View className="items-center gap-1 bg-accent px-4 py-3">
+      <View className="items-center gap-1 bg-accent py-3 pl-4 pr-20">
         <Text className="font-black text-4xl uppercase leading-10 text-accent-foreground" numberOfLines={1} adjustsFontSizeToFit>
           THE MOLEHILL MOUTH
         </Text>
@@ -79,16 +79,16 @@ function Tabloid({ label, children }: PartProps) {
             <Text className="text-sm font-black uppercase tracking-widest text-background">{label}</Text>
           </View>
         ) : null}
-        <View className="gap-6">{children}</View>
+        <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
         <View className="items-center gap-1 border-t-4 border-foreground pt-3">
           <Text className="font-black text-lg uppercase text-foreground">Read all about it in the app</Text>
           <Text className="text-xs font-semibold text-foreground">{CARD_FOOTER} · Just for fun</Text>
         </View>
       </View>
-      <View className="absolute right-4 top-24 items-center justify-center" pointerEvents="none">
-        <View className="absolute size-20 rotate-12 bg-accent" />
-        <View className="absolute size-20 -rotate-30 bg-accent" />
-        <Text className="font-black text-sm uppercase leading-4 text-accent-foreground">SHOCK!</Text>
+      <View className="absolute right-2 top-2 size-16 items-center justify-center" pointerEvents="none">
+        <View className="absolute size-12 rotate-12 bg-foreground" />
+        <View className="absolute size-12 -rotate-30 bg-foreground" />
+        <Text className="font-black text-sm uppercase leading-4 text-background">SHOCK!</Text>
       </View>
     </View>
   );
@@ -112,7 +112,7 @@ function News({ label, children }: PartProps) {
       <View className="h-1 bg-accent" />
       <View className="flex-1 justify-between gap-4 p-6">
         {label ? <MonoText className="text-sm uppercase tracking-widest text-accent">{label}</MonoText> : null}
-        <View className="gap-6">{children}</View>
+        <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
         <View className="gap-0">
           <View className="self-start bg-danger px-3 py-1">
             <Text className="text-xs font-black uppercase tracking-widest text-danger-foreground">Developing story</Text>
@@ -136,19 +136,21 @@ function Movie({ label, children }: PartProps) {
   return (
     <View className="flex-1 p-3">
       <View className="flex-1 border-4 border-foreground p-1">
-        <View className="flex-1 justify-between gap-4 border border-foreground p-5">
+        <View className="flex-1 justify-between gap-3 border border-foreground p-4">
           <View className="items-center gap-1">
             <MonoText className="text-xs uppercase tracking-widest text-muted">A Molehill picture</MonoText>
-            <SerifText className="text-3xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
+            <SerifText className="text-2xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
             <View className="flex-row items-center gap-2">
               <View className="h-px w-10 bg-foreground" />
               <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{label ?? 'Now showing'}</Text>
               <View className="h-px w-10 bg-foreground" />
             </View>
           </View>
-          <View className="gap-6">{children}</View>
+          <View className="shrink justify-center gap-6 overflow-hidden">{children}</View>
           <View className="items-center gap-1 border-t border-foreground pt-3">
-            <SerifText className="text-lg text-foreground">Coming soon to a group chat near you</SerifText>
+            <SerifText className="text-base text-foreground" numberOfLines={1} adjustsFontSizeToFit>
+              Coming soon to a group chat near you
+            </SerifText>
             <Text className="text-xs font-semibold text-muted">{CARD_FOOTER} · Just for fun</Text>
           </View>
         </View>

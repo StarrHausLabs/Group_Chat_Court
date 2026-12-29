@@ -36,17 +36,15 @@ function Bar() {
   return (
     <View className="absolute inset-x-4 bottom-safe-offset-20" testID="theme-preview-bar">
       <Card tone="gold">
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1 gap-0">
-          <Text className="text-xs font-bold uppercase tracking-widest text-accent">Free preview</Text>
-          <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
-            {item.name}
-          </Text>
-        </View>
-        <Button testID="end-preview" size="sm" variant="secondary" onPress={end}>
+      <View className="gap-0">
+        <Text className="text-xs font-bold uppercase tracking-widest text-accent">Free preview</Text>
+        <Text className="text-base font-semibold text-foreground">{item.name}</Text>
+      </View>
+      <View className="flex-row gap-2">
+        <Button testID="end-preview" className="flex-1" size="sm" variant="secondary" onPress={end}>
           End preview
         </Button>
-        <Button testID="preview-buy" size="sm" onPress={buy} isDisabled={!price || shop.busy !== null}>
+        <Button testID="preview-buy" className="flex-1" size="sm" onPress={buy} isDisabled={!price || shop.busy !== null}>
           {shop.busy === productID ? 'Buying…' : price ? `Buy ${price}` : shop.loaded ? 'Not in store yet' : '…'}
         </Button>
       </View>

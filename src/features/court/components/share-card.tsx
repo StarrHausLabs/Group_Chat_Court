@@ -40,7 +40,7 @@ export function ShareCard({ courtCase, now, look, ref }: ShareCardProps) {
 /** Loud looks get louder headlines. */
 const TITLE = {
   classic: 'text-center text-3xl leading-8 text-foreground',
-  tabloid: 'text-center font-black text-4xl uppercase leading-10 text-foreground',
+  tabloid: 'text-center font-black text-3xl uppercase leading-9 text-foreground',
   news: 'text-center font-black text-3xl leading-9 text-foreground',
   movie: 'text-center text-3xl leading-8 text-foreground',
 } as const;
@@ -79,7 +79,7 @@ export function ShareCardFace({ courtCase: c, now, look, frameRef, testID }: Sha
         <View className="items-center gap-4">
           {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
           <Text
-            className={guilty ? 'text-center font-display text-6xl text-gold' : 'text-center font-display text-5xl text-foreground'}
+            className={guilty ? (look === 'classic' ? 'text-center font-display text-6xl text-gold' : 'text-center font-display text-5xl text-gold') : 'text-center font-display text-5xl text-foreground'}
             style={glow}
             numberOfLines={1}
             adjustsFontSizeToFit>
@@ -91,7 +91,7 @@ export function ShareCardFace({ courtCase: c, now, look, frameRef, testID }: Sha
             <View className="self-stretch">
               <Card tone="gold">
                 <Text className="text-xs font-bold uppercase tracking-widest text-gold">{ruling === 'no_one' ? 'The judge’s peace order' : 'The judge’s sentence'}</Text>
-                <Text className="text-base font-semibold leading-6 text-foreground" numberOfLines={5} adjustsFontSizeToFit>
+                <Text className="text-base font-semibold leading-6 text-foreground" numberOfLines={look === 'classic' ? 5 : 3} adjustsFontSizeToFit>
                   {c.verdict.sentence}
                 </Text>
               </Card>

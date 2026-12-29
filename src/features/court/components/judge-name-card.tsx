@@ -42,6 +42,11 @@ export function JudgeNameCard({ judge, baseName, current, busy, onSave }: Props)
             maxLength={JUDGE_NICKNAME_MAX}
             value={draft}
             onChangeText={setDraft}
+            returnKeyType="done"
+            autoCorrect={false}
+            onSubmitEditing={() => {
+              if (!busy && changed && draft.trim()) save(draft);
+            }}
           />
         </TextField>
         <Text className="text-xs leading-4 text-muted">

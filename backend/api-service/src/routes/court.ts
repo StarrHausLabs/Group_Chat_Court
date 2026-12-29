@@ -483,7 +483,7 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   if (!row) return c.json(SEALED, 404)
   if (row.paused) return c.json(PAUSED, 409)
   const { choice, firstChoice } = await readBody(c)
-  if (!CHOICES.includes(choice as Choice)) return c.json({ error: 'invalid', message: 'Pick a verdict.' }, 400)
+  if (!CHOICES.includes(choice as Choice)) return c.json({ error: 'invalid', message: 'Pick who’s guilty.' }, 400)
   // The Flip: the vote before the other side's story. Only the final choice counts.
   const first = CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
   try {
@@ -619,7 +619,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
   if (!row) return c.json(SEALED, 404)
   if (!row.opened_at) return c.json({ error: 'open', message: 'Voting hasn’t opened yet.' }, 409)
   if (!isTemplate(row) && !row.ruling && !isClosed(row.closes_at)) {
-    if (row.closes_at) return c.json({ error: 'open', message: 'The verdict comes when voting closes.' }, 409)
+    if (row.closes_at) return c.json({ error: 'open', message: 'The jury’s verdict comes when voting closes.' }, 409)
     if (!isSide(row, userId)) return c.json({ error: 'forbidden', message: 'Only the two sides can close the voting.' }, 403)
     await db.update(cases).set({ closes_at: sql`now()` }).where(and(eq(cases.id, row.id), isNull(cases.closes_at)))
   }

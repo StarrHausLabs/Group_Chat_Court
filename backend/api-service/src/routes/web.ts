@@ -98,8 +98,9 @@ function finding(row: CaseRow): string {
 
 function outcome(row: CaseRow): Html {
   const verdict = row.verdict as Verdict | null
-  return html`<div class="card"><div class="stamp">${STAMP[row.ruling as Ruling]}</div><p>${finding(row)}</p>
-${verdict ? html`<div class="mono">SENTENCE</div><p>${verdict.sentence}</p>` : ''}<p class="muted">${DISCLAIMER}</p></div>`
+  const hung = row.ruling === 'hung'
+  return html`<div class="card"><div class="mono">${hung ? 'THE JURY COULDN’T AGREE' : 'THE JURY HAS SPOKEN'}</div><div class="stamp">${STAMP[row.ruling as Ruling]}</div><p>${finding(row)}</p>
+${verdict ? html`<div class="mono">${row.ruling === 'no_one' ? 'THE JUDGE’S PEACE ORDER' : 'THE JUDGE’S SENTENCE'}</div><p>${verdict.sentence}</p>` : hung ? '' : html`<div class="mono">THE JUDGE’S SENTENCE</div><p>The judge is still writing the sentence.</p>`}<p class="muted">${hung ? '' : 'The jury decides the verdict. Sentences are written by AI. '}${DISCLAIMER}</p></div>`
 }
 
 const stories = (row: CaseRow): Html => html`<div class="two">

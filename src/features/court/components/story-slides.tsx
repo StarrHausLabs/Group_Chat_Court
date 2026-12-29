@@ -65,7 +65,7 @@ export function StorySlides({ courtCase: c, refs }: StorySlidesProps) {
         )}
       </Slide>
 
-      <Slide slideRef={refs.ask} label={ruling ? 'THE VERDICT' : 'YOU’RE ON THE JURY'} testID="slide-ask">
+      <Slide slideRef={refs.ask} label={ruling ? 'THE JURY’S VERDICT' : 'YOU’RE ON THE JURY'} testID="slide-ask">
         {ruling ? (
           <View className="items-center gap-4">
             <Text

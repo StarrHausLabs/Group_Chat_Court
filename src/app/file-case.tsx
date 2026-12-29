@@ -108,7 +108,7 @@ export default function FileCaseScreen() {
           onChange={s.setVotingHours}
         />
         <Text className="px-1 text-sm leading-5 text-muted">
-          {s.votingHours === null ? 'You close the voting whenever you’re ready.' : 'When time’s up, voting locks. The jury decides who’s guilty and the AI judge writes the sentence.'}
+          {s.votingHours === null ? 'You close the voting whenever you’re ready.' : 'When time’s up, voting locks. The jury decides who’s guilty. The judge only writes the sentence.'}
         </Text>
       </Section>
 

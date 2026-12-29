@@ -4,7 +4,7 @@ import { pairFor } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Mountain v. Molehill",
-  description: "Petty drama. You’re the jury. Friends vote as an anonymous jury, then an AI judge rules.",
+  description: "Petty drama. You’re the jury. Your friends decide who’s guilty. The judge decides what they owe.",
   openGraph: {
     title: "Mountain v. Molehill",
     description: "Petty drama. You’re the jury.",

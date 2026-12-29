@@ -64,7 +64,7 @@ export function ShareCard({ courtCase: c, now, ref }: ShareCardProps) {
             {c.verdict ? (
               <View className="self-stretch">
                 <Card tone="gold">
-                  <Text className="text-xs font-bold uppercase tracking-widest text-gold">The sentence</Text>
+                  <Text className="text-xs font-bold uppercase tracking-widest text-gold">{ruling === 'no_one' ? 'The judge’s peace order' : 'The judge’s sentence'}</Text>
                   <Text className="text-base font-semibold leading-6 text-foreground" numberOfLines={6} adjustsFontSizeToFit>
                     {c.verdict.sentence}
                   </Text>

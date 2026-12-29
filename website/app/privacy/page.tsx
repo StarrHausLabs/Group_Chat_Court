@@ -24,7 +24,7 @@ export default function Privacy() {
         <h2>How it is used and who receives it</h2>
         <ul>
           <li>Your account and court data are stored on Newly’s app hosting service, which runs the app’s accounts and data.</li>
-          <li>When a verdict is called, the case title, category, both statements, any evidence and the vote count are sent to an AI model through Newly’s AI service to write the ruling. Juror names are never sent.</li>
+          <li>When the jury’s verdict is in, the case title, category, both statements, any evidence and the jury’s verdict are sent to an AI model through Newly’s AI service to write the judge’s sentence. The AI never decides who is guilty. Juror names are never sent.</li>
           <li>Usage information goes to Newly’s analytics service.</li>
           <li>Jurors are anonymous: other people see vote counts, never who voted which way. If you file anonymously, jurors see “Anonymous plaintiff” instead of your name.</li>
         </ul>
@@ -42,7 +42,7 @@ export default function Privacy() {
         <ul>
           <li>Use the court only for everyday disagreements within your own circle. Never use it to name, shame, expose or target anyone publicly.</li>
           <li>There is zero tolerance for abusive content: no harassment, threats, hate, sexual content, or other people’s private details. We remove content that breaks these rules and may close the accounts that post it.</li>
-          <li>Verdicts are written by AI for entertainment. They are not legal, relationship or professional advice.</li>
+          <li>Verdicts come only from jurors’ votes. Sentences are written by AI for entertainment. They are not legal, relationship or professional advice.</li>
           <li>Report anything that crosses a line from the case screen, or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Reports are reviewed within 24 hours.</li>
         </ul>
 

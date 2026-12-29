@@ -72,6 +72,10 @@
         }
       ]
     ],
+    "extra": {
+      "revenueCatApiKeyIos": "appl_jxvkJDnRbtdHdjMWpACPUwxCJMv",
+      "revenueCatApiKeyAndroid": "goog_kQSdjQzjDEvSEdWEdoCzRJijMBj"
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

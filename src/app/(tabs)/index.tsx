@@ -28,7 +28,7 @@ const NEWS: Record<News, string> = {
   private: 'The other side asked to keep this private.',
   expired: 'Your summons ran out of time.',
   rate: 'The sentence is in. Is it fair?',
-  ruled: 'The jury has decided. Open it for the sentence.',
+  ruled: 'The jury has spoken. Open it for the judge’s sentence.',
 };
 
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];

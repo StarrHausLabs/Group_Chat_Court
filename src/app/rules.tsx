@@ -58,8 +58,10 @@ export default function RulesScreen() {
 
       <Section title="The AI judge">
         <Card>
+          <Text className="text-base font-semibold text-foreground">Your friends decide who’s guilty. The judge decides what they owe.</Text>
           <Text className="text-sm leading-5 text-muted">
-            Sentences are written by an AI model from OpenAI. The case title, both sides’ stories, any evidence and the vote count
+            The jury’s verdict comes only from counting jurors’ final votes. A tie, or fewer than 3 votes, is a hung jury with no
+            sentence. The judge never picks, changes or questions the verdict. Sentences are written by an AI model from OpenAI. The case title, both sides’ stories, any evidence and the vote count
             are sent to OpenAI to write the sentence and to check posts against these rules. Juror names are never sent, and nothing
             you write is shared with advertisers. Sentences are for fun and are not advice.
           </Text>

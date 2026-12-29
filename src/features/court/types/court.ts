@@ -21,9 +21,6 @@ export interface Verdict {
   final?: boolean;
   firstSentence?: string;
   review?: Exclude<Review, 'fair'>;
-  /** Only on cases ruled before the jury decided guilt. */
-  headline?: string;
-  reasoning?: string;
 }
 
 export interface Exhibit {

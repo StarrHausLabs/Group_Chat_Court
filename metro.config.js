@@ -24,5 +24,4 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
 module.exports = withUniwindConfig(config, {
   cssEntryFile: './src/global.css',
-  dtsFile: './src/uniwind-types.d.ts',
-});
+  dtsFile: './src/uniwind-types.d.ts',});

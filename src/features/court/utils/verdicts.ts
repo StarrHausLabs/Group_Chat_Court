@@ -19,6 +19,17 @@ export const PETTY_NOTE = 'Keep it petty. Nothing serious, private or intimate.'
 
 export const DISCLAIMER = 'For entertainment only. Not legal advice.';
 
+/** The one line that explains the whole app. */
+export const HOW_IT_WORKS = 'Your friends decide who’s guilty. The judge decides what they owe.';
+
+/** Shown under every sentence. */
+export const AI_NOTE = 'The jury decides the verdict. Sentences are written by AI.';
+
+export function sentenceLabel(ruling: Ruling, final?: boolean): string {
+  if (ruling === 'no_one') return 'The judge’s peace order';
+  return final ? 'The judge’s final sentence' : 'The judge’s sentence';
+}
+
 export const NICKNAME_MAX = 24;
 export const REBUTTAL_MAX = 200;
 export const RANKED_VOTES = 10;

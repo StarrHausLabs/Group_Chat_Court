@@ -10,7 +10,7 @@ import { Gavel, SoundBlock } from '@/features/court/components/gavel';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase, Ruling } from '@/features/court/types/court';
-import { DISCLAIMER, RULING_STAMP, blameLine, judgeName, share } from '@/features/court/utils/verdicts';
+import { AI_NOTE, DISCLAIMER, RULING_STAMP, blameLine, judgeName, sentenceLabel, share } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 import { durations, timing } from '@/lib/motion';
 
@@ -22,7 +22,7 @@ interface VerdictCardProps {
 
 const RAISED = 38;
 
-/** Gavel strike, then the word, then the sentence. Still and instant with Reduce Motion. */
+/** The jury's verdict (gavel strike, then the word and the vote split), then the judge's sentence. Still and instant with Reduce Motion. */
 export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps) {
   const reduced = useReducedMotion();
   const play = animate && !reduced;
@@ -68,7 +68,7 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
       </View>
 
       <Animated.View style={wordStyle} className="items-center gap-3">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-muted">The jury has decided</Text>
+        <Text className="text-xs font-semibold uppercase tracking-widest text-muted">{ruling === 'hung' ? 'The jury couldn’t agree' : 'The jury has spoken'}</Text>
         {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
         <Text
           className={cn('text-center font-display', guilty ? 'text-7xl text-gold' : 'text-5xl text-foreground')}
@@ -83,8 +83,6 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
       {verdict ? (
         <Animated.View style={sentenceStyle}>
           <Card tone="gold">
-            {verdict.headline ? <SerifText className="text-2xl text-foreground">{verdict.headline}</SerifText> : null}
-            {verdict.reasoning ? <Text className="text-base leading-6 text-foreground">{verdict.reasoning}</Text> : null}
             {verdict.firstSentence ? (
               <View className="gap-1">
                 <Text className="text-xs font-semibold uppercase tracking-widest text-muted">
@@ -94,14 +92,22 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
               </View>
             ) : null}
             <Text className="text-xs font-bold uppercase tracking-widest text-gold">
-              {verdict.final ? 'Final sentence' : ruling === 'no_one' ? 'Peace order' : 'The sentence'} · {judgeName(c.judge)}
+              {sentenceLabel(ruling, verdict.final)} · {judgeName(c.judge)}
             </Text>
             <Text className="text-lg font-semibold leading-7 text-foreground" testID="sentence">
               {verdict.sentence}
             </Text>
           </Card>
         </Animated.View>
-      ) : null}
+      ) : ruling === 'hung' ? null : (
+        <Card>
+          <Text className="text-xs font-bold uppercase tracking-widest text-gold">{sentenceLabel(ruling, false)}</Text>
+          <Text testID="sentence-pending" className="text-base text-foreground">
+            The judge is still writing the sentence.
+          </Text>
+        </Card>
+      )}
+      {ruling === 'hung' ? null : <Text className="text-center text-xs text-muted">{AI_NOTE}</Text>}
       <Text className="text-center text-xs text-muted">{DISCLAIMER}</Text>
     </View>
   );

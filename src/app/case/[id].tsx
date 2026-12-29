@@ -183,7 +183,7 @@ export default function CaseScreen() {
               {c.judgeDue || (s.closed && !c.ruling) ? (
                 <Card>
                   <SerifText className="text-lg font-semibold text-foreground">
-                    {s.busy === 'verdict' ? 'The judge is writing the sentence…' : 'The sentence is due'}
+                    {s.busy === 'verdict' ? 'The judge is writing the sentence…' : 'The judge’s sentence is due'}
                   </SerifText>
                   {s.busy === 'verdict' ? (
                     <ActivityIndicator />
@@ -261,7 +261,7 @@ export default function CaseScreen() {
 
               {isParty && !c.closesAt && !s.closed ? (
                 <Card>
-                  <SerifText className="text-lg font-semibold text-foreground">Ready for a verdict?</SerifText>
+                  <SerifText className="text-lg font-semibold text-foreground">Ready for the jury’s verdict?</SerifText>
                   <Text className="text-sm leading-5 text-muted">This case has no deadline. Close the voting once at least 3 jurors have had their say.</Text>
                   <Button testID="close-voting" onPress={() => (pressHaptic(), s.closeVoting())} isDisabled={s.busy === 'verdict'}>
                     Close the voting

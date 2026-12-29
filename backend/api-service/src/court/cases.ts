@@ -13,9 +13,13 @@ export interface Verdict {
   final?: boolean
   firstSentence?: string
   review?: 'too_soft' | 'too_harsh'
-  /** Only on cases ruled under the old rules, when the judge explained a ruling of its own. */
-  headline?: string
-  reasoning?: string
+}
+
+/** Only the sentence goes out. Cases from the old rules also stored the judge's own take on guilt, which is never shown. */
+function sentenceOnly(v: Verdict | null): Verdict | null {
+  if (!v) return null
+  const { sentence, serious, final, firstSentence, review } = v
+  return { sentence, ...(serious ? { serious } : {}), ...(final ? { final } : {}), ...(firstSentence ? { firstSentence } : {}), ...(review ? { review } : {}) }
 }
 
 export type Tally = Record<Choice, number>
@@ -220,7 +224,7 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     sides: sidesLabel(row),
     judge: row.judge,
     ruling: row.ruling as Ruling | null,
-    verdict: row.verdict as Verdict | null,
+    verdict: sentenceOnly(row.verdict as Verdict | null),
     review: reviewed && { ...reviewed, resentenceDue: undefined },
     // Something for the judge to do: whoever opens the case brings it in.
     judgeDue: !isTemplate(row) && ((closed && !row.verdict && row.ruling !== 'hung') || Boolean(reviewed?.resentenceDue)),

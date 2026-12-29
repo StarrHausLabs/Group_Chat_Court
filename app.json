@@ -65,7 +65,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": false,
+          "photosPermission": "Lets you save case cards and videos to your photos. The app never reads or uploads your other photos.",
           "savePhotosPermission": "Lets you save case cards and videos to your photos.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [

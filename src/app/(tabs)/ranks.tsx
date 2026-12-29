@@ -4,6 +4,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { Card } from '@/components/card';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
+import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { asAvatar } from '@/features/court/utils/avatar';
@@ -58,6 +59,7 @@ function Podium({ jurors }: { jurors: RankedJuror[] }) {
 }
 
 export default function RanksScreen() {
+  const padding = useTabPadding();
   const Court = useCourtColors();
   const [jurors, setJurors] = useState<RankedJuror[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export default function RanksScreen() {
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+        contentContainerClassName={padding}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Court.gold} />}>
         <View className="gap-1">
           <SerifText className="text-4xl text-foreground" accessibilityRole="header">

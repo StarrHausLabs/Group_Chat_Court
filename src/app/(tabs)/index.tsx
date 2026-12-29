@@ -9,6 +9,7 @@ import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
+import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { BiggestFlips } from '@/features/court/components/biggest-flips';
 import { DuelPanels } from '@/features/court/components/duel-panels';
@@ -33,6 +34,7 @@ const NEWS: Record<News, string> = {
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];
 
 export default function CourtScreen() {
+  const padding = useTabPadding();
   const Court = useCourtColors();
   const { daily, news, voting, refreshing, error, castVote, onRefresh } = useCourtScreen();
   const now = useNow();
@@ -45,7 +47,7 @@ export default function CourtScreen() {
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+        contentContainerClassName={padding}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Court.gold} />}>
         <View className="flex-row items-center justify-between gap-3">
           <SerifText className="flex-1 text-4xl text-gold" accessibilityRole="header">

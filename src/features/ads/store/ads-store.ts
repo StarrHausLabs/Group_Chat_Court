@@ -8,6 +8,9 @@ import { zustandStorage } from '@/lib/storage';
 interface AdsState {
   config: AdsConfig | null;
   unlocks: Record<string, AdUnlock[]>;
+  /** True while the banner is on screen, so tab screens leave room for it. */
+  bannerUp: boolean;
+  setBannerUp: (up: boolean) => void;
   load: () => Promise<AdsConfig>;
   setConfig: (config: AdsConfig) => void;
   loadUnlocks: (caseID: string) => Promise<void>;
@@ -20,6 +23,8 @@ export const useAdsStore = create<AdsState>()(
     (set) => ({
       config: null,
       unlocks: {},
+      bannerUp: false,
+      setBannerUp: (bannerUp) => set({ bannerUp }),
       load: async () => {
         const config = await apiGet<AdsConfig>('/ads/config');
         set({ config });

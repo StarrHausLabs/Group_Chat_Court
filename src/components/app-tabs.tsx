@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
+import { BannerSlot } from '@/features/ads/components/banner-slot';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -55,7 +56,9 @@ function CourtTabBar({ state, navigation }: BottomTabBarProps) {
   };
   const [first, second, third, fourth] = ITEMS;
   return (
-    <View className="absolute bottom-0 left-0 right-0 flex-row items-center border-t border-border bg-background px-2 pt-1 pb-safe-offset-1">
+    <View className="absolute bottom-0 left-0 right-0 bg-background">
+      <BannerSlot />
+      <View className="flex-row items-center border-t border-border px-2 pt-1 pb-safe-offset-1">
       <TabItem item={first} focused={current === first.name} onPress={() => go(first.name)} />
       <TabItem item={second} focused={current === second.name} onPress={() => go(second.name)} />
       <View className="flex-1 items-center">
@@ -71,6 +74,7 @@ function CourtTabBar({ state, navigation }: BottomTabBarProps) {
       </View>
       <TabItem item={third} focused={current === third.name} onPress={() => go(third.name)} />
       <TabItem item={fourth} focused={current === fourth.name} onPress={() => go(fourth.name)} />
+      </View>
     </View>
   );
 }

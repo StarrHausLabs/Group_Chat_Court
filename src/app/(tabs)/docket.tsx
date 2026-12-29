@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useDocketScreen } from '@/features/court/hooks/use-docket-screen';
@@ -41,6 +42,7 @@ function detail(d: DocketEntry, now: number): string {
 const ROLE: Record<DocketEntry['role'], string> = { plaintiff: 'You filed', defendant: 'You’re the other side', juror: 'You’re on the jury' };
 
 export default function DocketScreen() {
+  const padding = useTabPadding();
   const s = useDocketScreen();
   const now = useNow();
 
@@ -48,7 +50,7 @@ export default function DocketScreen() {
     <View className="flex-1 bg-background">
     <FlatList
       className="flex-1 bg-background"
-      contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+      contentContainerClassName={padding}
       data={s.docket.length ? [s.docket] : []}
       keyExtractor={() => 'docket'}
       keyboardShouldPersistTaps="handled"

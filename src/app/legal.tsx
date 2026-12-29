@@ -17,7 +17,7 @@ const TERMS = [
   { title: 'Moderation', body: 'Automatic and AI checks can block, hide or hold content and pause an account for up to 24 hours. Only the owner of the app can permanently ban an account or decide an appeal. You can appeal hidden content and pauses from the Record tab.' },
   { title: 'AI sentences', body: 'The jury’s verdict comes only from jurors’ votes. The judge’s sentence is written by an AI model for entertainment. It is not advice, and it can be wrong.' },
   { title: 'Purchases', body: 'Judges and Remove Ads are one-time purchases through the App Store or Google Play and are tied to your account. Restore Purchases brings them back on a new phone. Refunds are handled by the store.' },
-  { title: 'Ads', body: 'The app can show clearly labeled ads in the case feed and optional reward videos. Remove Ads turns feed ads off for good; reward videos stay optional.' },
+  { title: 'Ads', body: 'The app can show clearly labeled ads in the case feed, a banner above the tab bar, and optional reward videos. Remove Ads turns the banner and feed ads off for good; reward videos stay optional.' },
   { title: 'Ending your account', body: 'You can delete your account at any time from the Record tab. We can suspend accounts that break the rules.' },
   { title: 'No warranty', body: 'The app is provided as is. To the extent the law allows, we are not liable for what users post or for losses from using the app.' },
   { title: 'Contact', body: `Questions about these terms: ${CONTACT}` },

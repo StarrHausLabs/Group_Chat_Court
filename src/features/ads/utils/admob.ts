@@ -25,9 +25,10 @@ function trackingModule(): Tracking | null {
   }
 }
 
-export function unitID(kind: 'native' | 'rewarded'): string | null {
+export function unitID(kind: 'native' | 'rewarded' | 'banner'): string | null {
   const ads = adsModule();
   if (!ads) return null;
+  if (kind === 'banner') return ads.TestIds.BANNER;
   return kind === 'native' ? ads.TestIds.NATIVE : ads.TestIds.REWARDED;
 }
 
@@ -60,7 +61,7 @@ async function prepare(): Promise<Prepared> {
   return { canRequest: true, personalized };
 }
 
-/** Runs once, the first time an ad is wanted. Never at launch. */
+/** Runs once, the first time an ad is wanted. Never while ads are off or removed. */
 export function prepareAds(): Promise<Prepared> {
   if (!prepared) prepared = prepare().catch(() => ({ canRequest: false, personalized: false }));
   return prepared;

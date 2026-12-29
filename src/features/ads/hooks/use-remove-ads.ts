@@ -12,7 +12,7 @@ export const REMOVE_ADS = 'remove_ads';
 
 const text = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-/** The server checks the purchase with the store, then turns feed ads off for this account for good. */
+/** The server checks the purchase with the store, then turns banner and feed ads off for this account for good. */
 export async function confirmRemoveAds(purchase: Purchase): Promise<void> {
   const ids = purchase as Purchase & { transactionId?: string | null };
   const config = await apiPost<AdsConfig>('/ads/purchase', {
@@ -50,7 +50,7 @@ export function useRemoveAds() {
             }
             try {
               await confirmRemoveAds(purchase);
-              setMessage('Feed ads are gone for good.');
+              setMessage('Banner and feed ads are gone for good.');
             } catch (e) {
               setMessage(text(e, 'We couldn’t confirm the purchase. Tap Restore Purchases to try again.'));
             } finally {

@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { MonoText } from '@/features/court/components/mono-text';
@@ -19,6 +20,7 @@ import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/feat
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
+  const padding = useTabPadding();
   const s = useRecordScreen();
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
@@ -45,7 +47,7 @@ export default function RecordScreen() {
     <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+      contentContainerClassName={padding}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} />}>
       <View className="flex-row items-center gap-4">
@@ -208,7 +210,7 @@ export default function RecordScreen() {
             <ListRow
               testID="remove-ads"
               title={ads.busy === 'buy' ? 'Opening the store…' : 'Remove ads'}
-              subtitle={`${ads.price}, one time. Feed ads go for good.`}
+              subtitle={`${ads.price}, one time. Banner and feed ads go for good.`}
               onPress={ads.busy ? undefined : ads.buy}
             />
           ) : (

@@ -4,6 +4,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
+import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { CaseList } from '@/features/court/components/case-list';
 import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { SORTS } from '@/features/court/components/hot-cases';
@@ -22,6 +23,7 @@ const FILTERS = [
 ] as const;
 
 export default function DiscoverScreen() {
+  const padding = useTabPadding();
   const params = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState<string | null>(params.category ?? null);
   const [seen, setSeen] = useState(params.category);
@@ -46,7 +48,7 @@ export default function DiscoverScreen() {
     <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-22 gap-6"
+      contentContainerClassName={padding}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
       <View className="gap-1">
         <SerifText className="text-4xl text-foreground">DISCOVER</SerifText>

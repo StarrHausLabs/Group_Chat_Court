@@ -68,7 +68,10 @@
           "photosPermission": false,
           "savePhotosPermission": "Lets you save case cards and videos to your photos.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo", "video"]
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
         }
       ]
     ],

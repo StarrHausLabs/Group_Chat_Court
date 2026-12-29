@@ -35,8 +35,10 @@ export function ScalePrompt({ busy, onPick }: ScalePromptProps) {
             isDisabled={busy}
             onPress={() => onPick(o.value)}>
             <View className="min-h-24 flex-row items-center justify-between gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3">
-              <View className="flex-1 gap-1">
-                <Text className="text-2xl font-black uppercase text-foreground">{o.label}</Text>
+              <View className="flex-1 shrink gap-1">
+                <Text numberOfLines={1} adjustsFontSizeToFit className="text-xl font-black uppercase text-foreground">
+                  {o.label}
+                </Text>
                 <Text className="text-sm text-muted">{o.hint}</Text>
               </View>
               <Stamp scale={o.value} size="sm" />

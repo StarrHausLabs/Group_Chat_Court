@@ -85,8 +85,7 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
 
   const skip = () => {
     timers.current.forEach(clearTimeout);
-    setBeat(final);
-    setDone(true);
+    onClose();
   };
 
   return (

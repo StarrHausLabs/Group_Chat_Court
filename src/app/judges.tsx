@@ -2,7 +2,8 @@ import { Button } from 'heroui-native';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
 import { Pressable, pressHaptic } from '@/components/pressable';
@@ -32,7 +33,7 @@ export default function JudgesScreen() {
   const pickedOwned = picked === 'main' || s.owned.includes(picked);
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 gap-1">
           <SerifText className="text-5xl text-gold">Pick your judge</SerifText>
@@ -113,7 +114,7 @@ export default function JudgesScreen() {
           The jury always decides who’s guilty. Your judge only writes the sentence, and every judge follows the same safety rules.
         </Text>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

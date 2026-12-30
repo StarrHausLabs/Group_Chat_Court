@@ -1,4 +1,4 @@
-import { Button, Input, Label, Switch, TextArea, TextField } from 'heroui-native';
+import { Button, Input, Label, TextArea, TextField } from 'heroui-native';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/text';
@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { Switch } from '@/components/switch';
 import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';

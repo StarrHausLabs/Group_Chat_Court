@@ -14,13 +14,45 @@ import { judgeName } from '@/features/court/utils/verdicts';
 import { apiGet, apiPost } from '@/lib/api';
 import { confirmDelete } from '@/lib/confirm';
 
-/** For the app's admins: cases hidden by reports, and requests to take a case down. */
+interface HeldItem {
+  id: string;
+  kind: string;
+  excerpt: string;
+  reason: string;
+  priority: string;
+  author_id: string | null;
+}
+
+interface OpenAppeal {
+  id: string;
+  text: string;
+  item_id: string | null;
+}
+
+type SettingKey = 'ads_enabled' | 'public_statements';
+
+interface Queue {
+  items: HeldItem[];
+  appeals: OpenAppeal[];
+  settings: Record<SettingKey, boolean>;
+}
+
+const SETTINGS: { key: SettingKey; title: string; note: string }[] = [
+  { key: 'ads_enabled', title: 'Ads', note: 'The banner at the bottom, ads between cases, and watch-an-ad rewards.' },
+  { key: 'public_statements', title: 'Juror statements on public cases', note: 'Private cases always have them.' },
+];
+
+/** For the app's admins: on/off switches, anything held for review, appeals, reported cases and hidden judges. */
 export default function ModerationScreen() {
   const [cases, setCases] = useState<ModerationCase[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [queue, setQueue] = useState<Queue | null>(null);
   const [judges, setJudges] = useState<{ judge: Judge; enabled: boolean }[]>([]);
 
   useEffect(() => {
+    apiGet<Queue>('/moderation/queue')
+      .then(setQueue)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'The queue couldn’t load.'));
     apiGet<{ judges: { judge: Judge; enabled: boolean }[] }>('/moderation/judges')
       .then((r) => setJudges(r.judges))
       .catch(() => {});
@@ -35,6 +67,28 @@ export default function ModerationScreen() {
       await apiPost(`/moderation/cases/${id}`, { action });
       setCases((list) => list?.filter((c) => c.id !== id) ?? null);
     } catch (e) {
+      setError(e instanceof Error ? e.message : 'That didn’t save. Try again.');
+    }
+  };
+
+  const settle = async (path: string, action: string, id: string) => {
+    setError(null);
+    try {
+      await apiPost(path, { action });
+      setQueue((q) => (q ? { ...q, items: q.items.filter((i) => i.id !== id), appeals: q.appeals.filter((a) => a.id !== id) } : q));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That didn’t save. Try again.');
+    }
+  };
+
+  const toggleSetting = async (key: SettingKey, enabled: boolean) => {
+    setError(null);
+    const put = (on: boolean) => setQueue((q) => (q ? { ...q, settings: { ...q.settings, [key]: on } } : q));
+    put(enabled);
+    try {
+      await apiPost('/moderation/settings', { key, enabled });
+    } catch (e) {
+      put(!enabled);
       setError(e instanceof Error ? e.message : 'That didn’t save. Try again.');
     }
   };
@@ -55,8 +109,71 @@ export default function ModerationScreen() {
       <View className="flex-row">
         <BackLink />
       </View>
-      <Text className="text-3xl font-bold text-foreground">Cases to review</Text>
+      <Text className="text-3xl font-bold text-foreground">Admin</Text>
       {error ? <Text className="text-sm text-danger">{error}</Text> : null}
+
+      {queue ? (
+        <Card list>
+          {SETTINGS.map((o) => (
+            <View key={o.key} className="flex-row items-center justify-between gap-3 py-3">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-base font-semibold text-foreground">{`${o.title}: ${queue.settings[o.key] ? 'on' : 'off'}`}</Text>
+                <Text className="text-sm leading-5 text-muted">{o.note}</Text>
+              </View>
+              <Switch testID={`setting-${o.key}`} accessibilityLabel={o.title} isSelected={queue.settings[o.key]} onSelectedChange={(on) => (pressHaptic(), toggleSetting(o.key, on))} />
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {queue?.items.length ? <SerifText className="text-2xl text-foreground">Waiting for you</SerifText> : null}
+      {queue?.items.map((i) => (
+        <Card key={i.id}>
+          <MonoText className="text-xs tracking-widest text-muted">{`${i.priority} · ${i.kind.replace('_', ' ')}`.toUpperCase()}</MonoText>
+          <Text className="text-base leading-6 text-foreground">{i.excerpt}</Text>
+          <Text className="text-sm leading-5 text-muted">{i.reason}</Text>
+          <Button testID={`approve-${i.id}`} variant="secondary" onPress={() => (pressHaptic(), settle(`/moderation/items/${i.id}`, 'approve', i.id))}>
+            It’s fine, allow it
+          </Button>
+          <Button
+            variant="danger"
+            onPress={() =>
+              confirmDelete({ title: 'Remove this?', message: 'It’s deleted for good.', confirmLabel: 'Remove', onConfirm: () => settle(`/moderation/items/${i.id}`, 'remove', i.id) })
+            }>
+            Remove it
+          </Button>
+          {i.author_id ? (
+            <Button
+              variant="ghost"
+              onPress={() =>
+                confirmDelete({
+                  title: 'Remove this and ban them?',
+                  message: 'It’s deleted and their account can’t post again unless you lift the ban.',
+                  confirmLabel: 'Remove and ban',
+                  onConfirm: () => settle(`/moderation/items/${i.id}`, 'ban', i.id),
+                })
+              }>
+              Remove and ban
+            </Button>
+          ) : null}
+        </Card>
+      ))}
+
+      {queue?.appeals.length ? <SerifText className="text-2xl text-foreground">Appeals</SerifText> : null}
+      {queue?.appeals.map((a) => (
+        <Card key={a.id}>
+          <MonoText className="text-xs tracking-widest text-muted">{a.item_id ? 'ABOUT SOMETHING HIDDEN' : 'ABOUT AN ACCOUNT PAUSE'}</MonoText>
+          <Text className="text-base leading-6 text-foreground">{a.text}</Text>
+          <Button variant="secondary" onPress={() => (pressHaptic(), settle(`/moderation/appeals/${a.id}`, 'grant', a.id))}>
+            Grant it
+          </Button>
+          <Button variant="danger" onPress={() => (pressHaptic(), settle(`/moderation/appeals/${a.id}`, 'deny', a.id))}>
+            Turn it down
+          </Button>
+        </Card>
+      ))}
+
+      <SerifText className="text-2xl text-foreground">Reported cases</SerifText>
       {cases?.map((c) => (
         <Card key={c.id}>
           <MonoText className="text-xs tracking-widest text-muted">

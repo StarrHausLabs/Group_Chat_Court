@@ -159,6 +159,7 @@ moderationRoutes.post('/moderation/items/:id', async (c) => {
       .insert(accountStatus)
       .values({ user_id: banID, banned: true, reason: item.reason })
       .onConflictDoUpdate({ target: accountStatus.user_id, set: { banned: true, reason: item.reason, updated_at: new Date() } })
+    await dropOpenVotes(db, banID)
   }
   const status = action === 'approve' ? 'approved' : 'removed'
   await db.update(modItems).set({ status, resolved_at: new Date() }).where(eq(modItems.id, item.id))
@@ -196,6 +197,7 @@ moderationRoutes.post('/moderation/users/:id', async (c) => {
       .insert(accountStatus)
       .values({ user_id: userID, banned: true, reason: 'Banned by the owner' })
       .onConflictDoUpdate({ target: accountStatus.user_id, set: { banned: true, updated_at: new Date() } })
+    await dropOpenVotes(db, userID)
   } else {
     await db
       .update(accountStatus)

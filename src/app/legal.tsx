@@ -12,7 +12,7 @@ const CONTACT = 'misslilamist@gmail.com';
 
 const TERMS = [
   { title: 'Who can use it', body: 'You must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.' },
-  { title: 'Petty stuff only', body: 'Mountain v. Molehill is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and accusations naming someone in full are not allowed and are removed.' },
+  { title: 'Petty stuff only', body: 'Mountain v. Molehill is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and anyone’s real name are not allowed and are removed.' },
   { title: 'Your content', body: 'You own what you write. You let us show it to the people who can see the case and to check it against the rules. Everything is checked before it appears, and content can be hidden or held for review.' },
   { title: 'Moderation', body: 'Automatic and AI checks can block, hide or hold content and pause an account for up to 24 hours. Only the owner of the app can permanently ban an account or decide an appeal. You can appeal hidden content and pauses from the Profile tab.' },
   { title: 'AI sentences', body: 'The jury’s verdict comes only from jurors’ votes. The judge’s sentence is written by an AI model for entertainment. It is not advice, and it can be wrong.' },

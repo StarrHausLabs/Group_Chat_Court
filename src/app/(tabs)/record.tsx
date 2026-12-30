@@ -98,7 +98,7 @@ export default function RecordScreen() {
           <Card list>
             {n.notices.map((x) => (
               <View key={x.id} className="gap-2 py-3">
-                <Text className="text-base font-semibold text-foreground">Your {x.kind} was {x.status}</Text>
+                <Text className="text-base font-semibold text-foreground">{`Your ${x.kind}: ${x.status.toLowerCase()}`}</Text>
                 <Text className="text-sm leading-5 text-muted">{x.reason}</Text>
                 {x.appeal ? (
                   <Text className="text-sm text-muted">Appeal {x.appeal === 'open' ? 'sent. The owner will review it.' : x.appeal}.</Text>

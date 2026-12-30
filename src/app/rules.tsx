@@ -20,7 +20,7 @@ const RULES = [
   },
   {
     title: 'Not for this court',
-    body: 'Sex, bodies or private photos and messages. Cheating, breakups, divorce, custody or pregnancy. Abuse, violence, crime, legal fights, addiction, self-harm, death or grief. Medical or mental health. Firing, discrimination or workplace complaints. Money over $100. Politics or religion. Anything about a child, or naming someone in full.',
+    body: 'Sex, bodies or private photos and messages. Cheating, breakups, divorce, custody or pregnancy. Abuse, violence, crime, legal fights, addiction, self-harm, death or grief. Medical or mental health. Firing, discrimination or workplace complaints. Money over $100. Politics or religion. Anything about a child, or anyone’s real name.',
   },
   {
     title: 'Zero tolerance for abuse',

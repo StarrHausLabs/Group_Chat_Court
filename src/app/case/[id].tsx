@@ -313,7 +313,7 @@ export default function CaseScreen() {
                 <Card>
                   <Text className="text-sm font-semibold uppercase tracking-wide text-muted">Seat more jurors</Text>
                   <MonoText className="text-3xl font-bold tracking-widest text-foreground">{c.code}</MonoText>
-                  <Text className="text-sm text-muted">Friends enter this code on their Docket, or tap your invite link.</Text>
+                  <Text className="text-sm text-muted">Friends enter this code in My cases, or tap your invite link.</Text>
                   <Button variant="secondary" onPress={() => (pressHaptic(), s.invite())}>
                     Invite jurors
                   </Button>

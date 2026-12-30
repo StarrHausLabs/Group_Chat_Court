@@ -49,7 +49,7 @@ export default function Support() {
 
         <h2>Deleting your account</h2>
         <p>
-          In the app, open <strong>Profile</strong>, tap <strong>Delete account</strong> and confirm with your password. Your account, the cases you filed, your votes and your seat on other cases are deleted. If you subscribe to Ad-Free, cancel it first.
+          In the app, open <strong>Profile</strong>, tap <strong>Delete account</strong> and confirm with your password. Your account, the cases you filed, your votes and your seat on other cases are deleted. If you subscribe to Ad-Free, cancel it first. No longer have the app? See <Link href="/delete-account">delete your account</Link>.
         </p>
       </article>
     </Shell>

@@ -14,7 +14,8 @@ export default function Privacy() {
 
         <h2>What we collect</h2>
         <ul>
-          <li><strong>Account details:</strong> your name, email address and password (stored only as a secure hash), so you can sign in. A leaderboard nickname and a drawn avatar are optional.</li>
+          <li><strong>Account details:</strong> your email address, username and password (stored only as a secure hash), so you can sign in. A drawn avatar is optional. We don’t ask for your real name.</li>
+          <li><strong>A phone code:</strong> the app makes a random code for your phone and sends it with your votes, so one phone can’t vote twice on a case. It isn’t your advertising ID and says nothing about you.</li>
           <li><strong>What you put in the court:</strong> the cases you file (title, category, your story, evidence text and the nicknames for both sides), your replies to a summons, your votes, juror statements, sentence reviews, appeals, reports and blocks.</li>
           <li><strong>Purchases:</strong> a receipt showing what you bought and, for a subscription, whether it is active. Apple or Google takes the payment, and we never receive your card or bank details.</li>
           <li><strong>Usage information:</strong> which screens are opened and basic device details (such as device model and operating system version), used to understand how the app is used and to fix problems.</li>
@@ -45,15 +46,15 @@ export default function Privacy() {
         <ul>
           <li>Private cases are seen only by people with the invite. Public cases can be seen by anyone in the app.</li>
           <li>Jurors are anonymous to other users. A juror statement appears without a name, but it does show how that juror voted.</li>
-          <li>If you file anonymously, jurors see “Anonymous plaintiff” instead of your name.</li>
-          <li>If you choose a leaderboard nickname, it appears in the rankings with your avatar. Clear the nickname to come off the leaderboard.</li>
+          <li>If you file anonymously, other people see “Anonymous” instead of your username. The app’s owner can still see which account filed a case, to act on reports.</li>
+          <li>Your username appears in the rankings with your avatar. You can turn that off in Profile.</li>
           <li>Reports go to the app’s owner for review. The person reported is never told who reported them.</li>
         </ul>
 
         <h2>Keeping and deleting your data</h2>
         <p>
           Your data is kept while you have an account. You can delete your account at any time in the app (Profile tab, Delete account), which removes your account, the cases you filed, your votes, statements and record, and your seat on other cases. Moderation logs about rule-breaking and reports about ads may be kept to keep the court safe. Apple, Google and RevenueCat may keep their own purchase records. Deleting your account does not cancel a subscription; cancel that with Apple or Google. You can also email{" "}
-          <a href={`mailto:${EMAIL}`}>{EMAIL}</a> to ask for a copy of your data or for its deletion.
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a> to ask for a copy of your data or for its deletion. More is on the <Link href="/delete-account">delete your account</Link> page.
         </p>
 
         <h2>Age</h2>

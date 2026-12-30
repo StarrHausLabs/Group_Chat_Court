@@ -13,6 +13,7 @@ export const REPORT_REASONS = [
   'Threat or someone in danger',
   'Made up or misleading',
   'Bot or fake account',
+  'What the AI judge wrote',
   'Too serious for this app',
   'Something else',
 ];

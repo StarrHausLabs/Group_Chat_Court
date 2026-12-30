@@ -25,6 +25,9 @@ export interface ReportInput {
 /** The words can be fine while the account isn't, so these always wait for the owner. */
 export const FAKE_ACCOUNT = 'Bot or fake account'
 
+/** AI wrote it, so a person always looks. Google Play asks for this too. */
+export const AI_JUDGE = 'What the AI judge wrote'
+
 export type ReportResult = 'limited' | 'closed' | 'escalated' | 'hidden'
 
 /**
@@ -55,13 +58,14 @@ export async function reviewReport(c: Context<HonoEnv>, db: DB, input: ReportInp
   const check = await checkContent(c.env, `report-${input.caseID}`, input.kind, input.fields)
   const urgent = URGENT.includes(check.category)
   const fake = input.reason === FAKE_ACCOUNT
-  const bad = check.category !== 'ok' || fake
+  const aiJudge = input.reason === AI_JUDGE
+  const bad = check.category !== 'ok' || fake || aiJudge
   const enough = reporters >= input.hideAt
   const result: ReportResult = urgent || enough ? 'hidden' : bad ? 'escalated' : 'closed'
   if (result === 'hidden') await input.hide()
 
   const excerpt = input.fields.filter((f) => f.text).map((f) => `${f.label}: ${f.text}`).join('\n')
-  const reason = fake && check.category === 'ok' ? 'Reported as a bot or fake account' : bad ? check.reason || check.category : enough ? `${reporters} different people reported it` : 'The AI found nothing against the rules'
+  const reason = aiJudge && check.category === 'ok' ? 'Someone reported what the AI judge wrote' : fake && check.category === 'ok' ? 'Reported as a bot or fake account' : bad ? check.reason || check.category : enough ? `${reporters} different people reported it` : 'The AI found nothing against the rules'
   const [existing] = await db
     .select({ id: modItems.id })
     .from(modItems)

@@ -832,6 +832,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
       { label: 'other side', text: row.defense ?? '' },
       { label: 'evidence', text: evidence },
       { label: 'rebuttals', text: [row.rebuttal_a, row.rebuttal_b].filter(Boolean).join('\n') },
+      { label: 'the AI judge’s sentence', text: (row.verdict as Verdict | null)?.sentence ?? '' },
     ],
     reason,
     hideAt: REPORTS_TO_HIDE,

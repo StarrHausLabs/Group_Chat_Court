@@ -327,12 +327,13 @@ export default function CaseScreen() {
           {waiting ? null : (
             <Card list>
               {c.role === 'plaintiff' && c.isPublic ? <ListRow title="Make this case private" onPress={s.takePrivate} /> : null}
+              {c.role === 'plaintiff' && c.verdict ? <ListRow title="Report the judge’s sentence" onPress={s.reportSentence} /> : null}
               {c.role === 'plaintiff' ? <ListRow title="Delete this case" onPress={s.removeCase} /> : null}
               {c.role === 'plaintiff' || c.byCourt || c.isDaily ? null : (
                 <ListRow title="This case is about me" subtitle="Ask to have it removed" onPress={() => s.setRemoval(s.removal === null ? '' : null)} />
               )}
               {c.role === 'juror' && c.isPublic && !c.byCourt && c.myVote ? <ListRow testID="made-up" title="I think this is made up" onPress={s.flagMadeUp} /> : null}
-              {c.role === 'plaintiff' || c.isDaily ? null : <ListRow title="Report this case" onPress={s.reportCase} />}
+              {c.role === 'plaintiff' || (c.isDaily && !c.verdict) ? null : <ListRow title="Report this case" onPress={s.reportCase} />}
               {c.byCourt || (c.isDaily && !c.isPublic) ? null : (
                 <ListRow title={c.role === 'plaintiff' ? 'Block the other side' : 'Block whoever filed this'} onPress={s.blockPerson} />
               )}

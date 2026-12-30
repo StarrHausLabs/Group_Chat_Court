@@ -1,5 +1,6 @@
 import { Alert, Platform } from 'react-native';
 
+import { usePickerStore } from '@/features/settings/store/picker-store';
 import { buzz } from '@/lib/haptics';
 
 type ConfirmDeleteOptions = {
@@ -64,11 +65,8 @@ export function agree({ title, message, confirmLabel }: { title: string; message
   );
 }
 
-/** Pick one of a few short options, e.g. a report reason. */
+/** Pick one of a few short options, e.g. a report reason. iPhone's own dialog scrolls; Android's stops at 3 buttons, so it gets a sheet. */
 export function chooseOne({ title, message, options, onPick }: { title: string; message?: string; options: string[]; onPick: (option: string) => void }): void {
-  if (Platform.OS === 'web') {
-    if (window.confirm([title, message].filter(Boolean).join('\n\n'))) onPick(options[options.length - 1]);
-    return;
-  }
+  if (Platform.OS !== 'ios') return usePickerStore.getState().open({ title, message, options, onPick });
   Alert.alert(title, message, [...options.map((o) => ({ text: o, onPress: () => onPick(o) })), { text: 'Cancel', style: 'cancel' as const }]);
 }

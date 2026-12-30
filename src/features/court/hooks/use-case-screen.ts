@@ -251,6 +251,17 @@ export function useCaseScreen(id: string) {
       onPick: (reason) => leave('report', () => store.report(id, reason), 'The report didn’t send.'),
     });
 
+  /** The filer keeps their case, so this one goes to the owner without leaving the screen. */
+  const reportSentence = () =>
+    confirmAction({
+      title: 'Report the judge’s sentence?',
+      message: 'AI wrote it, and it can get things wrong. The owner of the app will review it.',
+      confirmLabel: 'Report it',
+      onConfirm: async () => {
+        if (await run('report', () => store.reportSentence(id), 'The report didn’t send.')) explain('Thanks for reporting', 'The owner will review the sentence.');
+      },
+    });
+
   const flagMadeUp = () =>
     confirmAction({
       title: 'Think this story is made up?',
@@ -336,6 +347,7 @@ export function useCaseScreen(id: string) {
     takePrivate,
     removeCase,
     reportCase,
+    reportSentence,
     flagMadeUp,
     explainVerified,
     blockPerson,

@@ -8,6 +8,8 @@ const PAGES = [
   { href: "/terms", label: "Terms" },
 ];
 
+const FOOTER = [...PAGES, { href: "/delete-account", label: "Delete account" }, { href: "/child-safety", label: "Child safety" }];
+
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-5 sm:px-8">
@@ -27,7 +29,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <span>© {new Date().getFullYear()} Mountain v. Molehill</span>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <a href={TIKTOK} className="py-1 transition-colors hover:text-gold">TikTok</a>
-          {PAGES.map((p) => (
+          {FOOTER.map((p) => (
             <Link key={p.href} href={p.href} className="py-1 transition-colors hover:text-gold">{p.label}</Link>
           ))}
           <NewlyAttribution />

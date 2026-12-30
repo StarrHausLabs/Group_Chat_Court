@@ -95,7 +95,11 @@ const EMPTY: CourtData = {
 export const useCourtStore = create<CourtState>()(
   persist(
     (set, get) => {
-      const put = (c: CourtCase) => set({ cases: { ...get().cases, [c.id]: c } });
+      const put = (c: CourtCase) => {
+        // A case without both names is an old or broken reply. Saving it would break Home on every open.
+        if (typeof c?.sideA !== 'string' || typeof c.sideB !== 'string') throw new Error('This case didn’t load properly. Pull down to try again.');
+        set({ cases: { ...get().cases, [c.id]: c } });
+      };
       const act = async (id: string, action: string, body?: unknown) => {
         const { case: c } = await apiPost<{ case: CourtCase }>(`/court/cases/${id}/${action}`, body);
         put(c);
@@ -255,7 +259,8 @@ export const useCourtStore = create<CourtState>()(
     },
     {
       name: 'court',
-      version: 2,
+      // 3: version 2 could hold nameless cases, saved while the live service was older than the app.
+      version: 3,
       // Older versions saved cases in an old shape. They load again from the server.
       migrate: () => EMPTY,
       storage: createJSONStorage(() => zustandStorage),

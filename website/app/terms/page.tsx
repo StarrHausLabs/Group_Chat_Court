@@ -15,11 +15,11 @@ export default function Terms() {
         <h2>Using the court</h2>
         <ul>
           <li><strong>Who can use it:</strong> you must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.</li>
-          <li><strong>Petty stuff only:</strong> the court is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and accusations naming someone in full are not allowed and are removed. Never use it to shame, expose or target anyone.</li>
+          <li><strong>Petty stuff only:</strong> the court is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and anyone’s real name are not allowed and are removed. Never use it to shame, expose or target anyone.</li>
           <li><strong>No abuse:</strong> there is zero tolerance for harassment, threats, hate, sexual content or other people’s private details.</li>
           <li><strong>Your content:</strong> you own what you write. You let us show it to the people who can see the case and check it against the rules.</li>
           <li><strong>Moderation:</strong> automatic and AI checks can block, hide or hold content and pause an account for up to 24 hours. Only the owner of the app can permanently ban an account or decide an appeal. You can appeal hidden content and pauses in the app.</li>
-          <li><strong>Reports:</strong> report anything that crosses a line from the case screen, or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Reports are reviewed within 24 hours.</li>
+          <li><strong>Reports:</strong> report anything that crosses a line from the case screen, or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Every report made in the app is checked automatically right away, and anything that breaks the rules is hidden. A person reviews it within 48 hours. We answer emails within 48 hours.</li>
         </ul>
 
         <h2>Verdicts and sentences</h2>

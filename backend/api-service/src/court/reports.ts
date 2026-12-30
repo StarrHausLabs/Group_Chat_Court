@@ -61,7 +61,9 @@ export async function reviewReport(c: Context<HonoEnv>, db: DB, input: ReportInp
   const aiJudge = input.reason === AI_JUDGE
   const bad = check.category !== 'ok' || fake || aiJudge
   const enough = reporters >= input.hideAt
-  const result: ReportResult = urgent || enough ? 'hidden' : bad ? 'escalated' : 'closed'
+  // Breaking the rules takes it down now, not when the owner next looks. They can put it back.
+  const broken = check.category !== 'ok'
+  const result: ReportResult = broken || enough ? 'hidden' : bad ? 'escalated' : 'closed'
   if (result === 'hidden') await input.hide()
 
   const excerpt = input.fields.filter((f) => f.text).map((f) => `${f.label}: ${f.text}`).join('\n')

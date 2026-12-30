@@ -31,7 +31,7 @@ export const PAGES: Page[] = [
           { icon: 'home-outline', title: 'Open a case on Home', body: 'Start with the Case of the Day.' },
           { icon: 'hand-left-outline', title: 'Hear one side and vote', body: 'Tap who’s guilty. You can also pick both guilty or a misunderstanding.' },
           { icon: 'swap-horizontal-outline', title: 'Hear the other side', body: 'Keep your vote or flip it. Some cases show both sides at once.' },
-          { icon: 'scale-outline', title: 'Mountain or molehill?', body: 'If someone’s guilty, say if it’s a big deal or not. Then you see how everyone voted.' },
+          { icon: 'triangle-outline', title: 'Mountain or molehill?', body: 'If someone’s guilty, say if it’s a big deal or not. Then you see how everyone voted.' },
         ],
         note: 'When voting closes, the AI judge writes a silly sentence. The judge never picks who’s guilty.',
       },

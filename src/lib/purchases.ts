@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import Purchases, { type CustomerInfo } from 'react-native-purchases';
+import Purchases, { LOG_LEVEL, type CustomerInfo } from 'react-native-purchases';
 
 import { STYLE_PRODUCT_IDS } from '@/features/style/utils/catalog';
 import type { StyleProductID } from '@/features/style/types/style';
@@ -10,10 +10,24 @@ const KEY = Platform.select({ ios: extra.revenueCatApiKeyIos, android: extra.rev
 
 let configured = false;
 
+// The styles aren't in App Store Connect or Google Play yet. The Style Shop already says so, so
+// RevenueCat's own message about it is logged quietly instead of covering the app in development.
+const STORE_NOT_SET_UP = /None of the products registered in the RevenueCat dashboard|no products registered in the RevenueCat dashboard/i;
+
+function logStoreMessage(level: LOG_LEVEL, message: string) {
+  const line = `[RevenueCat] ${message}`;
+  if (STORE_NOT_SET_UP.test(message)) return console.info(line);
+  if (level === LOG_LEVEL.ERROR) return console.error(line);
+  if (level === LOG_LEVEL.WARN) return console.warn(line);
+  if (level === LOG_LEVEL.INFO) return console.info(line);
+  console.debug(line);
+}
+
 /** RevenueCat runs in the phone app only; the web preview has no store to talk to. */
 export function purchasesReady(): boolean {
   if (configured) return true;
   if (Platform.OS === 'web' || typeof KEY !== 'string' || !KEY) return false;
+  Purchases.setLogHandler(logStoreMessage);
   Purchases.configure({ apiKey: KEY });
   configured = true;
   return true;

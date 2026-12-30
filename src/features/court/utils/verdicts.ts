@@ -86,7 +86,7 @@ export const JUDGES: { value: Judge; name: string; blurb: string; line: string }
   { value: 'main', name: 'Judge Moe Hill', blurb: 'The standard judge. Dry, blunt, unimpressed.', line: 'The jury finds FridgeRaider guilty. Replace the leftovers.' },
   { value: 'sassy', name: 'Judge Sassafras', blurb: 'Sassy. Quick, dramatic, playful side-eye.', line: 'FridgeRaider, please take a seat. The audacity has been documented.' },
   { value: 'comedian', name: 'Judge Chuck Elles', blurb: 'The comedian. Everything is a setup, including you.', line: 'FridgeRaider has officially entered their villain era. The weapon was a fork.' },
-  { value: 'rude', name: 'Judge Harsh Mellow', blurb: 'Brutally honest. Roasts what you did, never who you are.', line: 'You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch.' },
+  { value: 'rude', name: 'Judge Harsh Mellow', blurb: 'Harsh. No sugar coating. Roasts what you did, never who you are.', line: 'You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch.' },
   { value: 'detective', name: 'Judge Noah Clue', blurb: 'The detective. Treats crumbs like evidence.', line: 'The evidence points overwhelmingly toward FridgeRaider. The fork was still wet.' },
   { value: 'mom', name: 'Judge Ima Letdown', blurb: 'Disappointed mom. Guilt trips and sighs. Never yells.', line: 'I’m not mad, FridgeRaider. I just thought I raised you to read a label.' },
   { value: 'grandma', name: 'Judge Honey Biscuit', blurb: 'Southern grandma. Sweet on the surface, sharp underneath.', line: 'Well, bless your heart, FridgeRaider. You’re going to cook that child a casserole.' },

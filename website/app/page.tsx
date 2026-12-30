@@ -20,7 +20,7 @@ const JUDGES = [
   { name: "Judge Moe Hill", style: "Standard. Free for everyone.", line: "The jury finds FridgeRaider guilty. Replace the leftovers." },
   { name: "Judge Sassafras", style: "Sassy", line: "FridgeRaider, please take a seat. The audacity has been documented." },
   { name: "Judge Chuck Elles", style: "Comedian", line: "FridgeRaider has officially entered their villain era. The weapon was a fork." },
-  { name: "Judge Harsh Mellow", style: "Brutally honest", line: "You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch." },
+  { name: "Judge Harsh Mellow", style: "Harsh", line: "You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch." },
 ];
 
 function Side({ name, quote, tone }: { name: string; quote: string; tone: "gold" | "violet" }) {

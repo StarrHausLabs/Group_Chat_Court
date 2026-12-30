@@ -1,5 +1,5 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
-import { useThemeColor } from 'heroui-native';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 
 type SegmentedProps<T extends string> = {
   /** The option values, in order (e.g. ['system','light','dark']). */
@@ -22,7 +22,7 @@ type SegmentedProps<T extends string> = {
  *     value={mode} onChange={setMode} />
  */
 export function Segmented<T extends string>({ values, value, onChange, labels }: SegmentedProps<T>) {
-  const accent = useThemeColor('accent');
+  const accent = useCourtColors().goldFill;
   const selectedIndex = Math.max(0, values.indexOf(value));
   return (
     <SegmentedControl

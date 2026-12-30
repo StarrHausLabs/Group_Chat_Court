@@ -8,11 +8,13 @@ import { Text } from '@/components/text';
 import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase } from '@/features/court/types/court';
 import { CardPreview } from '@/features/style/components/card-preview';
-import { useStyleShop } from '@/features/style/hooks/use-style-shop';
+import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { CardLook } from '@/features/style/types/style';
 import { CARD_LOOKS, isOwned } from '@/features/style/utils/catalog';
 import { cn } from '@/lib/cn';
+
+const LOOK_PRODUCTS = CARD_LOOKS.flatMap((l) => l.productID ?? []);
 
 interface LookPickerProps {
   courtCase: CourtCase;
@@ -24,17 +26,18 @@ interface LookPickerProps {
  * one is only a preview, and sharing carries on with the card style already in use.
  */
 export function LookPicker({ courtCase, now }: LookPickerProps) {
-  const shop = useStyleShop();
+  const shop = usePurchases(LOOK_PRODUCTS);
+  const styles = useStyleStore((s) => s.owned);
   const inUse = useStyleStore((s) => s.cardLook);
   const [peek, setPeek] = useState<CardLook>(inUse);
   const item = CARD_LOOKS.find((l) => l.id === peek) ?? CARD_LOOKS[0];
-  const owned = isOwned(item, shop.owned);
+  const owned = isOwned(item, styles);
   const price = shop.price(item.productID);
 
   const pick = (look: CardLook) => {
     setPeek(look);
     const next = CARD_LOOKS.find((l) => l.id === look);
-    if (next && isOwned(next, shop.owned)) useStyleStore.getState().setCardLook(look);
+    if (next && isOwned(next, styles)) useStyleStore.getState().setCardLook(look);
   };
 
   const unlock = async () => {
@@ -50,7 +53,7 @@ export function LookPicker({ courtCase, now }: LookPickerProps) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {CARD_LOOKS.map((l) => {
           const active = l.id === peek;
-          const locked = !isOwned(l, shop.owned);
+          const locked = !isOwned(l, styles);
           return (
             <Pressable
               key={l.id}

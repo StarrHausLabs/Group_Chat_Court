@@ -4,7 +4,6 @@ import type { HonoEnv } from '../env'
 import { caseStamps, isTemplate, loadVisible, type Verdict } from '../court/cases'
 import { clean, readBody, SEALED } from '../court/http'
 import { isPaidJudge, liveJudges } from '../court/judges'
-import { StoreError, appleSale, googleSale, storeReady, type Store } from '../court/purchases'
 import { DAY_MS, type Choice } from '../court/rules'
 import { alertOwner, newID } from '../court/safety'
 import { sentencingCase, writeSentence } from '../court/sentence'
@@ -15,7 +14,6 @@ import { authMiddleware } from '../middleware/auth'
 export const adRoutes = new Hono<HonoEnv>()
 adRoutes.use('/ads/*', authMiddleware)
 
-export const REMOVE_ADS_PRODUCT = 'remove_ads'
 export const REWARDS_PER_DAY = 3
 
 /** An owner switch. A key with no row is off. */
@@ -26,6 +24,7 @@ export async function settingOn(db: DB, key: string): Promise<boolean> {
 
 const today = () => Math.floor(Date.now() / DAY_MS)
 
+// The one-time Remove Ads was replaced by the Ad-Free subscription. Anyone who bought it keeps it.
 async function ownsRemoveAds(db: DB, userId: string): Promise<boolean> {
   const [row] = await db.select({ n: count() }).from(removeAdsPurchases).where(eq(removeAdsPurchases.user_id, userId))
   return (row?.n ?? 0) > 0
@@ -39,21 +38,19 @@ async function rewardsUsed(db: DB, userId: string): Promise<number> {
   return row?.n ?? 0
 }
 
-async function config(c: { env: HonoEnv['Bindings'] }, db: DB, userId: string) {
+async function config(db: DB, userId: string) {
   const used = await rewardsUsed(db, userId)
   return {
     enabled: await settingOn(db, 'ads_enabled'),
     removeAds: await ownsRemoveAds(db, userId),
     rewardsLeft: Math.max(0, REWARDS_PER_DAY - used),
     rewardsPerDay: REWARDS_PER_DAY,
-    productId: REMOVE_ADS_PRODUCT,
-    ready: { apple: storeReady(c.env, 'apple'), google: storeReady(c.env, 'google') },
   }
 }
 
 adRoutes.get('/ads/config', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
-  return c.json(await config(c, db, c.get('userId')))
+  return c.json(await config(db, c.get('userId')))
 })
 
 adRoutes.get('/ads/cases/:id/unlocks', async (c) => {
@@ -89,7 +86,7 @@ adRoutes.post('/ads/reward', async (c) => {
     .select({ sentence: adUnlocks.sentence })
     .from(adUnlocks)
     .where(and(eq(adUnlocks.user_id, userId), eq(adUnlocks.case_id, row.id), eq(adUnlocks.judge, judge)))
-  if (existing) return c.json({ judge, sentence: existing.sentence, ...(await config(c, db, userId)) })
+  if (existing) return c.json({ judge, sentence: existing.sentence, ...(await config(db, userId)) })
   if ((await rewardsUsed(db, userId)) >= REWARDS_PER_DAY) {
     return c.json({ error: 'limit', message: 'That’s 3 bonus judges today. Come back tomorrow.' }, 429)
   }
@@ -97,36 +94,7 @@ adRoutes.post('/ads/reward', async (c) => {
   const { sentence, serious } = await writeSentence(c.env, userId, { ...sentencingCase(row, scale), judge }, `${judge}-${userId.slice(0, 24)}`)
   if (serious) return c.json({ error: 'unavailable', message: 'This case can’t get a bonus sentence.' }, 409)
   await db.insert(adUnlocks).values({ user_id: userId, case_id: row.id, judge, day: today(), sentence }).onConflictDoNothing()
-  return c.json({ judge, sentence, ...(await config(c, db, userId)) })
-})
-
-// A new Remove Ads purchase and Restore Purchases both land here, like the judges.
-adRoutes.post('/ads/purchase', async (c) => {
-  const db = createDb(c.env.DATABASE_URL)
-  const userId = c.get('userId')
-  const body = await readBody(c)
-  const store: Store = body.store === 'google' ? 'google' : 'apple'
-  if (!storeReady(c.env, store)) return c.json({ error: 'store_unavailable', message: 'Remove Ads isn’t on sale yet.' }, 503)
-  let sale
-  try {
-    sale =
-      store === 'apple'
-        ? await appleSale(c.env, String(body.transactionId ?? ''))
-        : await googleSale(c.env, REMOVE_ADS_PRODUCT, String(body.token ?? ''))
-  } catch (err) {
-    if (!(err instanceof StoreError)) throw err
-    return c.json({ error: 'store_unavailable', message: 'The store didn’t answer. Your purchase is safe: tap Restore Purchases in a moment.' }, 503)
-  }
-  if (!sale || sale.productId !== REMOVE_ADS_PRODUCT) {
-    return c.json({ error: 'not_purchased', message: 'The store has no completed Remove Ads purchase.' }, 402)
-  }
-  await db.insert(removeAdsPurchases).values({ store, transaction_id: sale.transactionId, user_id: userId }).onConflictDoNothing()
-  const [held] = await db
-    .select({ user_id: removeAdsPurchases.user_id })
-    .from(removeAdsPurchases)
-    .where(and(eq(removeAdsPurchases.store, store), eq(removeAdsPurchases.transaction_id, sale.transactionId)))
-  if (held?.user_id !== userId) return c.json({ error: 'taken', message: 'This purchase belongs to another account in the app.' }, 409)
-  return c.json(await config(c, db, userId))
+  return c.json({ judge, sentence, ...(await config(db, userId)) })
 })
 
 const AD_REASONS = ['Offensive', 'Sexual or adult', 'Misleading or scam', 'Too loud or broken', 'Other']

@@ -11,6 +11,7 @@ import { Text } from '@/components/text';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { JudgeNameCard } from '@/features/court/components/judge-name-card';
 import { SerifText } from '@/features/court/components/serif-text';
+import { AllAccessCard } from '@/features/purchases/components/all-access-card';
 import { useJudges } from '@/features/court/hooks/use-judges';
 import type { Judge } from '@/features/court/types/court';
 import { JUDGES } from '@/features/court/utils/verdicts';
@@ -24,10 +25,10 @@ export default function JudgesScreen() {
   const shown = JUDGES.filter((j) => {
     if (j.value === 'main' || s.owned.includes(j.value)) return true;
     const product = s.products.find((p) => p.judge === j.value);
-    return product ? Boolean(s.prices[product.productId]) : false;
+    return product ? s.price(product.productId) !== null : false;
   });
   const pickedProduct = s.products.find((p) => p.judge === picked);
-  const pickedPrice = pickedProduct ? s.prices[pickedProduct.productId] : undefined;
+  const pickedPrice = pickedProduct ? s.price(pickedProduct.productId) : null;
   const canBuy = picked !== 'main' && !s.owned.includes(picked) && pickedProduct && pickedPrice;
   const pickedName = JUDGES.find((j) => j.value === picked)?.name ?? 'The Judge';
   const pickedOwned = picked === 'main' || s.owned.includes(picked);
@@ -51,7 +52,7 @@ export default function JudgesScreen() {
       <View className="gap-3">
         {shown.map((j) => {
           const product = s.products.find((p) => p.judge === j.value);
-          const price = product ? s.prices[product.productId] : undefined;
+          const price = product ? s.price(product.productId) : null;
           const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? 'Yours' : (price ?? '');
           const selected = picked === j.value;
           const nick = s.nicknames[j.value];
@@ -76,6 +77,8 @@ export default function JudgesScreen() {
         ) : null}
       </View>
 
+      {s.loading ? null : <AllAccessCard shop={s.shop} />}
+
       {pickedOwned && !s.loading ? (
         <JudgeNameCard
           key={picked}
@@ -94,7 +97,7 @@ export default function JudgesScreen() {
           <Button
             testID={`buy-${picked}`}
             size="lg"
-            onPress={() => (pressHaptic(), s.buy(pickedProduct.productId))}
+            onPress={() => (pressHaptic(), s.shop.buy(pickedProduct.productId))}
             isDisabled={s.busy !== null}>
             {s.busy === pickedProduct.productId ? 'One moment…' : `Unlock ${pickedName} for ${pickedPrice}`}
           </Button>
@@ -105,7 +108,7 @@ export default function JudgesScreen() {
         {s.onSale ? (
           <View className="flex-row items-center justify-between gap-3 px-1">
             <Text className="flex-1 text-sm text-muted">One-time purchase, no subscription</Text>
-            <Pressable testID="restore-purchases" onPress={() => s.restore()} isDisabled={s.busy !== null}>
+            <Pressable testID="restore-purchases" onPress={() => s.shop.restore()} isDisabled={s.busy !== null}>
               <Text className="text-sm font-semibold text-foreground underline">{s.busy === 'restore' ? 'Restoring…' : 'Restore purchases'}</Text>
             </Pressable>
           </View>

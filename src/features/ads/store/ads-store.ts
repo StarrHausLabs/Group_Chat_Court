@@ -39,7 +39,7 @@ export const useAdsStore = create<AdsState>()(
         const reply = await apiPost<AdsConfig & AdUnlock>('/ads/reward', { caseId: caseID, judge });
         const unlock = { judge: reply.judge, sentence: reply.sentence };
         set((s) => ({
-          config: { enabled: reply.enabled, removeAds: reply.removeAds, rewardsLeft: reply.rewardsLeft, rewardsPerDay: reply.rewardsPerDay, productId: reply.productId, ready: reply.ready },
+          config: { enabled: reply.enabled, removeAds: reply.removeAds, rewardsLeft: reply.rewardsLeft, rewardsPerDay: reply.rewardsPerDay },
           unlocks: { ...s.unlocks, [caseID]: [...(s.unlocks[caseID] ?? []).filter((u) => u.judge !== judge), unlock] },
         }));
         return unlock;

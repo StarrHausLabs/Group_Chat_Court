@@ -5,6 +5,7 @@ import { useCourtStore } from '@/features/court/store/court-store';
 import type { Judge } from '@/features/court/types/court';
 import { CATEGORIES, JUDGES } from '@/features/court/utils/verdicts';
 import { explainRefusal, withConsent } from '@/features/court/utils/refusal';
+import { useNotifications } from '@/features/notifications/notification-context';
 import { confirmAction, explain } from '@/lib/confirm';
 
 const DEFAULT_PUBLIC_HOURS = 72;
@@ -17,6 +18,7 @@ export function useFileCaseScreen() {
   const [evidence, setEvidence] = useState('');
   const [sideA, setSideA] = useState('');
   const [sideB, setSideB] = useState('');
+  const { offerOnce } = useNotifications();
   const [twoSided, setTwoSided] = useState(true);
   const [isPublic, setPublic] = useState(false);
   const [votingHours, setVotingHours] = useState<number | null>(null);
@@ -50,6 +52,7 @@ export function useFileCaseScreen() {
       const { courtCase, held } = await withConsent(() => useCourtStore.getState().fileCase(input));
       router.replace(`/case/${courtCase.id}`);
       if (held) explain('Waiting for a quick review', held);
+      else offerOnce();
     } catch (e) {
       setError(explainRefusal(e, 'The case didn’t file. Try again.'));
     } finally {

@@ -10,6 +10,8 @@ import type { Scale } from '@/features/court/types/court';
 interface ScalePromptProps {
   busy: boolean;
   onPick: (scale: Scale) => void;
+  /** Already inside a card, as on Home. */
+  bare?: boolean;
 }
 
 const OPTIONS: { value: Scale; label: string; hint: string }[] = [
@@ -18,9 +20,9 @@ const OPTIONS: { value: Scale; label: string; hint: string }[] = [
 ];
 
 /** One last call after the final guilt vote. The results stay sealed until it's made. */
-export function ScalePrompt({ busy, onPick }: ScalePromptProps) {
-  return (
-    <Card>
+export function ScalePrompt({ busy, onPick, bare = false }: ScalePromptProps) {
+  const body = (
+    <>
       <View className="gap-1">
         <SerifText className="text-2xl font-bold text-foreground">Mountain or molehill?</SerifText>
         <Text className="text-sm leading-5 text-muted">One final call. Make it to see how the jury voted.</Text>
@@ -46,6 +48,7 @@ export function ScalePrompt({ busy, onPick }: ScalePromptProps) {
           </Pressable>
         ))}
       </View>
-    </Card>
+    </>
   );
+  return bare ? <View className="gap-4">{body}</View> : <Card>{body}</Card>;
 }

@@ -19,8 +19,11 @@ import {
   type CaseRow,
   type Verdict,
 } from '../court/cases'
+import { StoreError, ownedJudges } from '../court/purchases'
+import { STORE_DOWN } from './judges'
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
+import { dropPushes, planPushes, prefsOf, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
   CHOICES,
@@ -62,7 +65,7 @@ import {
   votes,
 } from '../db/schema'
 import { NewlyAiError } from '../platform/ai'
-import { aiConsents, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases } from '../db/schema'
+import { aiConsents, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases, pushPrefs } from '../db/schema'
 import { flipStats } from '../court/cases'
 import { AI_PROVIDER, OWNER_EMAIL } from '../court/rules'
 import { HELD, accountHold, alertOwner, flag, log, newID, pauseCase, refusalBody, screen, turnsSerious, type Field } from '../court/safety'
@@ -350,11 +353,13 @@ courtRoutes.post('/court/cases', async (c) => {
   let judge: Judge = 'main'
   if (isPaidJudge(body.judge)) {
     if (!(await liveJudges(db)).includes(body.judge)) return c.json({ error: 'not_available', message: 'That judge isn’t taking cases right now.' }, 403)
-    const [owned] = await db
-      .select({ judge: judgePurchases.judge })
-      .from(judgePurchases)
-      .where(and(eq(judgePurchases.user_id, userId), eq(judgePurchases.judge, body.judge)))
-      .limit(1)
+    let owned = false
+    try {
+      owned = (await ownedJudges(db, userId)).includes(body.judge)
+    } catch (err) {
+      if (!(err instanceof StoreError)) throw err
+      return c.json(STORE_DOWN, 503)
+    }
     if (!owned) return c.json({ error: 'not_owned', message: 'You don’t own that judge yet.' }, 403)
     judge = body.judge
   }
@@ -423,6 +428,7 @@ courtRoutes.post('/court/cases', async (c) => {
     })
     .returning()
   await addMember(db, id, userId, 'plaintiff')
+  planPushes(c, db, { userId })
   return c.json({ case: await present(db, row!, userId), held: paused ? HELD : null })
 })
 
@@ -462,6 +468,7 @@ courtRoutes.post('/court/claim', async (c) => {
     return refused(c, err, { CV002: 'You voted on this case, so you can’t also be one of its sides.' })
   }
   await addMember(db, row.id, userId, 'defendant')
+  planPushes(c, db, { userId })
   return c.json({ id: row.id })
 })
 
@@ -494,6 +501,7 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
       CV002: 'You’re one of the two sides, so you can’t vote on this case.',
     })
   }
+  planPushes(c, db, { userId })
   return c.json({ case: await present(db, row, userId) })
 })
 
@@ -610,6 +618,8 @@ courtRoutes.post('/court/cases/:id/continue', async (c) => {
   } catch (err) {
     return refused(c, err, { CV001: 'The other side still has time to answer.', CV002: 'Only the person who filed can do this.' })
   }
+  await dropPushes(c, db, { caseID: id, kinds: ['expiring'] })
+  planPushes(c, db, { caseID: id })
   return c.json({ case: await present(db, (await reload(db, id))!, userId) })
 })
 
@@ -625,6 +635,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
     if (row.closes_at) return c.json({ error: 'open', message: 'The jury’s verdict comes when voting closes.' }, 409)
     if (!isSide(row, userId)) return c.json({ error: 'forbidden', message: 'Only the two sides can close the voting.' }, 403)
     await db.update(cases).set({ closes_at: sql`now()` }).where(and(eq(cases.id, row.id), isNull(cases.closes_at)))
+    await pushVerdictNow(c, db, row.id, userId)
   }
   await settle(db)
   row = await reload(db, row.id)
@@ -695,6 +706,7 @@ courtRoutes.delete('/court/cases/:id', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const row = await reload(db, c.req.param('id'))
   if (!row || row.author_id !== c.get('userId')) return c.json({ error: 'forbidden', message: 'Only the person who filed this case can delete it.' }, 403)
+  await dropPushes(c, db, { caseID: row.id })
   await db.select({ done: sql`api.purge_case(${row.id})` }).from(sql`(select 1) as t`)
   return c.json({ ok: true })
 })
@@ -724,6 +736,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
     hideAt: REPORTS_TO_HIDE,
     hide: async () => {
       await db.update(cases).set({ hidden: true, paused: true }).where(eq(cases.id, id))
+      await dropPushes(c, db, { caseID: id })
     },
   })
   if (result === 'limited') return c.json({ error: 'limited', message: 'You’ve sent a lot of reports today. Try again tomorrow.' }, 429)
@@ -812,9 +825,33 @@ courtRoutes.get('/court/record', async (c) => {
   })
 })
 
+courtRoutes.get('/court/notifications', async (c) => c.json({ prefs: await prefsOf(createDb(c.env.DATABASE_URL), c.get('userId')) }))
+
+courtRoutes.put('/court/notifications', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const body = await readBody(c)
+  const prefs = await prefsOf(db, userId)
+  for (const kind of PUSH_KINDS) if (typeof body[kind] === 'boolean') prefs[kind] = body[kind]
+  await db.insert(pushPrefs).values({ user_id: userId, ...prefs }).onConflictDoUpdate({ target: pushPrefs.user_id, set: prefs })
+  const off = PUSH_KINDS.filter((kind) => !prefs[kind])
+  if (off.length) await dropPushes(c, db, { userId, kinds: off })
+  planPushes(c, db, { userId })
+  return c.json({ prefs })
+})
+
+// The phone just allowed notifications: schedules the ones it would have missed.
+courtRoutes.post('/court/notifications/sync', async (c) => {
+  planPushes(c, createDb(c.env.DATABASE_URL), { userId: c.get('userId') })
+  return c.json({ ok: true })
+})
+
 courtRoutes.delete('/court/me', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
+  await dropPushes(c, db, { authorID: userId })
+  await dropPushes(c, db, { userId })
+  await db.delete(pushPrefs).where(eq(pushPrefs.user_id, userId))
   await db.select({ done: sql`api.purge_case(${cases.id})` }).from(cases).where(eq(cases.author_id, userId))
   await db.delete(votes).where(eq(votes.user_id, userId))
   await db.delete(sentenceReviews).where(eq(sentenceReviews.user_id, userId))

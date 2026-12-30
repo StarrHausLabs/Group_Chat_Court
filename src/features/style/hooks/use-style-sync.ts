@@ -5,21 +5,16 @@ import { Uniwind } from 'uniwind';
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { useAuth } from '@/features/auth/auth-context';
 import { useStyleStore } from '@/features/style/store/style-store';
-import { CARD_LOOKS, THEMES, UNIWIND_THEME, isOwned } from '@/features/style/utils/catalog';
-import { hasAdFree, linkPurchasesAccount, ownedStyles, purchasesReady } from '@/lib/purchases';
-
-type Info = Parameters<typeof ownedStyles>[0];
-
-function applyPurchases(info: Info) {
-  useStyleStore.getState().setOwned(ownedStyles(info));
-  useAdFreeStore.getState().setActive(hasAdFree(info));
-}
+import { CARD_LOOKS, THEMES, isOwned, uniwindTheme } from '@/features/style/utils/catalog';
+import { applyPurchases } from '@/features/purchases/utils/apply-purchases';
+import { linkPurchasesAccount, purchasesReady } from '@/lib/purchases';
 
 /** Mounted once at the root: ties purchases to the account and paints the chosen theme. */
 export function useStyleSync() {
   const userID = useAuth().user?.id ?? null;
   const theme = useStyleStore((s) => s.theme);
   const preview = useStyleStore((s) => s.preview);
+  const courtHours = useStyleStore((s) => s.courtHours);
   const cardLook = useStyleStore((s) => s.cardLook);
   const owned = useStyleStore((s) => s.owned);
 
@@ -35,7 +30,8 @@ export function useStyleSync() {
     let live = true;
     linkPurchasesAccount(userID)
       .then((info) => {
-        if (live && info) applyPurchases(info);
+        if (!live || !info) return;
+        applyPurchases(info);
       })
       .catch(() => {
         // Offline: the last known purchases stay in place until the store answers.
@@ -58,6 +54,6 @@ export function useStyleSync() {
   }, [theme, cardLook, owned]);
 
   useEffect(() => {
-    Uniwind.setTheme(UNIWIND_THEME[preview ?? theme]);
-  }, [theme, preview]);
+    Uniwind.setTheme(uniwindTheme(preview ?? theme, courtHours));
+  }, [theme, preview, courtHours]);
 }

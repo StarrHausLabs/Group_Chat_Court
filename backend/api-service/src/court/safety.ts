@@ -1,4 +1,5 @@
 import { and, count, eq, gt, sql } from 'drizzle-orm'
+import { dropPushes } from './push'
 import type { Context } from 'hono'
 import { sha256Hex } from '../access/code'
 import type { DB } from '../db/client'
@@ -452,6 +453,7 @@ export async function flag(c: Context<HonoEnv>, db: DB, input: FlagInput): Promi
 /** Takes a case out of sight for the owner: no feed, no voting, no sharing, no sentence. */
 export async function pauseCase(c: Context<HonoEnv>, db: DB, caseID: string, why: string, hide = false): Promise<void> {
   await db.update(cases).set(hide ? { paused: true, hidden: true } : { paused: true }).where(eq(cases.id, caseID))
+  await dropPushes(c, db, { caseID })
   await log(db, { actor: 'ai', action: hide ? 'hide_case' : 'pause_case', caseID, note: why })
   await alertOwner(c.env, 'A case was paused for review', `${why}\n\nVoting, sharing and the judge's sentence are paused until you look. Open the Moderation screen in the app.`)
 }

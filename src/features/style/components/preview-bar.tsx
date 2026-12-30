@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
-import { useStyleShop } from '@/features/style/hooks/use-style-shop';
+import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { THEMES } from '@/features/style/utils/catalog';
 
@@ -16,9 +16,9 @@ export function PreviewBar() {
 }
 
 function Bar() {
-  const shop = useStyleShop();
   const preview = useStyleStore((s) => s.preview);
   const item = THEMES.find((t) => t.id === preview);
+  const shop = usePurchases(item?.productID ? [item.productID] : []);
   if (!item?.productID) return null;
   const productID = item.productID;
   const price = shop.price(productID);

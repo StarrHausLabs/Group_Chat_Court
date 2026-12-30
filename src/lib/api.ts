@@ -52,4 +52,7 @@ export const apiGet = <T>(endpoint: string) => apiCall<T>(endpoint, { method: 'G
 export const apiPost = <T>(endpoint: string, data: unknown = {}) =>
   apiCall<T>(endpoint, { method: 'POST', body: JSON.stringify(data) });
 
+export const apiPut = <T>(endpoint: string, data: unknown = {}) =>
+  apiCall<T>(endpoint, { method: 'PUT', body: JSON.stringify(data) });
+
 export const apiDelete = <T>(endpoint: string) => apiCall<T>(endpoint, { method: 'DELETE' });

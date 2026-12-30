@@ -141,6 +141,13 @@
       "when": 1798523224313,
       "tag": "0019_scale_vote_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798629308274,
+      "tag": "0020_pushes",
+      "breakpoints": true
     }
   ]
 }

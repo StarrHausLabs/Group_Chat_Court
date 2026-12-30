@@ -30,10 +30,6 @@ export const PRODUCT_IDS: Record<PaidJudge, string> = {
   therapist: 'judge_therapist',
 }
 
-export function judgeForProduct(productId: string): PaidJudge | null {
-  return PAID_JUDGES.find((j) => PRODUCT_IDS[j] === productId) ?? null
-}
-
 export const VOICES: Record<Judge, string> = {
   main: 'You are The Judge: firm but funny. Dry, blunt and unimpressed. You speak in short sentences.',
   sassy: 'You are Sassy: quick, dramatic and full of playful side-eye, like a friend who cannot believe what she just heard.',

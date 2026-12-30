@@ -10,6 +10,7 @@ import type { Choice, Scale, Statement } from '@/features/court/types/court';
 import { isClosed } from '@/features/court/utils/deadline';
 import { inviteLink, summonsLink } from '@/features/court/utils/links';
 import { REPORT_REASONS, explainRefusal, withConsent } from '@/features/court/utils/refusal';
+import { useNotifications } from '@/features/notifications/notification-context';
 import { ApiError } from '@/lib/api';
 import { chooseOne, confirmAction, confirmDelete, explain } from '@/lib/confirm';
 
@@ -24,6 +25,7 @@ type FlipStage = 'first' | 'confirm' | 'repick';
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
   const seatedCelebrated = useCourtStore((s) => s.seatedCelebrated);
+  const { offerOnce } = useNotifications();
   const store = useCourtStore.getState();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -93,7 +95,14 @@ export function useCaseScreen(id: string) {
     store.markSeated();
   }, [withMajority, seatedCelebrated]);
 
-  const castVote = (choice: Choice) => run('vote', () => store.vote(id, choice), 'Your vote didn’t reach the court.');
+  /** Sends a vote or a scale call, then offers notifications once nothing is left to decide. */
+  const decide = async (key: string, fn: () => Promise<unknown>, fallback: string) => {
+    const ok = await run(key, fn, fallback);
+    if (ok && !useCourtStore.getState().cases[id]?.needsScale) offerOnce();
+    return ok;
+  };
+
+  const castVote = (choice: Choice) => decide('vote', () => store.vote(id, choice), 'Your vote didn’t reach the court.');
 
   const flipping = Boolean(courtCase && courtCase.flip && courtCase.role === 'juror' && !courtCase.myVote && !closed && !courtCase.paused);
 
@@ -103,13 +112,13 @@ export function useCaseScreen(id: string) {
     setFlipStage('confirm');
   };
 
-  const keepVote = () => (firstVote ? run('vote', () => store.vote(id, firstVote, firstVote), 'Your vote didn’t reach the court.') : null);
+  const keepVote = () => (firstVote ? decide('vote', () => store.vote(id, firstVote, firstVote), 'Your vote didn’t reach the court.') : null);
 
   const flipVote = () => setFlipStage('repick');
 
-  const castFinal = (choice: Choice) => run('vote', () => store.vote(id, choice, firstVote), 'Your vote didn’t reach the court.');
+  const castFinal = (choice: Choice) => decide('vote', () => store.vote(id, choice, firstVote), 'Your vote didn’t reach the court.');
 
-  const pickScale = (scale: Scale) => run('scale', () => store.callScale(id, scale), 'That didn’t send. Try again.');
+  const pickScale = (scale: Scale) => decide('scale', () => store.callScale(id, scale), 'That didn’t send. Try again.');
 
   const sendStatement = async (text: string) => {
     if (text.length < 2) return false;

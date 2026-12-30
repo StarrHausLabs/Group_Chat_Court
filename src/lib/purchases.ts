@@ -12,9 +12,12 @@ const KEY = Platform.select({ ios: extra.revenueCatApiKeyIos, android: extra.rev
 export const AD_FREE_PRODUCT = 'ad_free_monthly';
 const AD_FREE = 'ad_free';
 
+/** One purchase for every judge, theme and card style. It never removes ads. */
+export const ALL_ACCESS = 'all_access';
+
 let configured = false;
 
-// The styles and Ad-Free aren't in App Store Connect or Google Play yet. The app already handles that, so
+// The products aren't in App Store Connect or Google Play yet. The app already handles that, so
 // RevenueCat's own message about it is logged quietly instead of covering the app in development.
 const STORE_NOT_SET_UP = /None of the products registered in the RevenueCat dashboard|no products registered in the RevenueCat dashboard/i;
 
@@ -45,8 +48,13 @@ export async function linkPurchasesAccount(userID: string | null): Promise<Custo
   return Purchases.logOut();
 }
 
+export function hasAllAccess(info: CustomerInfo): boolean {
+  return info.entitlements.active[ALL_ACCESS] !== undefined;
+}
+
 /** Entitlement ids match the product ids; the bought-products list is a second check. */
 export function ownedStyles(info: CustomerInfo): StyleProductID[] {
+  if (hasAllAccess(info)) return STYLE_PRODUCT_IDS;
   const bought = new Set(info.allPurchasedProductIdentifiers);
   return STYLE_PRODUCT_IDS.filter((id) => info.entitlements.active[id] !== undefined || bought.has(id));
 }

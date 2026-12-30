@@ -192,6 +192,30 @@ export const summonses = apiSchema.table('summonses', {
   side_key_hash: text('side_key_hash').unique(),
 });
 
+// Pushes waiting at OneSignal for their time, kept so they can be called off.
+export const pushes = apiSchema.table(
+  'pushes',
+  {
+    case_id: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    user_id: text('user_id').notNull(),
+    // verdict or expiring.
+    kind: text('kind').notNull(),
+    // Empty for the moment between claiming the row and OneSignal accepting the push.
+    push_id: text('push_id'),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id, t.kind] }) }),
+);
+
+// No row means everything is on.
+export const pushPrefs = apiSchema.table('push_prefs', {
+  user_id: text('user_id').primaryKey(),
+  verdict: boolean('verdict').notNull().default(true),
+  answered: boolean('answered').notNull().default(true),
+  expiring: boolean('expiring').notNull().default(true),
+});
+
 export const sentenceReviews = apiSchema.table(
   'sentence_reviews',
   {

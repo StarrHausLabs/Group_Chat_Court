@@ -1,4 +1,6 @@
 export type AppTheme = 'classic' | 'drama' | 'midnight' | 'soft';
+/** Which free look is on: auto follows the phone's own light or dark setting. */
+export type CourtHours = 'auto' | 'day' | 'night';
 export type CardLook = 'classic' | 'tabloid' | 'news' | 'movie';
 
 export type StyleProductID = 'theme_drama' | 'theme_midnight' | 'theme_soft' | 'cards_tabloid' | 'cards_news' | 'cards_movie';
@@ -15,13 +17,17 @@ export interface StyleItem<T extends string> {
 
 export interface StyleState {
   theme: AppTheme;
+  courtHours: CourtHours;
   cardLook: CardLook;
   /** A theme being tried for free. Never saved, so a relaunch always ends it. */
   preview: AppTheme | null;
   /** The last ownership RevenueCat reported, so a paid look still shows offline. */
   owned: StyleProductID[];
+  /** Bought All Access: every judge, theme and card style. */
+  allAccess: boolean;
   setTheme: (theme: AppTheme) => void;
+  setCourtHours: (hours: CourtHours) => void;
   setCardLook: (look: CardLook) => void;
   setPreview: (theme: AppTheme | null) => void;
-  setOwned: (owned: StyleProductID[]) => void;
+  setOwned: (owned: StyleProductID[], allAccess: boolean) => void;
 }

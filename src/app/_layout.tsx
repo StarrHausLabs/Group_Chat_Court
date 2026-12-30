@@ -19,8 +19,11 @@ import { Newly } from '@newly/sdk-react-native';
 
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
+import { NotificationProvider } from '@/features/notifications/notification-provider';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
+import { useStyleStore } from '@/features/style/store/style-store';
+import { uniwindTheme } from '@/features/style/utils/catalog';
 import { StyleRoot } from '@/features/style/components/style-root';
 
 type NewlyAnalyticsExtra = {
@@ -66,9 +69,10 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 // not an app.json plugin option.
 hideExpoDeveloperUi();
 
-// The court is a night room: dark on every device until someone picks another theme in the
-// Style Shop (StyleRoot then paints theirs).
-Uniwind.setTheme('dark');
+// Painted before the first frame, so a saved look never flashes the wrong one. StyleRoot keeps it
+// up to date from here.
+const saved = useStyleStore.getState();
+Uniwind.setTheme(uniwindTheme(saved.theme, saved.courtHours));
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
@@ -103,9 +107,11 @@ export default function RootLayout() {
       <KeyboardProvider>
         <HeroUINativeProvider>
           <AuthProvider>
-            <StyleRoot>
-              <RootStack />
-            </StyleRoot>
+            <NotificationProvider>
+              <StyleRoot>
+                <RootStack />
+              </StyleRoot>
+            </NotificationProvider>
           </AuthProvider>
         </HeroUINativeProvider>
       </KeyboardProvider>
@@ -134,6 +140,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="ad-free" options={{ presentation: 'modal' }} />
         <Stack.Screen name="moderation" />
         <Stack.Screen name="style-shop" />
+        <Stack.Screen name="notifications" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />

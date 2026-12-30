@@ -56,6 +56,7 @@
         "expo-web-browser": "~57.0.2",
         "gifenc": "^1.0.3",
         "heroui-native": "1.0.4",
+        "onesignal-expo-plugin": "^2.10.0",
         "react": "19.2.3",
         "react-dom": "19.2.3",
         "react-native": "0.86.2",
@@ -64,6 +65,7 @@
         "react-native-google-mobile-ads": "^17.6.1",
         "react-native-keyboard-controller": "1.21.9",
         "react-native-mmkv": "^4.3.1",
+        "react-native-onesignal": "^5.7.1",
         "react-native-pager-view": "8.0.2",
         "react-native-pulsar": "^1.6.1",
         "react-native-purchases": "11",
@@ -1074,6 +1076,8 @@
 
     "on-headers": ["on-headers@1.1.0", "", {}, "sha512-737ZY3yNnXy37FHkQxPzt4UZ2UWPWiCZWLvFZ4fu5cueciegX0zGPnrlY6bwRg4FdQOe9YU8MkmJwGhoMybl8A=="],
 
+    "onesignal-expo-plugin": ["onesignal-expo-plugin@2.10.0", "", { "dependencies": { "@expo/image-utils": "^0.11.4" }, "peerDependencies": { "expo": ">=53.0.0", "react-native-onesignal": ">=5.0.0 <6.0.0" } }, "sha512-uypm3CKnbWT9oLLXinVGuGiIQHT/4Q8yNI8PAy8XttFM+E143ohZN9uacwNlPrdajSqtJ/6Bf4IRF+hNepAVNw=="],
+
     "onetime": ["onetime@2.0.1", "", { "dependencies": { "mimic-fn": "^1.0.0" } }, "sha512-oyyPpiMaKARvvcgip+JV+7zci5L8D1W9RZIz2l1o08AM3pfspitVWnPt3mzHcBPp12oYMTy0pqrFs/C+m3EwsQ=="],
 
     "open": ["open@7.4.2", "", { "dependencies": { "is-docker": "^2.0.0", "is-wsl": "^2.1.1" } }, "sha512-MVHddDVweXZF3awtlAS+6pgKLlm/JgxZ90+/NBurBoQctVOOB/zDdVjcyPzQ+0laDGbsWgrRkflI65sQeOgT9Q=="],
@@ -1147,6 +1151,8 @@
     "react-native-mmkv": ["react-native-mmkv@4.3.1", "", { "peerDependencies": { "react": "*", "react-native": "*", "react-native-nitro-modules": "*" } }, "sha512-APyGGaaHtayVgT18dBM8QGGZKr9pGfSTiBwbbPNzhGGfJQSU7awLGRGq879OqYl31HmVks9hOBLCs+qfgacRZg=="],
 
     "react-native-nitro-modules": ["react-native-nitro-modules@0.35.9", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-yCO6eJ85SPPUo4a4an7H5oj6wPCSIT72fbjr5WZ/20n6zswaJ2gNNpnWtg2We0AZwkAOjSqkOJ0Vjc05p6kGiA=="],
+
+    "react-native-onesignal": ["react-native-onesignal@5.7.1", "", { "dependencies": { "invariant": "^2.2.4" }, "peerDependencies": { "react-native": ">=0.79.0" } }, "sha512-aRpr3P27nR70CXSQV9ANcAQqd9m42qlPXc2m68W8azVEryCcyKBISLl4yYdhqstNajRrbHlNoX2sQU2xxEKW1A=="],
 
     "react-native-pager-view": ["react-native-pager-view@8.0.2", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-Y8All2BbjidI4ZIF9kBOIIoldkqrY/2FXapHZMdjwD+ByXhiOWTFenPs5rq9KRN5uAH/gOXtQCqHLxQDNBQRiQ=="],
 

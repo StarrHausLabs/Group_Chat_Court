@@ -1,6 +1,5 @@
 import { Button } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
-import { ScopedTheme } from 'uniwind';
 
 import { Card } from '@/components/card';
 import { Section } from '@/components/section';
@@ -8,8 +7,11 @@ import { Text } from '@/components/text';
 import { BackLink } from '@/features/court/components/back-link';
 import { SerifText } from '@/features/court/components/serif-text';
 import { CardPreview } from '@/features/style/components/card-preview';
+import { AllAccessCard } from '@/features/purchases/components/all-access-card';
+import { CourtHoursPicker } from '@/features/style/components/court-hours';
+import { ThemeSwatch } from '@/features/style/components/theme-swatch';
 import { useStyleShopScreen } from '@/features/style/hooks/use-style-shop-screen';
-import { CARD_LOOKS, THEMES, UNIWIND_THEME } from '@/features/style/utils/catalog';
+import { CARD_LOOKS, PAID_THEMES } from '@/features/style/utils/catalog';
 import { SAMPLE_CASE } from '@/features/style/utils/sample-case';
 
 const NOW = Date.now();
@@ -27,21 +29,33 @@ export default function StyleShopScreen() {
         <Text className="text-base leading-6 text-muted">One-time purchases. Try any theme free across the whole app before you buy.</Text>
       </View>
 
+      <AllAccessCard shop={s.shop} />
+
       <Section title="App themes">
-        {THEMES.map((t) => {
+        <Card>
+          <View className="flex-row flex-wrap gap-3">
+            <ThemeSwatch theme="light" />
+            <ThemeSwatch theme="dark" />
+          </View>
+          <View className="gap-1">
+            <SerifText className="text-xl text-foreground">Day Session and Night Session</SerifText>
+            <Text className="text-sm leading-5 text-muted">Cream and gold by day, black and gold at night. Always free.</Text>
+          </View>
+          <CourtHoursPicker />
+          {s.theme !== 'classic' || s.preview ? (
+            <Button testID="theme-use-classic" size="sm" onPress={() => s.useTheme('classic')}>
+              Use the free look
+            </Button>
+          ) : null}
+        </Card>
+        {PAID_THEMES.map((t) => {
           const owned = s.owns(t);
           const inUse = s.theme === t.id && s.preview === null;
           const trying = s.preview === t.id;
           return (
             <Card key={t.id}>
               <View className="flex-row items-center gap-4">
-                <ScopedTheme theme={UNIWIND_THEME[t.id]}>
-                  <View className="flex-row items-center gap-1 rounded-xl border border-border bg-background p-3" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <View className="size-6 rounded-full bg-gold" />
-                    <View className="size-6 rounded-full bg-violet" />
-                    <Text className="font-display text-xl text-foreground">Aa</Text>
-                  </View>
-                </ScopedTheme>
+                <ThemeSwatch theme={t.id} />
                 <View className="flex-1 gap-1">
                   <SerifText className="text-xl text-foreground">{t.name}</SerifText>
                   <Text className="text-sm leading-5 text-muted">{t.blurb}</Text>
@@ -110,7 +124,7 @@ export default function StyleShopScreen() {
 
       <Section title="Already bought?">
         <Card>
-          <Text className="text-sm leading-5 text-muted">Styles belong to your account. Sign in on a new phone and they come back on their own, or restore them here.</Text>
+          <Text className="text-sm leading-5 text-muted">Purchases belong to your account. Sign in on a new phone and they come back on their own, or restore them here.</Text>
           <Button testID="style-restore" variant="secondary" isDisabled={s.shop.busy !== null} onPress={s.restore}>
             {s.shop.busy === 'restore' ? 'Restoring…' : 'Restore purchases'}
           </Button>

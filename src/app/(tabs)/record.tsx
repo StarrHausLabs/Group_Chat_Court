@@ -11,11 +11,12 @@ import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { MonoText } from '@/features/court/components/mono-text';
+import { CourtHoursPicker } from '@/features/style/components/court-hours';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
-import { useRemoveAds } from '@/features/ads/hooks/use-remove-ads';
+import { useAdsStore } from '@/features/ads/store/ads-store';
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
-import { useStyleShop } from '@/features/style/hooks/use-style-shop';
+import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
 import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
@@ -26,12 +27,9 @@ export default function RecordScreen() {
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
   const setSoundOn = useCourtStore((st) => st.setSoundOn);
-  const ads = useRemoveAds();
+  const adsRemoved = useAdsStore((st) => st.config?.removeAds === true);
   const adFree = useAdFreeStore();
-  const styles = useStyleShop();
-  const restoreAll = async () => {
-    await Promise.all([ads.restore(), styles.restore()]);
-  };
+  const shop = usePurchases();
   const n = s.notices;
   const r = s.record;
   const persona = r ? juryPersonality(r) : null;
@@ -206,8 +204,8 @@ export default function RecordScreen() {
       <Section title="Purchases">
         <Card list>
           <ListRow testID="style-shop" title="Style Shop" subtitle="App themes and share card styles" onPress={() => router.push('/style-shop')} />
-          {ads.owned ? <ListRow title="Ads removed" subtitle="Thanks for supporting the court" /> : null}
-          {adFree.active || (adFree.product && !ads.owned) ? (
+          {adsRemoved ? <ListRow title="Ads removed" subtitle="Thanks for supporting the court" /> : null}
+          {adFree.active || (adFree.product && !adsRemoved) ? (
             <ListRow
               testID="ad-free"
               title="Ad-Free"
@@ -215,10 +213,9 @@ export default function RecordScreen() {
               onPress={() => router.push('/ad-free')}
             />
           ) : null}
-          <ListRow testID="restore-all" title={ads.busy || styles.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || adFree.product ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={ads.busy || styles.busy ? undefined : restoreAll} />
+          <ListRow testID="restore-all" title={shop.busy ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || adFree.product ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={shop.busy ? undefined : shop.restore} />
         </Card>
-        {ads.message ? <Text className="text-sm text-muted">{ads.message}</Text> : null}
-        {styles.message ? <Text className="text-sm text-muted">{styles.message}</Text> : null}
+        {shop.message ? <Text className="text-sm text-muted">{shop.message}</Text> : null}
       </Section>
 
       <Section title="Help">
@@ -229,6 +226,12 @@ export default function RecordScreen() {
         </Card>
       </Section>
 
+      <Section title="Court hours">
+        <Card>
+          <CourtHoursPicker />
+        </Card>
+      </Section>
+
       <Section title="Account">
         <Card list>
           <ListRow
@@ -236,6 +239,7 @@ export default function RecordScreen() {
             subtitle="Vibration stays on. Your phone’s silent switch always wins"
             right={<Switch testID="sound-switch" accessibilityLabel="Gavel and stamp sounds" isSelected={soundOn} onSelectedChange={setSoundOn} />}
           />
+          <ListRow testID="open-notifications" title="Notifications" subtitle="Verdicts, answers and summonses" onPress={() => router.push('/notifications')} />
           <ListRow title="Rules of the court" onPress={() => router.push('/rules')} />
           <ListRow title="Sign out" onPress={s.signOut} />
           <ListRow title="Delete account" onPress={() => s.setDeleting(!s.deleting)} />

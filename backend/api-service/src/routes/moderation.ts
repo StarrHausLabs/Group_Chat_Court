@@ -4,7 +4,8 @@ import { requireRole } from '../access'
 import { createDb, type DB } from '../db/client'
 import { accountStatus, appSettings, caseMembers, cases, judgeSettings, jurorProfiles, modAppeals, modItems, modLog, removalRequests, reports, statementAgrees, statements } from '../db/schema'
 import { checkContent, log, maybeSendSummary, outcomeOf, wordCheck, type Kind } from '../court/safety'
-import { HOUR_MS } from '../court/rules'
+import { dropPushes, planPushes } from '../court/push'
+import { DAY_MS, HOUR_MS } from '../court/rules'
 import { HIDDEN_JUDGES, isPaidJudge, liveJudges } from '../court/judges'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
@@ -42,11 +43,13 @@ moderationRoutes.post('/moderation/cases/:id', async (c) => {
   const id = c.req.param('id')
   const { action } = (await c.req.json().catch(() => ({}))) as { action?: unknown }
   if (action === 'remove') {
+    await dropPushes(c, db, { caseID: id })
     await db.select({ done: sql`api.purge_case(${id})` }).from(sql`(select 1) as t`)
   } else if (action === 'restore') {
     await db.delete(reports).where(eq(reports.case_id, id))
     await db.delete(removalRequests).where(eq(removalRequests.case_id, id))
-    await db.update(cases).set({ hidden: false }).where(eq(cases.id, id))
+    await db.update(cases).set({ hidden: false, paused: false }).where(eq(cases.id, id))
+    planPushes(c, db, { caseID: id })
   } else return c.json({ error: 'invalid', message: 'Choose restore or remove.' }, 400)
   return c.json({ ok: true })
 })
@@ -132,8 +135,12 @@ moderationRoutes.post('/moderation/items/:id', async (c) => {
   if (action !== 'approve' && action !== 'remove' && action !== 'ban') return c.json({ error: 'invalid', message: 'Choose approve, remove or ban.' }, 400)
   const [item] = await db.select().from(modItems).where(eq(modItems.id, c.req.param('id')))
   if (!item) return c.json({ error: 'not_found' }, 404)
-  if (action === 'approve') await approveItem(db, item)
-  else await removeItem(db, item)
+  if (action === 'approve') {
+    await approveItem(db, item)
+    if (item.case_id) planPushes(c, db, { caseID: item.case_id })
+  } else {
+    await removeItem(db, item)
+  }
   const banID = action === 'ban' ? item.author_id : null
   if (banID && !banID.startsWith('summons-') && !banID.startsWith('side-')) {
     await db
@@ -158,6 +165,7 @@ moderationRoutes.post('/moderation/appeals/:id', async (c) => {
     const [item] = appeal.item_id ? await db.select().from(modItems).where(eq(modItems.id, appeal.item_id)) : []
     if (item && item.status !== 'removed') {
       await approveItem(db, item)
+      if (item.case_id) planPushes(c, db, { caseID: item.case_id })
       await db.update(modItems).set({ status: 'approved', resolved_at: new Date() }).where(eq(modItems.id, item.id))
     }
   }
@@ -218,6 +226,8 @@ moderationRoutes.post('/moderation/test', async (c) => {
 })
 
 // Sample cases for an App Review account. The reviewer signs up normally first.
+// A review can start weeks after this runs, so the voting stays open long enough to be tried.
+const REVIEWER_DAYS = 30
 const SAMPLES = [
   { title: 'Who ate the last slice of pizza?', category: 'Food', a: 'Jess', b: 'Marco', story: 'I saved the last slice in the fridge with a sticky note that said MINE. Marco ate it at 2am and says the note “fell off”.', defense: 'The note was on the box, not the slice. Fridge rules say unlabeled slices are fair game after midnight.' },
   { title: 'The dishes have been “soaking” for three days', category: 'Roommates', a: 'Priya', b: 'Dan', story: 'Dan leaves pans to soak and calls it washing. It has been three days. The pan has its own ecosystem now.', defense: 'Soaking is a real step. I was going to get to it this weekend, which is literally two days away.' },
@@ -254,10 +264,10 @@ moderationRoutes.post('/moderation/reviewer-samples', async (c) => {
       is_public: false,
       judge: 'judge',
       mode: 'both',
-      voting_hours: 24,
+      voting_hours: REVIEWER_DAYS * 24,
       opened_at: opened,
       both_in_at: opened,
-      closes_at: new Date(opened.getTime() + 24 * HOUR_MS),
+      closes_at: new Date(now + REVIEWER_DAYS * DAY_MS),
     })
     await db
       .insert(caseMembers)

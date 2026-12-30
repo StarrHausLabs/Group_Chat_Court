@@ -69,7 +69,7 @@ function CourtTabBar({ state, navigation }: BottomTabBarProps) {
           accessibilityLabel="File a case"
           className="size-16 items-center justify-center rounded-full bg-accent"
           style={{ boxShadow: Court.goldGlow }}>
-          <Ionicons name="add" size={34} color={Court.bg} />
+          <Ionicons name="add" size={34} color={Court.onGold} />
         </Pressable>
       </View>
       <TabItem item={third} focused={current === third.name} onPress={() => go(third.name)} />

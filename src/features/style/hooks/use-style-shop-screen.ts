@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
 
 import { pressHaptic } from '@/components/pressable';
-import { useStyleShop } from '@/features/style/hooks/use-style-shop';
+import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { AppTheme, CardLook, StyleItem } from '@/features/style/types/style';
-import { isOwned } from '@/features/style/utils/catalog';
+import { STYLE_PRODUCT_IDS, isOwned } from '@/features/style/utils/catalog';
+import { ALL_ACCESS } from '@/lib/purchases';
 
 /** The Style Shop: try a theme free across the whole app, buy it, or switch to one you own. */
 export function useStyleShopScreen() {
-  const shop = useStyleShop();
+  const shop = usePurchases([ALL_ACCESS, ...STYLE_PRODUCT_IDS]);
+  const owned = useStyleStore((s) => s.owned);
   const theme = useStyleStore((s) => s.theme);
   const preview = useStyleStore((s) => s.preview);
   const cardLook = useStyleStore((s) => s.cardLook);
 
-  const owns = (item: StyleItem<string>) => isOwned(item, shop.owned);
+  const owns = (item: StyleItem<string>) => isOwned(item, owned);
   const priceLabel = (item: StyleItem<string>) => {
     if (!item.productID) return 'Free';
     const price = shop.price(item.productID);

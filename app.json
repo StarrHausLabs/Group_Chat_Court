@@ -19,6 +19,13 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development",
+          "disableNSE": true
+        }
+      ],
       "./plugins/with-newly-build-provenance",
       [
         "expo-dev-client",
@@ -83,6 +90,7 @@
       ]
     ],
     "extra": {
+      "oneSignalAppId": "564a10f0-9ffc-4f7a-b610-e6f51f425221",
       "revenueCatApiKeyIos": "appl_jxvkJDnRbtdHdjMWpACPUwxCJMv",
       "revenueCatApiKeyAndroid": "goog_kQSdjQzjDEvSEdWEdoCzRJijMBj"
     },

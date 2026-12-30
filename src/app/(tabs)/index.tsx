@@ -14,6 +14,7 @@ import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { BiggestFlips } from '@/features/court/components/biggest-flips';
 import { DuelPanels } from '@/features/court/components/duel-panels';
 import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
+import { ScalePrompt } from '@/features/court/components/scale-prompt';
 import { SerifText } from '@/features/court/components/serif-text';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCourtScreen } from '@/features/court/hooks/use-court-screen';
@@ -36,7 +37,7 @@ const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => 
 export default function CourtScreen() {
   const padding = useTabPadding();
   const Court = useCourtColors();
-  const { daily, news, voting, refreshing, error, castVote, onRefresh } = useCourtScreen();
+  const { daily, news, voting, refreshing, error, castVote, pickScale, onRefresh } = useCourtScreen();
   const now = useNow();
   const { send: shareCase } = useShareCase(daily);
 
@@ -70,7 +71,7 @@ export default function CourtScreen() {
               accessibilityRole="button"
               onPress={() => router.push(chip.category ? { pathname: '/discover', params: { category: chip.category } } : '/discover')}>
               <View className={chip.category ? 'rounded-full border border-border bg-surface px-4 py-2' : 'flex-row items-center gap-1 rounded-full bg-gold px-4 py-2'}>
-                {chip.category ? null : <Ionicons name="flame" size={14} color={Court.bg} />}
+                {chip.category ? null : <Ionicons name="flame" size={14} color={Court.onGold} />}
                 <Text className={chip.category ? 'text-sm font-semibold text-foreground' : 'text-sm font-bold text-gold-ink'}>{chip.label}</Text>
               </View>
             </Pressable>
@@ -114,6 +115,7 @@ export default function CourtScreen() {
               </Button>
             ) : null}
             {canVote && !flipping ? <VoteGrid key={daily.id} names={daily} onVote={castVote} busy={voting} /> : null}
+            {daily.needsScale ? <ScalePrompt bare busy={voting} onPick={pickScale} /> : null}
             {tallied ? (
               <Text className="text-sm text-muted">
                 {`Both guilty ${share(tallied.counts, tallied.total, 'both')}% · Misunderstanding ${share(tallied.counts, tallied.total, 'no_one')}%`}
@@ -121,7 +123,7 @@ export default function CourtScreen() {
             ) : null}
             <View className="flex-row items-center justify-between gap-3 border-t border-border pt-3">
               <Text className="flex-1 text-sm font-semibold text-muted" numberOfLines={1}>
-                {daily.total === null ? 'Vote to see the count' : `${daily.total} ${daily.total === 1 ? 'vote' : 'votes'}`}
+                {daily.total === null ? (daily.needsScale ? 'One more call to see the count' : 'Vote to see the count') : `${daily.total} ${daily.total === 1 ? 'vote' : 'votes'}`}
               </Text>
               <View className="flex-row items-center gap-2">
                 {shareCase ? (

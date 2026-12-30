@@ -41,6 +41,7 @@
           "smallIconAccentColor": "#FFC53D"
         }
       ],
+      "./plugins/with-onesignal-no-location",
       "./plugins/with-newly-build-provenance",
       [
         "expo-dev-client",

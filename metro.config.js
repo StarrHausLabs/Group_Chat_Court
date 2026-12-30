@@ -22,6 +22,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// TEMPORARY-RELEASE-JS-TEST: serve release-mode code to the preview. Remove after the test.
+const originalRewrite = config.server.rewriteRequestUrl;
+config.server.rewriteRequestUrl = (url) =>
+  originalRewrite(url).replace(/([?&])dev=true/, '$1dev=false');
+
 module.exports = withUniwindConfig(config, {
   cssEntryFile: './src/global.css',
   dtsFile: './src/uniwind-types.d.ts',

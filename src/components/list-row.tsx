@@ -3,7 +3,7 @@ import { PressableFeedback, useThemeColor } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/text';
-import { Presets } from 'react-native-pulsar';
+import { buzz } from '@/lib/haptics';
 
 type ListRowProps = {
   title: string;
@@ -59,7 +59,7 @@ export function ListRow({ title, subtitle, left, right, onPress, testID }: ListR
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
       onPress={() => {
-        Presets.System.selection();
+        buzz.tap();
         onPress();
       }}>
       {body}

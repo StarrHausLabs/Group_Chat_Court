@@ -1,4 +1,4 @@
-import type { Choice, CourtRecord, Judge, Ruling, Scale, Stamp, Standing } from '@/features/court/types/court';
+import type { Choice, CourtRecord, Judge, Ruling, Scale, Stamp } from '@/features/court/types/court';
 
 export interface SideNames {
   sideA: string;
@@ -29,8 +29,6 @@ export function sentenceLabel(ruling: Ruling): string {
   return ruling === 'no_one' ? 'The judge’s peace order' : 'The judge’s sentence';
 }
 
-export const JUDGE_NICKNAME_MAX = 20;
-
 export const SCALE_LABEL: Record<Scale, string> = { mountain: 'Mountain', molehill: 'Molehill' };
 
 /** "71% say molehill" under the stamp. */
@@ -51,7 +49,6 @@ export function clipHeadline(ruling: Ruling, names: SideNames): { lead: string; 
 
 export const NICKNAME_MAX = 24;
 export const REBUTTAL_MAX = 200;
-export const RANKED_VOTES = 10;
 
 export const RULING_STAMP: Record<Ruling, string> = {
   side_a: 'GUILTY',
@@ -81,21 +78,27 @@ export function findingLine(ruling: Ruling, names: SideNames): string {
   return `${choiceLabel(ruling, names)}.`;
 }
 
+/** The case every judge announces on the Judges screen, so the only difference is the judge. */
+export const PREVIEW_CASE = { title: 'Who owes who for the labeled leftovers?', result: 'FridgeRaider, guilty. 78% of the jury.' };
+
+/** One name per judge, the same for everybody. `line` is each judge announcing the preview case. */
 export const JUDGES: { value: Judge; name: string; blurb: string; line: string }[] = [
-  { value: 'main', name: 'The Judge', blurb: 'Firm but funny. Dry, blunt, unimpressed.', line: 'The court has heard enough. Apologize and replace the fries.' },
-  { value: 'sassy', name: 'Sassy', blurb: 'Quick, dramatic, playful side-eye.', line: 'Not you stealing leftovers with a whole job.' },
-  { value: 'rude', name: 'Rude', blurb: 'Harsh roasts of what you did, never who you are.', line: 'I’ve seen raccoons with more self-control.' },
-  { value: 'mom', name: 'Disappointed Mom', blurb: 'Guilt trips and sighs. Never yells.', line: 'I’m not mad. I just thought I raised you better than lid theft.' },
-  { value: 'grandma', name: 'Southern Grandma', blurb: 'Sweet on the surface, sharp underneath.', line: 'Well, bless your heart. You’re going to cook that child a casserole.' },
-  { value: 'hr', name: 'HR Manager', blurb: 'Passive-aggressive office language.', line: 'Per my last message, the leftovers were not a shared resource.' },
-  { value: 'reunion', name: 'Reality Reunion Host', blurb: 'Dramatic. Wants receipts.', line: 'Roll the footage. Now tell me that wasn’t your fork.' },
-  { value: 'king', name: 'Medieval King', blurb: 'Grand royal decrees.', line: 'By royal decree, thou shalt return the charger by sundown.' },
-  { value: 'sports', name: 'Sports Announcer', blurb: 'Play-by-play of the offense.', line: 'And he goes for the last slice. Unbelievable. Nobody saw it coming.' },
-  { value: 'therapist', name: 'Overly Calm Therapist', blurb: 'Soothing voice, brutal conclusions.', line: 'Let’s sit with that. You were wrong, and that’s okay to say out loud.' },
+  { value: 'main', name: 'Judge Moe Hill', blurb: 'The standard judge. Dry, blunt, unimpressed.', line: 'The jury finds FridgeRaider guilty. Replace the leftovers.' },
+  { value: 'sassy', name: 'Judge Sassafras', blurb: 'Sassy. Quick, dramatic, playful side-eye.', line: 'FridgeRaider, please take a seat. The audacity has been documented.' },
+  { value: 'comedian', name: 'Judge Chuck Elles', blurb: 'The comedian. Everything is a setup, including you.', line: 'FridgeRaider has officially entered their villain era. The weapon was a fork.' },
+  { value: 'rude', name: 'Judge Harsh Mellow', blurb: 'Brutally honest. Roasts what you did, never who you are.', line: 'You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch.' },
+  { value: 'detective', name: 'Judge Noah Clue', blurb: 'The detective. Treats crumbs like evidence.', line: 'The evidence points overwhelmingly toward FridgeRaider. The fork was still wet.' },
+  { value: 'mom', name: 'Judge Ima Letdown', blurb: 'Disappointed mom. Guilt trips and sighs. Never yells.', line: 'I’m not mad, FridgeRaider. I just thought I raised you to read a label.' },
+  { value: 'grandma', name: 'Judge Honey Biscuit', blurb: 'Southern grandma. Sweet on the surface, sharp underneath.', line: 'Well, bless your heart, FridgeRaider. You’re going to cook that child a casserole.' },
+  { value: 'hr', name: 'Judge Memo Randum', blurb: 'HR manager. Passive-aggressive office language.', line: 'Per the label, FridgeRaider, the leftovers were not a shared resource.' },
+  { value: 'reunion', name: 'Judge Dee Tails', blurb: 'Reality reunion host. Dramatic. Wants receipts.', line: 'Roll the footage. Now tell me that wasn’t your fork, FridgeRaider.' },
+  { value: 'king', name: 'Judge Rex Tantrum', blurb: 'Medieval king. Grand royal decrees.', line: 'By royal decree, FridgeRaider shall return the leftovers by sundown.' },
+  { value: 'sports', name: 'Judge Buzz Beater', blurb: 'Sports announcer. Play-by-play of the offense.', line: 'FridgeRaider goes for the lid. Unbelievable. That is a foul.' },
+  { value: 'therapist', name: 'Judge Calm Downe', blurb: 'Overly calm therapist. Soothing voice, brutal conclusions.', line: 'Let’s sit with that, FridgeRaider. You were wrong, and that’s okay to say out loud.' },
 ];
 
 export function judgeName(judge: Judge): string {
-  return JUDGES.find((j) => j.value === judge)?.name ?? 'The Judge';
+  return JUDGES.find((j) => j.value === judge)?.name ?? 'Judge Moe Hill';
 }
 
 export function share<T extends string>(counts: Record<T, number>, total: number, choice: T): number {
@@ -128,22 +131,21 @@ export function juryPersonality(record: CourtRecord): { title: string; blurb: st
 }
 
 const RANK_STEPS: { at: number; rank: string }[] = [
-  { at: 50, rank: 'Juror' },
-  { at: 70, rank: 'Foreperson' },
-  { at: 85, rank: 'Legend' },
+  { at: 100, rank: 'Juror' },
+  { at: 500, rank: 'Foreperson' },
+  { at: 2000, rank: 'Legend' },
 ];
 
 /** Where the progress bar on Ranks points next, from 0 to 1. */
-export function rankProgress(s: Standing): { progress: number; hint: string } {
-  if (s.rank === null || s.match === null) {
-    const left = Math.max(RANKED_VOTES - s.counted, 0);
-    return { progress: Math.min(s.counted / RANKED_VOTES, 1), hint: `${left} more counted ${left === 1 ? 'vote' : 'votes'} to get ranked` };
-  }
-  const match = s.match;
-  const next = RANK_STEPS.find((step) => match < step.at);
+export function rankProgress({ score }: { score: number }): { progress: number; hint: string } {
+  const next = RANK_STEPS.find((step) => score < step.at);
   if (!next) return { progress: 1, hint: 'Top rank. The bench salutes you.' };
-  return { progress: match / next.at, hint: `Reach ${next.at}% match to become ${next.rank}` };
+  return { progress: score / next.at, hint: `${next.at - score} more points to become ${next.rank}` };
 }
+
+/** How the Jury Score works, wherever it's shown. */
+export const SCORE_RULES =
+  '5 points for each vote, 5 for explaining it in a real sentence, and 10 for each day you show up. Agreeing with the majority earns nothing, so say what you really think.';
 
 /** "72% of the jury blamed Sam", under the verdict. */
 export function blameLine(c: SideNames, ruling: Ruling, pct: number | null): string {

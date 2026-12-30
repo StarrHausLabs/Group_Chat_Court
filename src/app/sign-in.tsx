@@ -17,7 +17,6 @@ const MODES = ['Join the court', 'Sign in'] as const;
 export default function SignInScreen() {
   const { signInWithEmail, signUpWithEmail } = useAuth();
   const [mode, setMode] = useState<(typeof MODES)[number]>('Join the court');
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +30,10 @@ export default function SignInScreen() {
     setError(null);
     if (!email.includes('@')) return setError('Enter the email you want to use.');
     if (password.length < 8) return setError('Passwords need at least 8 characters.');
-    if (isSignUp && !name.trim()) return setError('Tell the court what to call you.');
     if (isSignUp && !agreed) return setError('Confirm you’re 18 or older and agree to the rules to take your seat.');
     setBusy(true);
     try {
-      if (isSignUp) await signUpWithEmail(email.trim(), password, name.trim());
+      if (isSignUp) await signUpWithEmail(email.trim(), password);
       else await signInWithEmail(email.trim(), password);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That didn’t work. Try again.');
@@ -60,12 +58,6 @@ export default function SignInScreen() {
       <Segmented values={MODES} value={mode} onChange={setMode} />
 
       <View className="gap-4">
-        {isSignUp ? (
-          <TextField>
-            <Label>Your name</Label>
-            <Input className="leading-none" placeholder="First name is fine" value={name} onChangeText={setName} autoComplete="name" />
-          </TextField>
-        ) : null}
         <TextField>
           <Label>Email</Label>
           <Input
@@ -105,6 +97,11 @@ export default function SignInScreen() {
         <Button testID="auth-submit" size="lg" onPress={submit} isDisabled={busy || (isSignUp && !agreed)}>
           {submitLabel}
         </Button>
+        {isSignUp ? null : (
+          <Pressable testID="forgot-password" accessibilityRole="link" className="self-center p-2" onPress={() => router.push('/forgot-password')}>
+            <Text className="text-base font-semibold text-accent underline">Forgot password?</Text>
+          </Pressable>
+        )}
       </View>
 
       <Text className="text-xs leading-5 text-muted">

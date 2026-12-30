@@ -1,3 +1,4 @@
+import { deviceCode } from '@/lib/device';
 import { API_URL, BEARER_TOKEN_KEY, tokenStorage } from '@/lib/auth';
 
 export interface ApiErrorBody {
@@ -6,6 +7,7 @@ export interface ApiErrorBody {
   field?: string | null;
   support?: boolean;
   provider?: string;
+  suggestions?: string[];
 }
 
 export class ApiError extends Error {
@@ -37,6 +39,7 @@ async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
     headers: {
       'Content-Type': 'application/json',
       ...options?.headers,
+      'X-Court-Device': await deviceCode(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });

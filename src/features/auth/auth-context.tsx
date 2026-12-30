@@ -2,11 +2,15 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { Platform } from "react-native";
 import * as Linking from "expo-linking";
 import { useCourtStore } from "@/features/court/store/court-store";
+import { useRewardsStore } from "@/features/rewards/store/rewards-store";
+import { useUsernameStore } from "@/features/username/store/username-store";
+import { VERIFIED_URL } from "@/features/auth/utils/verify-email";
 import { APP_SCHEME, authClient, clearAuthTokens } from "@/lib/auth";
 
 interface User {
   id: string;
   email: string;
+  emailVerified?: boolean;
   name?: string;
   image?: string;
 }
@@ -15,7 +19,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (email: string, password: string, name?: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string) => Promise<void>;
   signInWithApple: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -49,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const endSession = async () => {
     setUser(null);
     useCourtStore.getState().reset();
+    useUsernameStore.getState().reset();
+    useRewardsStore.getState().reset();
     await clearAuthTokens();
   };
 
@@ -81,8 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetchUser();
   };
 
-  const signUpWithEmail = async (email: string, password: string, name?: string) => {
-    const { error } = await authClient.signUp.email({ email, password, name: name ?? "" });
+  const signUpWithEmail = async (email: string, password: string) => {
+    // No real names: everyone picks a username on the next screen.
+    const { error } = await authClient.signUp.email({ email, password, name: "Juror", callbackURL: VERIFIED_URL });
     if (error) throw new Error(error.message || "Sign up failed");
     await fetchUser();
   };

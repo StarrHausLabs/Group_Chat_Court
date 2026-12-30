@@ -75,12 +75,18 @@ moderationRoutes.post('/moderation/judges/:judge', async (c) => {
 // ---- Review queue ----
 
 const CASE_KINDS = ['case', 'defense', 'rebuttal', 'evidence', 'person']
-const SETTINGS = ['ads_enabled', 'public_statements'] as const
+const SETTINGS = ['ads_enabled', 'public_statements', 'verified_only'] as const
+
+/** A banned account's votes stop counting on every case still open. Closed verdicts stand. */
+async function dropOpenVotes(db: DB, userID: string) {
+  await db.execute(sql`delete from api.votes v using api.cases c where c.id = v.case_id and v.user_id = ${userID} and c.ruling is null`)
+}
+
 const PRIORITY_ORDER = sql`case ${modItems.priority} when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end`
 
 async function settingsOf(db: DB) {
   const rows = await db.select().from(appSettings).where(inArray(appSettings.key, [...SETTINGS]))
-  return Object.fromEntries(SETTINGS.map((k) => [k, rows.find((r) => r.key === k)?.enabled ?? false]))
+  return Object.fromEntries(SETTINGS.map((k) => [k, rows.find((r) => r.key === k)?.enabled ?? k === 'verified_only']))
 }
 
 moderationRoutes.get('/moderation/queue', async (c) => {
@@ -106,7 +112,11 @@ moderationRoutes.get('/moderation/queue', async (c) => {
 
 async function approveItem(db: DB, item: typeof modItems.$inferSelect) {
   if (item.case_id && CASE_KINDS.includes(item.kind)) {
-    await db.update(cases).set({ paused: false, hidden: false }).where(eq(cases.id, item.case_id))
+    // A story that jurors called made up goes back to public view, and flags can't hide it again.
+    await db
+      .update(cases)
+      .set(item.category === 'made_up' ? { is_public: true, flagged_fiction: false, flags_cleared: true, author_notice: null } : { paused: false, hidden: false })
+      .where(eq(cases.id, item.case_id))
   }
   if (item.kind === 'statement' && item.case_id && item.author_id) {
     await db.update(statements).set({ hidden: false }).where(and(eq(statements.case_id, item.case_id), eq(statements.user_id, item.author_id)))
@@ -117,6 +127,8 @@ async function approveItem(db: DB, item: typeof modItems.$inferSelect) {
 }
 
 async function removeItem(db: DB, item: typeof modItems.$inferSelect) {
+  // Made up isn't against the rules, only out of public view: the filer keeps the case.
+  if (item.category === 'made_up') return
   if (item.case_id && CASE_KINDS.includes(item.kind)) {
     await db.select({ done: sql`api.purge_case(${item.case_id})` }).from(sql`(select 1) as t`)
   }
@@ -147,6 +159,7 @@ moderationRoutes.post('/moderation/items/:id', async (c) => {
       .insert(accountStatus)
       .values({ user_id: banID, banned: true, reason: item.reason })
       .onConflictDoUpdate({ target: accountStatus.user_id, set: { banned: true, reason: item.reason, updated_at: new Date() } })
+    await dropOpenVotes(db, banID)
   }
   const status = action === 'approve' ? 'approved' : 'removed'
   await db.update(modItems).set({ status, resolved_at: new Date() }).where(eq(modItems.id, item.id))
@@ -184,6 +197,7 @@ moderationRoutes.post('/moderation/users/:id', async (c) => {
       .insert(accountStatus)
       .values({ user_id: userID, banned: true, reason: 'Banned by the owner' })
       .onConflictDoUpdate({ target: accountStatus.user_id, set: { banned: true, updated_at: new Date() } })
+    await dropOpenVotes(db, userID)
   } else {
     await db
       .update(accountStatus)
@@ -218,7 +232,7 @@ moderationRoutes.post('/moderation/test', async (c) => {
   for (const raw of texts) {
     const text = String(raw).slice(0, 1000)
     const fields = [{ label: 'story', text }]
-    const instant = wordCheck(fields)
+    const instant = wordCheck(fields, k)
     const check = instant ?? (await checkContent(c.env, userId, k, fields))
     results.push({ text, by: instant ? 'word filter' : 'ai', outcome: outcomeOf(check), category: check.category, priority: check.priority, reason: check.reason })
   }

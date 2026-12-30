@@ -43,7 +43,7 @@ export function CaseList({ cases, now }: CaseListProps) {
             <View className="gap-2 py-4">
               <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Text className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  {c.category}
+                  {c.byCourt ? `${c.category} · By the court` : c.category}
                 </Text>
                 <SidesBadge sides={c.sides} />
               </View>

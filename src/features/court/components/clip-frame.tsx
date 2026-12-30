@@ -12,6 +12,7 @@ import { Stamp } from '@/features/court/components/stamp';
 import type { ClipBeat, StampPose } from '@/features/court/types/clip';
 import type { CourtCase, Ruling, Scale } from '@/features/court/types/court';
 import { CARD_FOOTER } from '@/features/court/utils/links';
+import { juryMood } from '@/features/court/utils/jury-mood';
 import { clipHeadline, judgeName, sentenceLabel } from '@/features/court/utils/verdicts';
 import { CARD_HEIGHT, CARD_WIDTH } from '@/features/style/components/look-frame';
 import { fadeIn, timing } from '@/lib/motion';
@@ -44,7 +45,7 @@ export function ClipFrame({ courtCase: c, ruling, lines, beat, live, frameRef, t
         <View className="flex-1 justify-between px-7 pb-7 pt-9" style={{ transform: [{ translateX: beat.shake }] }}>
           <View className="items-center gap-1">
             <SerifText className="text-xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
-            <MonoText className="text-xs tracking-widest text-violet">THE JURY HAS SPOKEN</MonoText>
+            <MonoText className="text-xs tracking-widest text-violet">{juryMood(c.counts, ruling).title.toUpperCase()}</MonoText>
           </View>
 
           <View className="items-center">
@@ -72,7 +73,7 @@ export function ClipFrame({ courtCase: c, ruling, lines, beat, live, frameRef, t
             {beat.lines > 0 ? (
               <Animated.View entering={enter}>
                 <MonoText className="text-center text-xs tracking-widest text-violet" numberOfLines={1}>
-                  {sentenceLabel(ruling).toUpperCase()} · {(c.judgeName ?? judgeName(c.judge)).toUpperCase()}
+                  {sentenceLabel(ruling).toUpperCase()} · {judgeName(c.judge).toUpperCase()}
                 </MonoText>
               </Animated.View>
             ) : null}

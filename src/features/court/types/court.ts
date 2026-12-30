@@ -5,7 +5,7 @@ export type Ruling = Choice | 'hung';
 
 export type CaseRole = 'plaintiff' | 'defendant' | 'juror';
 
-export type Judge = 'main' | 'sassy' | 'rude' | 'mom' | 'grandma' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
+export type Judge = 'main' | 'sassy' | 'comedian' | 'rude' | 'detective' | 'mom' | 'grandma' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
 
 /** Both stories in, one side only, still waiting on the other side, or null for older cases. */
 export type Sides = 'both' | 'one' | 'waiting' | null;
@@ -43,6 +43,7 @@ export interface HotCase {
   excerpt: string;
   closesAt: string;
   sides: Sides;
+  byCourt: boolean;
   /** Null until this person has voted. */
   total: number | null;
   stamp: Scale | null;
@@ -69,14 +70,18 @@ export interface CourtCase {
   judge: Judge;
   ruling: Ruling | null;
   verdict: Verdict | null;
-  /** The filer's nickname for the judge, if they gave one. */
-  judgeName: string | null;
   /** Closed cases only. */
   stamp: Stamp | null;
   /** This juror still owes the mountain-or-molehill call; results stay sealed until then. */
   needsScale: boolean;
   judgeDue: boolean;
   isDaily: boolean;
+  /** Written by the court, not filed by a person. */
+  byCourt: boolean;
+  /** The filer confirmed their account. Says nothing about whether the story is true. */
+  verifiedAuthor: boolean;
+  /** Enough jurors called it made up: out of public view, open to friends with the code. */
+  flaggedFiction: boolean;
   isPublic: boolean;
   canShare: boolean;
   /** A picture of the case may be made: public ones, or a private verdict both sides approved. */
@@ -159,7 +164,7 @@ export interface Notices {
 }
 
 /** Something new on a case that Home should point out. */
-export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled';
+export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled' | 'made_up';
 
 export interface DocketEntry {
   id: string;
@@ -193,16 +198,15 @@ export interface RecordEntry {
 export type Rank = 'Rookie Juror' | 'Juror' | 'Foreperson' | 'Legend';
 
 export interface Standing {
-  /** How often they voted with the majority, in percent. */
-  match: number | null;
-  rank: Rank | null;
-  rebel: boolean;
-  /** Votes on closed cases that weren't hung. */
-  counted: number;
+  /** Jury Score: points for voting, explaining and turning up. Never for agreeing with the majority. */
+  score: number;
+  rank: Rank;
 }
 
 export interface CourtRecord extends Standing {
   votes: number;
+  /** How often they voted with the majority, in percent. A fun fact, worth nothing. */
+  match: number | null;
   filed: number;
   split: Record<Choice, number>;
   nickname: string | null;
@@ -213,6 +217,9 @@ export interface CourtRecord extends Standing {
 export interface RankedJuror extends Standing {
   nickname: string;
   avatar: Record<string, number> | null;
+  votes: number;
+  days: number;
+  explanations: number;
   isMe: boolean;
 }
 
@@ -221,10 +228,16 @@ export interface NewCaseInput {
   story: string;
   evidence: string;
   category: string;
-  sideA: string;
+  /** A made-up name for the other side. The filer goes by their username. */
   sideB: string;
   twoSided: boolean;
+  /** The Flip: jurors hear one side at a time. */
+  flip: boolean;
   isPublic: boolean;
+  /** Show "Anonymous" in place of the username. */
+  anonymous: boolean;
+  /** Jurors may leave one short comment each. */
+  comments: boolean;
   votingHours: number | null;
   judge: Judge;
 }

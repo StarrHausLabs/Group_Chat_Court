@@ -10,6 +10,8 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
+import { useEffect } from 'react';
+import { Appearance } from 'react-native';
 import { Stack } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { Uniwind } from 'uniwind';
@@ -24,6 +26,7 @@ import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { uniwindTheme } from '@/features/style/utils/catalog';
+import { useUsernameStore } from '@/features/username/store/username-store';
 import { StyleRoot } from '@/features/style/components/style-root';
 
 type NewlyAnalyticsExtra = {
@@ -72,7 +75,7 @@ hideExpoDeveloperUi();
 // Painted before the first frame, so a saved look never flashes the wrong one. StyleRoot keeps it
 // up to date from here.
 const saved = useStyleStore.getState();
-Uniwind.setTheme(uniwindTheme(saved.theme, saved.courtHours));
+Uniwind.setTheme(uniwindTheme(saved.theme, saved.courtHours, Appearance.getColorScheme() === 'dark'));
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
@@ -127,9 +130,18 @@ function RootStack() {
 
 function Screens({ signedIn }: { signedIn: boolean }) {
   usePendingLink(signedIn);
+  const status = useUsernameStore((s) => s.status);
+  useEffect(() => {
+    // Unreachable: they carry on, and it's checked again next time.
+    if (signedIn) useUsernameStore.getState().load().catch(() => {});
+  }, [signedIn]);
+  const needsName = signedIn && status === 'needed';
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={needsName}>
+        <Stack.Screen name="username" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !needsName}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="case/[id]" />
         <Stack.Screen name="file-case" options={{ presentation: 'modal' }} />
@@ -144,7 +156,9 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="forgot-password" />
       </Stack.Protected>
+      <Stack.Screen name="reset-password" />
       <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
       <Stack.Screen name="support" options={{ presentation: 'modal' }} />
       <Stack.Screen name="legal" options={{ presentation: 'modal' }} />

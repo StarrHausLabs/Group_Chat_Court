@@ -5,6 +5,7 @@ import {
   bothSidesIn,
   caseStamps,
   firstSideFor,
+  flipRuns,
   isShareable,
   isSide,
   isTemplate,
@@ -23,7 +24,10 @@ import { StoreError, ownedJudges } from '../court/purchases'
 import { STORE_DOWN } from './judges'
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
-import { dropPushes, planPushes, prefsOf, pushVerdictNow, PUSH_KINDS } from '../court/push'
+import { canFlagStory, canVote, deviceOf, flagCount, flagsNeeded, needsEmail, rememberDevice, suspect } from '../court/integrity'
+import { allTime, usernameOf } from '../court/rewards'
+import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
+import { dropPushes, planPushes, prefsOf, pushFiler, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
   CHOICES,
@@ -39,7 +43,7 @@ import {
   hasContactInfo,
   isClosed,
   isHotSort,
-  jurorStanding,
+  rankFor,
   type Choice,
   type HotSort,
 } from '../court/rules'
@@ -52,6 +56,7 @@ import {
   caseMembers,
   caseShares,
   cases,
+  courtPasses,
   judgeNicknames,
   judgePurchases,
   jurorAvatars,
@@ -65,7 +70,7 @@ import {
   votes,
 } from '../db/schema'
 import { NewlyAiError } from '../platform/ai'
-import { aiConsents, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases, pushPrefs } from '../db/schema'
+import { aiConsents, accountDevices, storyFlags, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases, pushPrefs } from '../db/schema'
 import { flipStats } from '../court/cases'
 import { AI_PROVIDER, OWNER_EMAIL } from '../court/rules'
 import { HELD, accountHold, alertOwner, flag, log, newID, pauseCase, refusalBody, screen, turnsSerious, type Field } from '../court/safety'
@@ -182,6 +187,12 @@ async function featuredCase(db: DB, userId: string): Promise<CaseRow | null> {
   return pick ? reload(db, pick.id) : null
 }
 
+// 2026-12-30, the day the two-sided cases arrived: the rotation starts there, on the first of them.
+const ROTATION_START = 20817
+
+const dailyTemplate = (templates: CaseRow[], day: number): CaseRow | undefined =>
+  templates[(((day - ROTATION_START) % templates.length) + templates.length) % templates.length]
+
 // Built-in cases repeat, but a vote is final, so each run is a fresh copy that closes at midnight UTC.
 async function builtInCase(db: DB): Promise<CaseRow | null> {
   const templates = await db
@@ -190,7 +201,7 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
     .where(and(isNotNull(cases.daily_day), isNull(cases.closes_at)))
     .orderBy(cases.daily_day)
   const today = dayIndex()
-  const template = templates[today % (templates.length || 1)]
+  const template = dailyTemplate(templates, today)
   if (!template) return null
   const id = `${template.id}-${today}`
   const opened = new Date(today * DAY_MS)
@@ -204,8 +215,10 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
       category: template.category,
       story: template.story,
       defendant_name: template.defendant_name,
+      defense: template.defense,
+      both_in_at: template.defense ? opened : null,
       daily_day: template.daily_day,
-      mode: 'one',
+      mode: template.defense ? 'both' : 'one',
       opened_at: opened,
       created_at: opened,
       closes_at: new Date(opened.getTime() + DAY_MS),
@@ -214,9 +227,76 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
   return reload(db, id)
 }
 
+/** Public cases to vote on, topped up with the court's own when real ones are short. */
+const OPEN_CASES = 30
+/** They close one by one from 2 to 13 days out, so there are new verdicts every day. */
+const FIRST_CLOSE = 2
+const CLOSE_SPREAD = 12
+/** A case that just closed doesn't come straight back: the people who voted on it are still here. */
+const REST_MS = 14 * DAY_MS
+/** Case of the Day for this many days ahead stays out of the feed. */
+const DAILY_AHEAD = 7
+
+// Fresh copies of the court's own cases, the one seen longest ago first. They carry no votes but real
+// ones, are labeled as written by the court, and step aside as people file their own.
+async function openHouseCases(db: DB): Promise<void> {
+  const [open] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(cases)
+    .where(and(eq(cases.is_public, true), eq(cases.hidden, false), eq(cases.paused, false), isNull(cases.ruling), gt(cases.closes_at, sql`now()`)))
+  const need = OPEN_CASES - Number(open?.n ?? 0)
+  if (need <= 0) return
+  const today = dayIndex()
+  const templates = await db
+    .select()
+    .from(cases)
+    .where(and(isNotNull(cases.daily_day), isNull(cases.closes_at)))
+    .orderBy(cases.daily_day)
+  if (!templates.length) return
+  const copies = await db
+    .select({ id: cases.id, opened: cases.opened_at, closes: cases.closes_at })
+    .from(cases)
+    .where(sql`${cases.id} like 'house-%'`)
+  const last = new Map<string, { opened: number; closes: number }>()
+  for (const copy of copies) {
+    const key = copy.id.replace(/^house-/, '').replace(/-\d+$/, '')
+    const opened = copy.opened?.getTime() ?? 0
+    if (opened >= (last.get(key)?.opened ?? 0)) last.set(key, { opened, closes: copy.closes?.getTime() ?? 0 })
+  }
+  const daily = new Set(Array.from({ length: DAILY_AHEAD }, (_, i) => dailyTemplate(templates, today + i)!.id))
+  const picks = templates
+    .filter((t) => t.defense && !daily.has(t.id) && (last.get(t.id)?.closes ?? 0) <= Date.now() - REST_MS)
+    .sort((a, b) => (last.get(a.id)?.opened ?? 0) - (last.get(b.id)?.opened ?? 0) || a.daily_day! - b.daily_day!)
+    .slice(0, need)
+  if (!picks.length) return
+  const opened = new Date(today * DAY_MS)
+  await db
+    .insert(cases)
+    .values(
+      picks.map((t, i) => ({
+        id: `house-${t.id}-${today}`,
+        code: newCode(),
+        author_name: t.author_name,
+        title: t.title,
+        category: t.category,
+        story: t.story,
+        defendant_name: t.defendant_name,
+        defense: t.defense,
+        both_in_at: opened,
+        is_public: true,
+        mode: 'both',
+        opened_at: opened,
+        created_at: opened,
+        closes_at: new Date(opened.getTime() + (FIRST_CLOSE + (i % CLOSE_SPREAD)) * DAY_MS),
+      })),
+    )
+    .onConflictDoNothing({ target: cases.id })
+}
+
 courtRoutes.get('/court/hot', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
+  await openHouseCases(db)
   const wanted = c.req.query('sort')
   const sort: HotSort = isHotSort(wanted) ? wanted : 'trending'
   // Written with aliases: these subqueries have to refer to the outer row.
@@ -246,9 +326,10 @@ courtRoutes.get('/court/hot', async (c) => {
         category: r.category,
         stamp: stamps.get(r.id)?.scale ?? null,
         // The Flip: the preview never gives away the side this juror hears second.
-        excerpt: ((sidesLabel(r) === 'both' && firstSideFor(r.id, userId) === 'b' ? r.defense : r.story) ?? '').slice(0, 140),
+        excerpt: ((flipRuns(r) && firstSideFor(r.id, userId) === 'b' ? r.defense : r.story) ?? '').slice(0, 140),
         closesAt: r.closes_at,
         sides: sidesLabel(r),
+        byCourt: r.author_id === null,
         total: tally ? totalOf(tally) : null,
       }
     }),
@@ -335,17 +416,26 @@ courtRoutes.post('/court/cases', async (c) => {
   const body = await readBody(c)
   const hold = await accountHold(db, userId)
   if (hold) return c.json(refusalBody(hold), 403)
+  const email = await needsEmail(db, userId)
+  if (email) return c.json(email.body, email.status)
   if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
   const title = clean(body.title, 200)
   const story = clean(body.story, 2000)
   const evidence = clean(body.evidence, 1200) || null
-  const sideA = clean(body.sideA, NICKNAME_MAX)
+  // Whoever files goes by their username. The other side gets a made-up name, never a real one.
+  const profile = await usernameOf(db, userId)
+  if (!profile) return c.json({ error: 'username_needed', message: 'Pick your username first.' }, 409)
+  await rememberDevice(c, db, userId)
+  // Anonymous to everyone but the owner, who can still act on a report.
+  const anonymous = body.anonymous === true
+  const sideA = anonymous ? 'Anonymous' : profile.nickname
   const sideB = clean(body.sideB, NICKNAME_MAX)
   const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Other'
   if (title.length < 8) return c.json({ error: 'invalid', message: 'Give the court a question of at least 8 characters.' }, 400)
   if (story.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
-  if (!sideA || !sideB) return c.json({ error: 'invalid', message: 'Give both sides a nickname.' }, 400)
-  if (sideA.toLowerCase() === sideB.toLowerCase()) return c.json({ error: 'invalid', message: 'The two sides need different nicknames.' }, 400)
+  if (!sideB) return c.json({ error: 'invalid', message: 'Give the other side a silly name.' }, 400)
+  if (isFirstName(sideB)) return c.json({ error: 'invalid', message: FIRST_NAME_MESSAGE }, 400)
+  if (sideA.toLowerCase() === sideB.toLowerCase()) return c.json({ error: 'invalid', message: 'Give the other side a name that isn’t yours.' }, 400)
   const isPublic = body.isPublic === true
   const hours = VOTING_HOURS.find((h) => h === body.votingHours) ?? null
   if (isPublic && !hours) return c.json({ error: 'invalid', message: 'Choose when voting closes on a public case.' }, 400)
@@ -368,7 +458,6 @@ courtRoutes.post('/court/cases', async (c) => {
     { label: 'title', text: title },
     { label: 'story', text: story },
     { label: 'evidence', text: evidence ?? '' },
-    { label: 'your nickname', text: sideA },
     { label: 'other side’s nickname', text: sideB },
   ]
   const checked = await screen(c, db, userId, { kind: 'case', caseID: id, fields })
@@ -421,6 +510,9 @@ courtRoutes.post('/court/cases', async (c) => {
       is_public: isPublic,
       judge,
       mode: twoSided ? 'both' : 'one',
+      flip_on: twoSided && body.flip !== false,
+      anonymous: anonymous ? 1 : 0,
+      statements_off: body.comments === false,
       voting_hours: hours,
       paused,
       opened_at: twoSided ? null : now,
@@ -491,10 +583,17 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   const { choice, firstChoice } = await readBody(c)
   if (!CHOICES.includes(choice as Choice)) return c.json({ error: 'invalid', message: 'Pick who’s guilty.' }, 400)
   // The Flip: the vote before the other side's story. Only the final choice counts.
-  const first = CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
+  const stop = await canVote(c, db, userId, [row.author_id, row.defendant_id])
+  if (stop) return c.json(stop.body, stop.status)
+  const first = flipRuns(row) && CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
   try {
-    await db.insert(votes).values({ case_id: row.id, user_id: userId, choice: choice as Choice, first_choice: first })
+    await db.insert(votes).values({ case_id: row.id, user_id: userId, choice: choice as Choice, first_choice: first, device: deviceOf(c) })
   } catch (err) {
+    // The same phone, another account.
+    if ((err as { constraint?: unknown } | null)?.constraint === 'votes_one_per_device') {
+      await suspect(c, db, userId, 'Tried to vote again on a case from a phone that already voted on it.')
+      return c.json({ error: 'already_voted', message: 'This phone already voted on this case. One person, one vote.' }, 409)
+    }
     return refused(c, err, {
       '23505': 'You already voted on this case. Votes are final.',
       CV001: 'Voting on this case has closed.',
@@ -646,7 +745,9 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
   try {
     // Mountain makes the judge firmer, molehill lighter and sillier. A tie is a molehill.
     const scale = (await caseStamps(db, [row])).get(row.id)?.scale ?? 'molehill'
-    const { sentence, serious } = await writeSentence(c.env, userId, sentencingCase(row, scale))
+    const counts = (await visibleTallies(db, [row.id], userId)).get(row.id)
+    if (!counts) return c.json({ case: await present(db, row, userId) })
+    const { sentence, serious } = await writeSentence(c.env, userId, sentencingCase(row, scale, counts))
     const first: Verdict = serious ? { sentence, serious } : { sentence, scale }
     // Two people can ask at once: the first sentence saved stands for both.
     await db
@@ -744,6 +845,55 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   return c.json({ ok: true })
 })
 
+// "This story is made up." Jurors who voted can say so. Enough of them, and the case leaves public view:
+// it stays in the filer's My cases, open to friends with the code. The owner hears about every one and can
+// put it back for good, so a group that just doesn't like someone can't keep them off.
+courtRoutes.post('/court/cases/:id/made-up', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row) return c.json(SEALED, 404)
+  if (!row.author_id || !row.is_public || isSide(row, userId)) return c.json({ error: 'forbidden', message: 'This case can’t be flagged.' }, 403)
+  const device = deviceOf(c)
+  if (!device) return c.json({ error: 'update', message: 'Update the app to flag a story.' }, 400)
+  const email = await needsEmail(db, userId)
+  if (email) return c.json(email.body, email.status)
+  const problem = await canFlagStory(db, userId, row.id)
+  if (problem) return c.json({ error: 'not_yet', message: problem }, 403)
+  await db.insert(storyFlags).values({ case_id: row.id, user_id: userId, device }).onConflictDoNothing()
+  if (row.flags_cleared) return c.json({ ok: true, hidden: false })
+  const [jurors] = await db.select({ n: sql<number>`count(*)::int` }).from(votes).where(eq(votes.case_id, row.id))
+  const flags = await flagCount(db, row.id)
+  if (flags < flagsNeeded(Number(jurors?.n ?? 0))) return c.json({ ok: true, hidden: false })
+  const [moved] = await db
+    .update(cases)
+    .set({ is_public: false, flagged_fiction: true, author_notice: 'made_up' })
+    .where(and(eq(cases.id, row.id), eq(cases.is_public, true)))
+    .returning({ id: cases.id })
+  if (moved) {
+    await pushFiler(c, db, row.id, 'made_up')
+    await flag(c, db, {
+      kind: 'case',
+      source: 'report',
+      caseID: row.id,
+      authorID: row.author_id,
+      excerpt: `${row.title}\n${row.story}`,
+      outcome: 'hidden',
+      category: 'made_up',
+      reason: `${flags} jurors thought this story was made up, so it’s out of public view. It’s still in your cases, and friends can join with the case code.`,
+      priority: 'normal',
+      status: 'open',
+      reporters: flags,
+    })
+    await alertOwner(
+      c.env,
+      'A story was flagged as made up',
+      `${flags} jurors flagged “${row.title}” as made up, so it left public view. The filer can still share it with friends.\n\nIf it looks fine to you, allow it on the Admin screen and it goes back for good.`,
+    )
+  }
+  return c.json({ ok: true, hidden: Boolean(moved) })
+})
+
 // Blocks whoever filed the case, without saying who that is. The filer blocks the other side.
 courtRoutes.post('/court/cases/:id/block', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
@@ -779,7 +929,7 @@ courtRoutes.get('/court/record', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   await settle(db)
-  const [mine, results, [profile], [filedRow]] = await Promise.all([
+  const [mine, results, [profile], [filedRow], mineScore] = await Promise.all([
     db
       .select({
         case_id: votes.case_id,
@@ -796,6 +946,7 @@ courtRoutes.get('/court/record', async (c) => {
     db.select({ matched: jurorResults.matched }).from(jurorResults).where(eq(jurorResults.user_id, userId)),
     db.select({ nickname: jurorProfiles.nickname }).from(jurorProfiles).where(eq(jurorProfiles.user_id, userId)),
     db.select({ filed: sql<number>`count(*)::int` }).from(cases).where(eq(cases.author_id, userId)),
+    allTime(db, userId),
   ])
   const tallies = await visibleTallies(db, mine.map((m) => m.case_id), userId)
   const split: Record<Choice, number> = { side_a: 0, side_b: 0, both: 0, no_one: 0 }
@@ -813,12 +964,16 @@ courtRoutes.get('/court/record', async (c) => {
     history.push({ id: m.case_id, title: m.title, choice, share, total, ruling: m.ruling, sideA: m.sideA, sideB: m.sideB })
   }
   const matched = results.filter((r) => r.matched).length
+  const score = mineScore[0]?.score ?? 0
   return c.json({
     votes: history.length,
     filed: Number(filedRow?.filed ?? 0),
     split,
     counted: results.length,
-    ...jurorStanding(matched, results.length),
+    // Shown as a fun fact. It earns nothing.
+    match: results.length ? Math.round((matched / results.length) * 100) : null,
+    score,
+    rank: rankFor(score),
     nickname: profile?.nickname ?? null,
     mostControversial,
     history: history.slice(0, 30),
@@ -861,6 +1016,9 @@ courtRoutes.delete('/court/me', async (c) => {
   await db.delete(caseShares).where(eq(caseShares.user_id, userId))
   await db.delete(jurorResults).where(eq(jurorResults.user_id, userId))
   await db.delete(jurorProfiles).where(eq(jurorProfiles.user_id, userId))
+  await db.delete(courtPasses).where(eq(courtPasses.user_id, userId))
+  await db.delete(storyFlags).where(eq(storyFlags.user_id, userId))
+  await db.delete(accountDevices).where(eq(accountDevices.user_id, userId))
   await db.delete(judgePurchases).where(eq(judgePurchases.user_id, userId))
   await db.delete(blocks).where(or(eq(blocks.user_id, userId), eq(blocks.blocked_id, userId)))
   await db.delete(statementAgrees).where(or(eq(statementAgrees.user_id, userId), eq(statementAgrees.author_id, userId)))

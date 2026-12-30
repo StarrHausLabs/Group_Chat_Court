@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Button } from 'heroui-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -84,6 +85,9 @@ export function VoteGrid({ names, onVote, busy, cta = 'Cast my final vote', note
         </Button>
       ) : null}
       <Text className="px-1 text-center text-xs text-muted">{note}</Text>
+      <Pressable testID="how-votes-count" accessibilityRole="link" onPress={() => router.push('/rules?part=votes')}>
+        <Text className="text-center text-xs font-semibold text-foreground underline">How votes are counted</Text>
+      </Pressable>
     </View>
   );
 }

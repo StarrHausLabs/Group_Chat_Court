@@ -15,7 +15,9 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       density: 'cozy',
+      vibrationOn: true,
       setDensity: (density) => set({ density }),
+      setVibrationOn: (vibrationOn) => set({ vibrationOn }),
     }),
     {
       name: 'settings',

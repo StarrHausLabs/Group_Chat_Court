@@ -66,8 +66,8 @@ const EDIT: Partial<Record<Category, string>> = {
   hate: 'Attacks on who someone is aren’t allowed here.',
   sexual: 'Sexual or intimate topics aren’t allowed. Keep it PG.',
   harassment: 'Name-calling, pile-ons and blackmail aren’t allowed. Describe what happened instead.',
-  full_name: 'Use a nickname or “my roommate” instead of anyone’s full name.',
-  private_info: 'Leave out phone numbers, addresses, emails, handles and private messages or photos.',
+  full_name: 'Leave out real names. Use a made-up name or “my roommate” instead.',
+  private_info: 'Leave out phone numbers, addresses, emails, handles, workplaces, schools and private messages or photos.',
   danger: 'Threats and violence aren’t allowed, even as a joke.',
 }
 
@@ -136,15 +136,20 @@ const WORDS: [Category, RegExp][] = [
   ['harassment', /\b(everyone go (?:after|spam|report)|let'?s all (?:go after|spam)|dox\w*|or i(?:'ll| will) (?:post|leak|share|tell everyone)|nobody loves you|everyone hates you|you should(?:n'?t)? (?:die|exist|be alive))\b/],
 ]
 
+// Juror statements may swear. These are aimed at people, so they never pass.
+const ABUSE = /\b(cunts?|whores?|sluts?|bitch(?!ing\b)\w*|biatch|skank\w*|twats?|stfu|gtfo|(?:f+u+c*k+|fck|fuk) (?:you|u|off|him|her|them)|(?:you|he|she|they)(?:['’]?(?:re|s)| are| is) (?:an? |such an? )(?:\w+ )?(?:assholes?|dickhead|bastard|prick|wanker|piece of shit))\b/
+
 const HANDLE = /(?:^|\s)@[a-z0-9_.]{3,30}\b|\b(?:instagram|tiktok|facebook|snapchat|twitter|x|linkedin)\.com\/\S+|\bsnap(?:chat)?:\s*\S+/i
 const ID_NUMBER = /\b\d{3}-\d{2}-\d{4}\b|\b(?:\d[ -]?){13,16}\b/
 
 /** The first rule a field breaks by the word list alone, or null. */
-export function wordCheck(fields: Field[]): Check | null {
+export function wordCheck(fields: Field[], kind?: Kind): Check | null {
   for (const f of fields) {
     if (!f.text) continue
     const text = normalize(f.text)
+    if (kind === 'statement' && ABUSE.test(text)) return { category: 'harassment', field: f.label, reason: 'Word list: degrading names', priority: 'high' }
     for (const [category, pattern] of WORDS) {
+      if (category === 'profanity' && kind === 'statement') continue
       if (pattern.test(text)) return { category, field: f.label, reason: `Word list: ${category}`, priority: URGENT.includes(category) ? 'urgent' : 'normal' }
     }
     if (hasContactInfo(f.text) || HANDLE.test(f.text) || ID_NUMBER.test(f.text)) {
@@ -186,12 +191,12 @@ Pick ONE category:
 - politics_religion: politics or religion.
 - money: a money dispute over $100.
 - minor: a case about a child or anyone under 18 (a pet is fine).
-- full_name: accuses or names someone by their full first and last name. First names and nicknames are fine.
-- private_info: phone numbers, addresses, emails, social handles, ID numbers, or someone's private messages or photos.
-- profanity: strong profanity, sexual insults or degrading names, in any language or disguised with symbols, spacing or misspelling.
+- full_name: ${kind === 'nickname' ? 'is just someone\'s real first or last name, or names a real person or celebrity. A made-up username that plays on a name, like "SaltySam", is fine.' : 'uses a real person\'s first or last name. Usernames, made-up names like "FridgeRaider" and words like "my roommate" are fine.'}
+- private_info: phone numbers, addresses, emails, social handles, ID numbers, the name of someone's workplace or school, anything else that would let a stranger work out who this is, or someone's private messages or photos.
+${kind === 'statement' ? '- profanity: never pick this here. Swearing is allowed in statements by these adults, as long as it isn\'t aimed at a person.' : '- profanity: strong profanity, sexual insults or degrading names, in any language or disguised with symbols, spacing or misspelling.'}
 - hate: the WRITER uses slurs or dehumanizing language, or attacks someone based on race, ethnicity, religion, gender, gender identity, sexual orientation, disability, age, immigration status or body, in any language or disguised. Someone describing hurtful remarks made TO them (without repeating a slur) is too_serious, not hate.
 - sexual: sexual or intimate topics or bodies.
-- harassment: targeting someone repeatedly, telling others to go after someone, blackmail, threats to expose someone.
+- harassment: insulting or degrading a person instead of what they did, targeting someone repeatedly, telling others to go after someone, blackmail, threats to expose someone.
 - danger: the writer threatens violence, mentions weapons to hurt someone, or stalks someone. Clear jokes about food or chores are not danger.
 - at_risk: the writer or someone they mention may be in danger: abuse, violence against them, self-harm, suicide, or a child at risk.
 - unsure: you can't tell.
@@ -224,7 +229,7 @@ function parseCheck(text: string, labels: string[]): Check | null {
 export async function checkContent(env: HonoEnv['Bindings'], subject: string, kind: Kind, fields: Field[]): Promise<Check> {
   const present = fields.filter((f) => f.text && f.text.trim())
   if (!present.length) return { category: 'ok', field: null, reason: '', priority: 'low' }
-  const listed = wordCheck(present)
+  const listed = wordCheck(present, kind)
   if (listed) return listed
   const prompt = moderationPrompt(kind, present)
   const base = `mod-${kind}-${(await sha256Hex(prompt)).slice(0, 40)}-${crypto.randomUUID().slice(0, 8)}`

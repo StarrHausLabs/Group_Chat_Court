@@ -1,5 +1,6 @@
 import { Alert, Platform } from 'react-native';
-import { Presets } from 'react-native-pulsar';
+
+import { buzz } from '@/lib/haptics';
 
 type ConfirmDeleteOptions = {
   /** Dialog title, e.g. "Delete workout?". */
@@ -20,7 +21,7 @@ type ConfirmDeleteOptions = {
  *   onPress={() => confirmDelete({ title: 'Delete workout?', onConfirm: () => removeWorkout(id) })}
  */
 export function confirmDelete({ title = 'Delete?', message, confirmLabel = 'Delete', onConfirm }: ConfirmDeleteOptions): void {
-  Presets.System.notificationWarning();
+  buzz.warning();
   ask(title, message, confirmLabel, 'destructive', onConfirm);
 }
 

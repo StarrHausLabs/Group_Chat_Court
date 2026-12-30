@@ -6,6 +6,7 @@ import type { Judge } from '@/features/court/types/court';
 import { CATEGORIES, JUDGES } from '@/features/court/utils/verdicts';
 import { explainRefusal, withConsent } from '@/features/court/utils/refusal';
 import { useNotifications } from '@/features/notifications/notification-context';
+import { useUsernameStore } from '@/features/username/store/username-store';
 import { confirmAction, explain } from '@/lib/confirm';
 
 const DEFAULT_PUBLIC_HOURS = 72;
@@ -16,11 +17,14 @@ export function useFileCaseScreen() {
   const [title, setTitle] = useState('Am I wrong for ');
   const [story, setStory] = useState('');
   const [evidence, setEvidence] = useState('');
-  const [sideA, setSideA] = useState('');
+  const username = useUsernameStore((s) => s.name);
   const [sideB, setSideB] = useState('');
   const { offerOnce } = useNotifications();
   const [twoSided, setTwoSided] = useState(true);
+  const [flip, setFlip] = useState(true);
   const [isPublic, setPublic] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
+  const [comments, setComments] = useState(true);
   const [votingHours, setVotingHours] = useState<number | null>(null);
   const [judge, setJudge] = useState<Judge>('main');
   const [error, setError] = useState<string | null>(null);
@@ -42,10 +46,12 @@ export function useFileCaseScreen() {
         story: story.trim(),
         evidence: evidence.trim(),
         category,
-        sideA: sideA.trim(),
         sideB: sideB.trim(),
         twoSided,
+        flip,
         isPublic,
+        anonymous,
+        comments,
         votingHours,
         judge,
       };
@@ -64,11 +70,11 @@ export function useFileCaseScreen() {
     setError(null);
     if (title.trim().length < 8) return setError('Give your case a question the jury can answer.');
     if (story.trim().length < 20) return setError('Tell the court what happened in a few sentences.');
-    if (!sideA.trim() || !sideB.trim()) return setError('Give both sides a nickname.');
-    if (sideA.trim().toLowerCase() === sideB.trim().toLowerCase()) return setError('The two sides need different nicknames.');
+    if (!sideB.trim()) return setError('Give the other side a silly name.');
+    if (username && username.toLowerCase() === sideB.trim().toLowerCase()) return setError('Give the other side a name that isn’t yours.');
     confirmAction({
       title: 'Before you post',
-      message: 'Check that you left out real full names, phone numbers, addresses and workplaces, for you and for everyone in the story.',
+      message: 'Check that you left out real names, phone numbers, addresses, workplaces and schools, for you and for everyone in the story.',
       confirmLabel: 'It’s clean, file it',
       onConfirm: file,
     });
@@ -83,14 +89,19 @@ export function useFileCaseScreen() {
     setStory,
     evidence,
     setEvidence,
-    sideA,
-    setSideA,
+    username,
     sideB,
     setSideB,
     twoSided,
     setTwoSided,
+    flip,
+    setFlip,
     isPublic,
     choosePublic,
+    anonymous,
+    setAnonymous,
+    comments,
+    setComments,
     votingHours,
     setVotingHours,
     judge,

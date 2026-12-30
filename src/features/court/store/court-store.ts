@@ -59,13 +59,14 @@ interface CourtState extends CourtData {
   countShare: (id: string) => Promise<void>;
   approveCard: (id: string, ok: boolean) => Promise<void>;
   report: (id: string, reason?: string) => Promise<void>;
+  /** True when this flag was the one that took the case out of public view. */
+  flagMadeUp: (id: string) => Promise<boolean>;
   block: (id: string) => Promise<void>;
   requestRemoval: (id: string, reason: string) => Promise<void>;
   deleteCase: (id: string) => Promise<void>;
   fileCase: (input: NewCaseInput) => Promise<{ courtCase: CourtCase; held: string | null }>;
   join: (code: string) => Promise<string>;
   claim: (key: string) => Promise<string>;
-  saveNickname: (nickname: string) => Promise<void>;
   setOwnedJudges: (owned: Judge[]) => void;
   markSeated: () => void;
   reset: () => void;
@@ -197,6 +198,11 @@ export const useCourtStore = create<CourtState>()(
           await apiPost(`/court/cases/${id}/report`, { reason });
           drop(id);
         },
+        flagMadeUp: async (id) => {
+          const { hidden } = await apiPost<{ hidden: boolean }>(`/court/cases/${id}/made-up`);
+          if (hidden) set({ hot: {} });
+          return hidden;
+        },
         block: async (id) => {
           await apiPost(`/court/cases/${id}/block`);
           drop(id);
@@ -220,11 +226,6 @@ export const useCourtStore = create<CourtState>()(
         claim: async (key) => {
           const { id } = await apiPost<{ id: string }>('/court/claim', { key });
           return id;
-        },
-        saveNickname: async (nickname) => {
-          const saved = await apiPost<{ nickname: string | null }>('/jurors/me', { nickname });
-          const record = get().record;
-          if (record) set({ record: { ...record, nickname: saved.nickname } });
         },
         setOwnedJudges: (owned) => set({ ownedJudges: owned }),
         markSeated: () => set({ seatedCelebrated: true }),

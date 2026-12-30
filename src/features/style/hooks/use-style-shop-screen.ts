@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { pressHaptic } from '@/components/pressable';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
+import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { AppTheme, CardLook, StyleItem } from '@/features/style/types/style';
 import { STYLE_PRODUCT_IDS, isOwned } from '@/features/style/utils/catalog';
@@ -10,7 +11,7 @@ import { ALL_ACCESS } from '@/lib/purchases';
 /** The Style Shop: try a theme free across the whole app, buy it, or switch to one you own. */
 export function useStyleShopScreen() {
   const shop = usePurchases([ALL_ACCESS, ...STYLE_PRODUCT_IDS]);
-  const owned = useStyleStore((s) => s.owned);
+  const owned = useOwnedStyles();
   const theme = useStyleStore((s) => s.theme);
   const preview = useStyleStore((s) => s.preview);
   const cardLook = useStyleStore((s) => s.cardLook);

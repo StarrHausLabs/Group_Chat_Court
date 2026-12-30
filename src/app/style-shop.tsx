@@ -9,16 +9,19 @@ import { BackLink } from '@/features/court/components/back-link';
 import { SerifText } from '@/features/court/components/serif-text';
 import { CardPreview } from '@/features/style/components/card-preview';
 import { AllAccessCard } from '@/features/purchases/components/all-access-card';
+import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
+import { useCourtPass } from '@/features/rewards/hooks/use-court-pass';
 import { CourtHoursPicker } from '@/features/style/components/court-hours';
 import { ThemeSwatch } from '@/features/style/components/theme-swatch';
 import { useStyleShopScreen } from '@/features/style/hooks/use-style-shop-screen';
-import { CARD_LOOKS, PAID_THEMES } from '@/features/style/utils/catalog';
+import { CARD_LOOKS, PAID_THEMES, THEME_LOOKS } from '@/features/style/utils/catalog';
 import { SAMPLE_CASE } from '@/features/style/utils/sample-case';
 
 const NOW = Date.now();
 
 export default function StyleShopScreen() {
   const s = useStyleShopScreen();
+  const ownedLabel = useCourtPass() > 0 ? 'Open with your pass' : 'Owned';
 
   return (
     <View className="flex-1 bg-background">
@@ -30,6 +33,8 @@ export default function StyleShopScreen() {
           </Text>
           <Text className="text-base leading-6 text-muted">One-time purchases. Try any theme free across the whole app before you buy.</Text>
         </View>
+
+        <CourtPassCard />
 
         <AllAccessCard shop={s.shop} />
 
@@ -56,15 +61,16 @@ export default function StyleShopScreen() {
             const trying = s.preview === t.id;
             return (
               <Card key={t.id}>
-                <View className="flex-row items-center gap-4">
-                  <ThemeSwatch theme={t.id} />
-                  <View className="flex-1 gap-1">
-                    <SerifText className="text-xl text-foreground">{t.name}</SerifText>
-                    <Text className="text-sm leading-5 text-muted">{t.blurb}</Text>
-                  </View>
+                <View className="flex-row flex-wrap gap-3">
+                  <ThemeSwatch theme={THEME_LOOKS[t.id].day} />
+                  <ThemeSwatch theme={THEME_LOOKS[t.id].night} />
+                </View>
+                <View className="gap-1">
+                  <SerifText className="text-xl text-foreground">{t.name}</SerifText>
+                  <Text className="text-sm leading-5 text-muted">{`${t.blurb} Day and night versions included.`}</Text>
                 </View>
                 <View className="flex-row items-center justify-between gap-3">
-                  <Text className="text-sm font-semibold text-foreground">{owned && t.productID ? 'Owned' : s.priceLabel(t)}</Text>
+                  <Text className="text-sm font-semibold text-foreground">{owned && t.productID ? ownedLabel : s.priceLabel(t)}</Text>
                   <View className="flex-row gap-2">
                     {owned ? (
                       <Button testID={`theme-use-${t.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useTheme(t.id)}>
@@ -104,7 +110,7 @@ export default function StyleShopScreen() {
                   <Text className="text-xs leading-4 text-muted" numberOfLines={2}>
                     {l.blurb}
                   </Text>
-                  <Text className="text-sm font-semibold text-foreground">{owned && l.productID ? 'Owned' : s.priceLabel(l)}</Text>
+                  <Text className="text-sm font-semibold text-foreground">{owned && l.productID ? ownedLabel : s.priceLabel(l)}</Text>
                   {owned ? (
                     <Button testID={`look-use-${l.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useLook(l.id)}>
                       {inUse ? 'In use' : 'Use'}

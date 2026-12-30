@@ -2,9 +2,9 @@ import type { AppTheme, CardLook, CourtHours, StyleItem, StyleProductID } from '
 
 export const THEMES: StyleItem<AppTheme>[] = [
   { id: 'classic', name: 'Night Session', blurb: 'Black and gold after dark, cream and gold by day. Always free.', productID: null, listPrice: 'Free' },
-  { id: 'drama', name: 'Courtroom Drama', blurb: 'Black and deep red, for the big objections.', productID: 'theme_drama', listPrice: '$1.99' },
+  { id: 'drama', name: 'Courtroom Drama', blurb: 'Deep red, for the big objections.', productID: 'theme_drama', listPrice: '$1.99' },
   { id: 'midnight', name: 'Midnight', blurb: 'Navy and silver, calm after the verdict.', productID: 'theme_midnight', listPrice: '$1.99' },
-  { id: 'soft', name: 'Soft Launch', blurb: 'Cream and rose, gentle on the eyes.', productID: 'theme_soft', listPrice: '$1.99' },
+  { id: 'soft', name: 'Soft Launch', blurb: 'Rose and cream, gentle on the eyes.', productID: 'theme_soft', listPrice: '$1.99' },
 ];
 
 /** The Style Shop shows the free look as its own card. */
@@ -21,8 +21,16 @@ export const STYLE_PRODUCT_IDS: StyleProductID[] = [...THEMES, ...CARD_LOOKS].fl
 
 const SESSION = { auto: 'system', day: 'light', night: 'dark' } as const;
 
-/** The Uniwind theme to paint. The free look is Day Session (light) or Night Session (dark). */
-export const uniwindTheme = (theme: AppTheme, hours: CourtHours) => (theme === 'classic' ? SESSION[hours] : theme);
+/** Every paid theme comes in a day and a night version too. */
+export const THEME_LOOKS = {
+  drama: { day: 'drama-day', night: 'drama' },
+  midnight: { day: 'midnight-day', night: 'midnight' },
+  soft: { day: 'soft', night: 'soft-night' },
+} as const;
+
+/** The Uniwind theme to paint. On Auto, `phoneDark` picks between a paid theme's day and night. */
+export const uniwindTheme = (theme: AppTheme, hours: CourtHours, phoneDark: boolean) =>
+  theme === 'classic' ? SESSION[hours] : THEME_LOOKS[theme][hours === 'auto' ? (phoneDark ? 'night' : 'day') : hours];
 
 /** Card looks are Uniwind themes too, applied only inside the card. Classic is always the original black and gold. */
 export const CARD_THEME = { classic: 'dark', tabloid: 'tabloid', news: 'news', movie: 'movie' } as const;

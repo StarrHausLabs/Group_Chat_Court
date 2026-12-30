@@ -4,9 +4,11 @@ import { router } from 'expo-router';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { ConfirmEmailCard } from '@/features/auth/components/confirm-email-card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { StreakStrip } from '@/features/rewards/components/streak-strip';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
@@ -30,6 +32,7 @@ const NEWS: Record<News, string> = {
   private: 'The other side asked to keep this private.',
   expired: 'Your summons ran out of time.',
   ruled: 'The jury has spoken. Open it for the judge’s sentence.',
+  made_up: 'Hidden from the public. Tap to see why.',
 };
 
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];
@@ -77,6 +80,10 @@ export default function CourtScreen() {
             </Pressable>
           ))}
         </ScrollView>
+
+        <ConfirmEmailCard />
+
+        <StreakStrip />
 
         {news.length ? (
           <Section title="News from the court">

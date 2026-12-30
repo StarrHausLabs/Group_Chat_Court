@@ -1,6 +1,6 @@
 Mountain v. Molehill lets friends settle small disagreements. Someone files a case, friends vote as the jury, and only the jury's votes decide the verdict. After voting closes, an AI model on our server writes a light-hearted sentence that follows the jury's verdict. The AI never decides who is guilty.
 
-Sign-in: create an account on the first screen with any name, email and a password of 8+ characters, and accept the court rules. Email and password is the only sign-in.
+Sign-in: create an account on the first screen with any email and a password of 8+ characters, accept the court rules, then pick a username (no real names). Email and password is the only sign-in.
 
 To review:
 1. Home: vote on the Case of the Day. If you find someone guilty, one more choice appears right there: is it a Mountain (a big deal) or a Molehill (a small one)? Then the results show. Under "Got a case code?" you can enter a 6-character code to join a friend's case as a juror.
@@ -12,5 +12,9 @@ To review:
 Notifications: permission is never requested at launch. The app asks only after the user votes or files a case, or taps Turn on in Profile > Notifications.
 
 Safety: users agree to the rules at sign-up; text is filtered; cases can be reported from the case screen; users can be blocked; serious cases get no sentence and are hidden for review by the developer.
+
+Weekly race: free to enter, points come only from voting. The top 3 get a 7-day in-app pass with no cash value. Official rules are in Profile > Rules of the court, and say Apple is not a sponsor.
+
+Rewarded ads: always optional. One video opens judges, themes and card styles for 30 minutes.
 
 Purchases: optional one-time, non-consumable in-app purchases unlock extra judges, themes and card styles, one at a time or all together with All Access. They are found in Profile under Judges and Style Shop, and appear once the products are available in the store. There are no ads in this version. Sharing and the free judge are always available.

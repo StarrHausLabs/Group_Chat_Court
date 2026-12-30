@@ -15,6 +15,7 @@ const base: SentencingCase = {
   rebuttalB: null,
   ruling: 'side_a',
   scale: 'molehill',
+  votes: { total: 10, winning: 8, percent: 80, mood: 'strong' },
 }
 
 describe('isSafeSentence', () => {
@@ -53,8 +54,8 @@ describe('sentencePrompt', () => {
   it('tells the judge what the jury decided', () => expect(sentencePrompt(base)).toContain('The jury found Fry Thief GUILTY'))
   it('keeps the same rules for the rude judge', () => {
     const prompt = sentencePrompt({ ...base, judge: 'rude' })
-    expect(prompt).toContain('You never mock the person')
-    expect(prompt).toContain("Never insult anyone's looks, body, intelligence or identity")
+    expect(prompt).toContain('Never the person, their looks, intelligence, background or identity')
+    expect(prompt).toContain("Joke about the behavior only. Never about anyone's looks")
   })
   it('asks for a lighter sentence when one side was heard', () => expect(sentencePrompt({ ...base, storyB: null })).toContain('Only one side was heard'))
 })

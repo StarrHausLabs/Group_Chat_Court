@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Presets } from 'react-native-pulsar';
 
 import { useCourtStore } from '@/features/court/store/court-store';
 import type { AvatarPart, AvatarParts } from '@/features/court/types/avatar';
 import { DEFAULT_AVATAR, randomAvatar } from '@/features/court/utils/avatar';
+import { buzz } from '@/lib/haptics';
 
 export function useAvatarScreen() {
   const saved = useCourtStore((s) => s.avatar);
@@ -28,7 +28,7 @@ export function useAvatarScreen() {
   };
 
   const randomize = () => {
-    Presets.System.impactMedium();
+    buzz.medium();
     setMessage(null);
     setDraft(randomAvatar());
   };
@@ -38,7 +38,7 @@ export function useAvatarScreen() {
     setMessage(null);
     try {
       await useCourtStore.getState().saveAvatar(draft);
-      Presets.System.notificationSuccess();
+      buzz.success();
       setMessage('Saved. You’ll show up like this on the leaderboard.');
     } catch (e) {
       setMessage(e instanceof Error && e.message ? e.message : 'That avatar couldn’t be saved. Try again.');

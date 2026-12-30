@@ -1,6 +1,7 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
-import { Linking, RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, RefreshControl, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 
@@ -24,7 +25,7 @@ import { BadgeGrid } from '@/features/rewards/components/badge-grid';
 import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
-import { UsernameForm } from '@/features/username/components/username-form';
+import { FORM_ROOM, UsernameForm } from '@/features/username/components/username-form';
 import { useUsernameStore } from '@/features/username/store/username-store';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { buzz } from '@/lib/haptics';
@@ -62,7 +63,8 @@ export default function RecordScreen() {
 
   return (
     <View className="flex-1 bg-background">
-    <ScrollView
+    <KeyboardAwareScrollView
+      bottomOffset={FORM_ROOM}
       className="flex-1 bg-background"
       contentContainerClassName={padding}
       keyboardShouldPersistTaps="handled"
@@ -278,14 +280,14 @@ export default function RecordScreen() {
       {s.deleting ? (
         <Card>
           <Text className="text-sm text-foreground">Enter your password to delete your account and your personal data: cases, votes, statements and record. This can’t be undone.</Text>
-          <Input className="leading-none" secureTextEntry placeholder="Password" value={s.password} onChangeText={s.setPassword} />
+          <Input className="leading-none" testID="delete-password" secureTextEntry autoComplete="current-password" placeholder="Password" value={s.password} onChangeText={s.setPassword} />
           {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
           <Button variant="danger" onPress={() => (pressHaptic(), s.closeAccount())}>
             Delete my account
           </Button>
         </Card>
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
     <StatusBarScrim />
     </View>
   );

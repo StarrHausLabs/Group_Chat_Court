@@ -25,7 +25,7 @@ import {
   type Standing,
 } from '../court/rewards'
 import { DAY_MS, hasContactInfo, rankFor } from '../court/rules'
-import { HELD, accountHold, refusalBody, screen } from '../court/safety'
+import { HELD, accountHold, nicknameRefusal, refusalBody, screen } from '../court/safety'
 import { isFirstName, similarUsernames, usernameProblem } from '../court/usernames'
 import { createDb, type DB } from '../db/client'
 import { jurorAvatars, jurorProfiles } from '../db/schema'
@@ -125,6 +125,9 @@ jurorRoutes.get('/jurors/username', async (c) => {
   const name = (c.req.query('name') ?? '').trim()
   const problem = usernameProblem(name)
   if (problem) return c.json({ ok: false, message: problem, suggestions: isFirstName(name) ? await freeNames(db, name) : [] })
+  // Saving refuses these and counts it against them, so they hear it here first.
+  const refused = nicknameRefusal(name)
+  if (refused) return c.json({ ok: false, message: refused, suggestions: [] })
   const [row] = await db
     .select({ user_id: jurorProfiles.user_id })
     .from(jurorProfiles)

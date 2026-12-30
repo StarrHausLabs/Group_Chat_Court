@@ -4,12 +4,12 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
 import { SerifText } from '@/features/court/components/serif-text';
-import { UsernameForm } from '@/features/username/components/username-form';
+import { FORM_ROOM, UsernameForm } from '@/features/username/components/username-form';
 
 /** Shown once, right after joining, before anything else opens. */
 export default function UsernameScreen() {
   return (
-    <KeyboardAwareScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-12 pb-safe-offset-4 gap-6" keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView bottomOffset={FORM_ROOM} className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-12 pb-safe-offset-4 gap-6" keyboardShouldPersistTaps="handled">
       <View className="gap-2" testID="username-screen">
         <SerifText className="text-5xl text-gold">Who’s on the jury?</SerifText>
         <Text className="text-base leading-6 text-muted">

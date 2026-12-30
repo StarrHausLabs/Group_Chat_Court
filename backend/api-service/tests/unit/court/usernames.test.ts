@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { nicknameRefusal } from '../../../src/court/safety'
 import { isFirstName, similarUsernames, usernameProblem } from '../../../src/court/usernames'
 
 describe('usernames', () => {
@@ -10,4 +11,14 @@ describe('usernames', () => {
     expect(ideas.length).toBeGreaterThanOrEqual(3)
     for (const i of ideas) expect(usernameProblem(i)).toBeNull()
   })
+})
+
+describe('what the live check refuses beyond the shape', () => {
+  it.each(['fuck', 'shithead'])('refuses a word-list name without repeating it: %s', (n) => {
+    const message = nicknameRefusal(n)
+    expect(message).toMatch(/court rules/)
+    expect(message).not.toContain(n)
+  })
+  it('refuses a phone number', () => expect(nicknameRefusal('call5551234567')).toMatch(/contact details/))
+  it.each(['FryThief', 'SaltyWalrus99', 'JordanOfFries', 'PettyOtter4471'])('leaves %s alone', (n) => expect(nicknameRefusal(n)).toBeNull())
 })

@@ -5,4 +5,6 @@ export interface UsernameCheck {
   ok: boolean;
   message: string;
   suggestions: string[];
+  /** It didn't go through, but the name may be fine: they can try again. */
+  retry?: boolean;
 }

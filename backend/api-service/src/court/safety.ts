@@ -159,6 +159,14 @@ export function wordCheck(fields: Field[], kind?: Kind): Check | null {
   return null
 }
 
+/** Why saving would refuse this username, from the word list alone: no AI, nothing recorded. Never repeats the name back. */
+export function nicknameRefusal(name: string): string | null {
+  const hit = wordCheck([{ label: 'username', text: name }], 'nickname')
+  if (!hit) return null
+  if (hit.category === 'private_info') return 'Pick a username without contact details.'
+  return 'That one breaks the court rules. Try another.'
+}
+
 // ── The AI read ────────────────────────────────────────────────────────────
 
 const CATEGORIES: Category[] = [

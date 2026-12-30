@@ -35,8 +35,9 @@ export const useUsernameStore = create<UsernameState>()(
           set({ name: me.nickname, listed: me.listed, status: 'set' });
           return null;
         } catch (e) {
-          const suggestions = e instanceof ApiError ? (e.body.suggestions ?? []) : [];
-          return { ok: false, message: e instanceof Error ? e.message : 'That didn’t save. Try again.', suggestions };
+          if (!(e instanceof ApiError)) return { ok: false, retry: true, message: 'You look offline. Check your connection and try again.', suggestions: [] };
+          if (e.status >= 500) return { ok: false, retry: true, message: 'That didn’t save. Try again.', suggestions: [] };
+          return { ok: false, message: e.message, suggestions: e.body.suggestions ?? [] };
         }
       },
       setListed: async (listed) => {

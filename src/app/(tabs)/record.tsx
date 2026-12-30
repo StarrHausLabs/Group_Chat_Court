@@ -1,7 +1,8 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
+import { useRef } from 'react';
 import { Linking, RefreshControl, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 
@@ -61,9 +62,13 @@ export default function RecordScreen() {
       </View>
     ) : null;
 
+  const scroll = useRef<KeyboardAwareScrollViewRef>(null);
+  const showEnd = () => requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: true }));
+
   return (
     <View className="flex-1 bg-background">
     <KeyboardAwareScrollView
+      ref={scroll}
       bottomOffset={FORM_ROOM}
       className="flex-1 bg-background"
       contentContainerClassName={padding}
@@ -278,6 +283,8 @@ export default function RecordScreen() {
       </Section>
 
       {s.deleting ? (
+        // It opens at the very end of the page, so bring it into view.
+        <View onLayout={showEnd}>
         <Card>
           <Text className="text-sm text-foreground">Enter your password to delete your account and your personal data: cases, votes, statements and record. This can’t be undone.</Text>
           <Input className="leading-none" testID="delete-password" secureTextEntry autoComplete="current-password" placeholder="Password" value={s.password} onChangeText={s.setPassword} />
@@ -286,6 +293,7 @@ export default function RecordScreen() {
             Delete my account
           </Button>
         </Card>
+        </View>
       ) : null}
     </KeyboardAwareScrollView>
     <StatusBarScrim />

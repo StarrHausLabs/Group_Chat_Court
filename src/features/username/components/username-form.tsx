@@ -10,7 +10,7 @@ import type { UsernameCheck } from '@/features/username/types/username';
 const MAX = 20;
 const PAUSE_MS = 450;
 /** Space a screen keeps under the focused field, so the answer, the suggestions and the button stay above the keyboard. */
-export const FORM_ROOM = 240;
+export const FORM_ROOM = 310;
 const UNCHECKED: UsernameCheck = { ok: false, retry: true, message: 'We couldn’t check that one. Look at your connection, or try saving it anyway.', suggestions: [] };
 
 interface UsernameFormProps {

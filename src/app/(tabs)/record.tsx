@@ -19,7 +19,7 @@ import { useAdsStore } from '@/features/ads/store/ads-store';
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
-import { RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
+import { SCORE_RULES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
 import { BadgeGrid } from '@/features/rewards/components/badge-grid';
 import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
@@ -127,7 +127,7 @@ export default function RecordScreen() {
           <View className="flex-row gap-3">
             {[
               { label: 'VOTES', value: String(r.votes) },
-              { label: 'MATCH', value: r.match === null ? 'TBD' : `${r.match}%` },
+              { label: 'SCORE', value: String(r.score) },
               { label: 'FILED', value: String(r.filed) },
             ].map((stat) => (
               <View key={stat.label} className="flex-1">
@@ -141,17 +141,11 @@ export default function RecordScreen() {
 
           <Card>
             <MonoText className="text-xs tracking-widest text-muted">YOUR RANK</MonoText>
-            <SerifText className="text-2xl font-bold text-foreground">{r.rank ?? 'Not ranked yet'}</SerifText>
-            {r.rebel ? (
-              <View className="self-start rounded-lg bg-guilty px-2.5 py-1">
-                <Text className="text-xs font-semibold text-danger-foreground">The Holdout</Text>
-              </View>
-            ) : null}
-            <Text className="text-sm leading-5 text-muted">
-              {r.rank
-                ? `Your vote matched the majority on ${r.match}% of ${r.counted} closed cases. Hung juries don’t count.`
-                : `${r.counted} of ${RANKED_VOTES} counted votes. A vote counts when its case closes without a hung jury.`}
-            </Text>
+            <SerifText className="text-2xl font-bold text-foreground">{r.rank}</SerifText>
+            <Text className="text-sm leading-5 text-foreground">{SCORE_RULES}</Text>
+            {r.match === null ? null : (
+              <Text className="text-sm leading-5 text-muted">{`Just for fun: you agree with the majority ${r.match}% of the time.`}</Text>
+            )}
           </Card>
 
           <CourtPassCard />

@@ -23,6 +23,8 @@ export function useFileCaseScreen() {
   const [twoSided, setTwoSided] = useState(true);
   const [flip, setFlip] = useState(true);
   const [isPublic, setPublic] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
+  const [comments, setComments] = useState(true);
   const [votingHours, setVotingHours] = useState<number | null>(null);
   const [judge, setJudge] = useState<Judge>('main');
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,8 @@ export function useFileCaseScreen() {
         twoSided,
         flip,
         isPublic,
+        anonymous,
+        comments,
         votingHours,
         judge,
       };
@@ -70,7 +74,7 @@ export function useFileCaseScreen() {
     if (username && username.toLowerCase() === sideB.trim().toLowerCase()) return setError('Give the other side a name that isn’t yours.');
     confirmAction({
       title: 'Before you post',
-      message: 'Check that you left out real full names, phone numbers, addresses and workplaces, for you and for everyone in the story.',
+      message: 'Check that you left out real names, phone numbers, addresses, workplaces and schools, for you and for everyone in the story.',
       confirmLabel: 'It’s clean, file it',
       onConfirm: file,
     });
@@ -94,6 +98,10 @@ export function useFileCaseScreen() {
     setFlip,
     isPublic,
     choosePublic,
+    anonymous,
+    setAnonymous,
+    comments,
+    setComments,
     votingHours,
     setVotingHours,
     judge,

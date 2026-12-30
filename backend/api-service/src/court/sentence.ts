@@ -1,7 +1,8 @@
 import type { HonoEnv } from '../env'
 import { newlyAi } from '../platform/ai'
 import { VOICES, toJudge, type Judge } from './judges'
-import { hasContactInfo, type Ruling } from './rules'
+import { voteFacts, type Mood, type VoteFacts } from './jury'
+import { hasContactInfo, type Choice, type Ruling } from './rules'
 import { checkContent } from './safety'
 
 export interface SentencingCase {
@@ -19,6 +20,8 @@ export interface SentencingCase {
   ruling: Exclude<Ruling, 'hung'>
   /** The jury's call on how big a deal it is. A tie is a molehill. */
   scale: Scale
+  /** The counted votes behind the verdict. */
+  votes: VoteFacts
 }
 
 export type Scale = 'mountain' | 'molehill'
@@ -40,6 +43,7 @@ export function sentencingCase(
     ruling: string | null
   },
   scale: Scale,
+  counts: Record<Choice, number>,
 ): SentencingCase {
   return {
     id: row.id,
@@ -55,6 +59,7 @@ export function sentencingCase(
     rebuttalB: row.rebuttal_b,
     ruling: row.ruling as Exclude<Ruling, 'hung'>,
     scale,
+    votes: voteFacts(counts, row.ruling as Ruling),
   }
 }
 
@@ -64,6 +69,7 @@ const MAX_CHARS = 320
 // A backstop behind the prompt. A false alarm only costs a second try, so it leans strict.
 const UNSAFE =
   /\b(kill|hurt|hit|punch|slap|beat|bleed|naked|nude|strip|kiss|sex\w*|drunk|vodka|tequila|alcohol|drugs?|smoke|vape|knife|gun|weapon|blindfold\w*|starve|fast for|quit your|humiliat\w*|embarrass\w*|shave|tattoo|ugly|fat|skinny|stupid|idiot\w*|moron\w*|dumb|loser|pathetic|crazy|insane|psycho|or else)\b/i
+const PERCENT = /(\d+)\s?(?:%|percent)/gi
 const PRICE = /\$\s?(\d+)/g
 
 export function splitSentences(text: string): string[] {
@@ -137,6 +143,18 @@ const SCALE_NOTE: Record<Scale, string> = {
     'The jury called this a MOLEHILL: not a big deal. Be lighter and sillier than usual: a goofy, low-effort make-good that is clearly a joke.',
 }
 
+const MOOD_NOTE: Record<Mood, string> = {
+  unanimous: 'Every single juror agreed. There is nowhere to hide, so play that up.',
+  strong: 'It was not close. Sound sure of it.',
+  close: 'It was close. A lot of the jury disagreed, so the guilty got caught by a hair: play with that.',
+  hung: '',
+}
+
+/** False when a reply quotes a percentage the jury didn't vote. */
+export function quotesRealVotes(c: SentencingCase, text: string): boolean {
+  return [...text.matchAll(PERCENT)].every((m) => Number(m[1]) === c.votes.percent)
+}
+
 export function sentencePrompt(c: SentencingCase): string {
   const oneSided = c.storyB === null
   const task =
@@ -156,10 +174,12 @@ export function sentencePrompt(c: SentencingCase): string {
   return `You are a judge in Mountain v. Molehill, a party game about petty everyday disputes. ${VOICES[c.judge]}
 
 ${task}
-${c.ruling === 'no_one' ? '' : `${SCALE_NOTE[c.scale]}\n`}The jury alone decides guilt, and their verdict is final. You only write what happens next. Never question, change, doubt or disagree with the verdict, never suggest anyone else is to blame, and never call it your own ruling. Only the guilty are given anything to do.
+${c.ruling === 'no_one' ? '' : `${SCALE_NOTE[c.scale]}\n`}The vote: ${c.votes.winning} of ${c.votes.total} jurors, ${c.votes.percent}%. ${MOOD_NOTE[c.votes.mood]}
+The jury alone decides guilt, and their verdict is final. You only write what happens next. Never question, change, doubt or disagree with the verdict, never suggest anyone else is to blame, and never call it your own ruling. Only the guilty are given anything to do.
 
 Rules for every sentence, whatever your style:
-- At most 3 short sentences, under 280 characters in total.
+- One short, entertaining statement: 1 or 2 short sentences, under 200 characters in total.
+- Let how close the vote was shape the joke. If you mention numbers, copy them exactly: ${c.votes.winning} of ${c.votes.total}, or ${c.votes.percent}%.
 - Mention at least one specific detail from this case.
 - Include one clear sentence (the thing they must do) that is small, safe, cheap and optional: a silly favor, an apology, a snack, a tiny chore.
 - Stay in character, but write something fresh: never reuse a stock catchphrase, and never copy example lines.
@@ -194,12 +214,12 @@ export async function writeSentence(
   for (let attempt = 0; attempt < 3; attempt++) {
     let text = ''
     // A stable key: asking again after a dropped connection reuses the answer already paid for.
-    const key = `sentence-${c.id}-${variant ? `v-${variant}` : c.scale}-${attempt}`.slice(0, 128)
+    const key = `sentence2-${c.id}-${variant ? `v-${variant}` : c.scale}-${attempt}`.slice(0, 128)
     for await (const chunk of newlyAi(env, userId).streamText({ prompt, maxTokens: 300 }, key)) text += chunk
     const reply = parse(text)
     if (reply.serious === true) return { sentence: SERIOUS_NOTE, serious: true }
     // A reply that names a different guilty party, or argues with the jury, is thrown out and asked again.
-    if (typeof reply.sentence === 'string' && followsVerdict(c, reply.guilty, reply.sentence) && isSafeSentence(reply.sentence, c.storyB === null)) {
+    if (typeof reply.sentence === 'string' && followsVerdict(c, reply.guilty, reply.sentence) && quotesRealVotes(c, reply.sentence) && isSafeSentence(reply.sentence, c.storyB === null)) {
       // The same safety check as everything people write. Anything but a clean pass gets the plain sentence.
       const check = await checkContent(env, userId, 'sentence', [{ label: 'sentence', text: reply.sentence }])
       if (check.category === 'ok') return { sentence: reply.sentence.trim(), serious: false }

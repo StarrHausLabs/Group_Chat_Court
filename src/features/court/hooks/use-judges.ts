@@ -6,6 +6,10 @@ import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { apiGet } from '@/lib/api';
 import { ALL_ACCESS } from '@/lib/purchases';
 
+/** The three judges sold together. The server unlocks the same three. */
+export const TRIO_PRODUCT = 'judge_trio';
+export const TRIO: Judge[] = ['sassy', 'comedian', 'rude'];
+
 interface JudgesReply {
   owned: Judge[];
   products: { judge: Judge; productId: string }[];
@@ -18,7 +22,7 @@ export function useJudges() {
   const [products, setProducts] = useState<JudgesReply['products']>([]);
   const [asked, setAsked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const shop = usePurchases([ALL_ACCESS, ...products.map((p) => p.productId)]);
+  const shop = usePurchases([ALL_ACCESS, TRIO_PRODUCT, ...products.map((p) => p.productId)]);
 
   useEffect(() => {
     let live = true;

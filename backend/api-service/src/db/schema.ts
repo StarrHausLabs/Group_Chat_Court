@@ -131,6 +131,10 @@ export const cases = apiSchema.table(
     share_ok_a: boolean('share_ok_a').notNull().default(false),
     // The Flip: jurors hear one side, vote, then hear the other. The filer can turn it off.
     flip_on: boolean('flip_on').notNull().default(true),
+    // Enough jurors called the story made up: out of public view, still open to friends.
+    flagged_fiction: boolean('flagged_fiction').notNull().default(false),
+    // The owner looked and put it back. Flags can't hide it again.
+    flags_cleared: boolean('flags_cleared').notNull().default(false),
     share_ok_b: boolean('share_ok_b').notNull().default(false),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -158,9 +162,15 @@ export const votes = apiSchema.table(
     first_choice: text('first_choice'),
     // Asked after the final vote: 'mountain' or 'molehill'.
     scale: text('scale'),
+    // The random code of the phone it came from: one vote per phone on a case.
+    device: text('device'),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('votes_user_idx').on(t.user_id) }),
+  (t) => ({
+    pk: primaryKey({ columns: [t.case_id, t.user_id] }),
+    userIdx: index('votes_user_idx').on(t.user_id),
+    perDevice: uniqueIndex('votes_one_per_device').on(t.case_id, t.device),
+  }),
 );
 
 export const reports = apiSchema.table('reports', {
@@ -254,6 +264,31 @@ export const jurorProfiles = apiSchema.table(
     listed: boolean('listed').notNull().default(true),
   },
   (t) => ({ username: uniqueIndex('juror_profiles_username').on(sql`lower(${t.nickname})`) }),
+);
+
+// Which phones an account has voted from. The code is random and made by the app.
+export const accountDevices = apiSchema.table(
+  'account_devices',
+  {
+    user_id: text('user_id').notNull(),
+    device: text('device').notNull(),
+    first_seen: timestamp('first_seen', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.user_id, t.device] }), deviceIdx: index('account_devices_device_idx').on(t.device) }),
+);
+
+// "This story is made up." One per juror per case.
+export const storyFlags = apiSchema.table(
+  'story_flags',
+  {
+    case_id: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    user_id: text('user_id').notNull(),
+    device: text('device').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('story_flags_user_idx').on(t.user_id) }),
 );
 
 // A Court Pass opens every judge, theme and card style for a while: from an ad, a streak or a top-3 week.

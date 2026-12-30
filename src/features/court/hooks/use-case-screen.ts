@@ -88,12 +88,13 @@ export function useCaseScreen(id: string) {
     rule();
   }, [judgeDue]);
 
-  const withMajority = Boolean(courtCase?.ruling && courtCase.ruling === courtCase.myVote);
+  // Any vote seats you. Being with the majority isn't what makes a juror.
+  const judged = Boolean(courtCase?.ruling && courtCase.myVote);
   useEffect(() => {
-    if (!withMajority || seatedCelebrated) return;
+    if (!judged || seatedCelebrated) return;
     setSeated(true);
     store.markSeated();
-  }, [withMajority, seatedCelebrated]);
+  }, [judged, seatedCelebrated]);
 
   /** Sends a vote or a scale call, then offers notifications once nothing is left to decide. */
   const decide = async (key: string, fn: () => Promise<unknown>, fallback: string) => {
@@ -128,7 +129,7 @@ export function useCaseScreen(id: string) {
       async () => {
         held = await store.makeStatement(id, text);
       },
-      'Your statement didn’t send.',
+      'Your comment didn’t send.',
     );
     if (ok && held) explain('Waiting for a quick review', held);
     return ok;
@@ -136,9 +137,9 @@ export function useCaseScreen(id: string) {
 
   const deleteStatement = () =>
     confirmDelete({
-      title: 'Delete your statement?',
+      title: 'Delete your comment?',
       message: 'You can’t add another one to this case.',
-      onConfirm: () => run('statement-delete', () => store.deleteStatement(id), 'Your statement wasn’t deleted.'),
+      onConfirm: () => run('statement-delete', () => store.deleteStatement(id), 'Your comment wasn’t deleted.'),
     });
 
   const agreeStatement = (key: string) => run(`agree-${key}`, () => store.agreeStatement(id, key), 'That didn’t count. Try again.');
@@ -150,7 +151,7 @@ export function useCaseScreen(id: string) {
       options: REPORT_REASONS,
       onPick: async (reason) => {
         if (await run('statement-report', () => store.reportStatement(id, st.key, reason), 'The report didn’t send.')) {
-          explain('Thanks for reporting', 'The court will review it. Statements with several reports are hidden until then.');
+          explain('Thanks for reporting', 'The court will review it. Comments with several reports are hidden until then.');
         }
       },
     });
@@ -158,19 +159,19 @@ export function useCaseScreen(id: string) {
   const blockJuror = (st: Statement) =>
     confirmDelete({
       title: 'Block this juror?',
-      message: 'You won’t see their statements or cases. They aren’t told.',
+      message: 'You won’t see their comments or cases. They aren’t told.',
       confirmLabel: 'Block',
       onConfirm: () => run('statement-block', () => store.blockStatement(id, st.key), 'The block didn’t go through.'),
     });
 
   const statementMore = (st: Statement) =>
-    chooseOne({ title: 'This statement', options: ['Report it', 'Block this juror'], onPick: (o) => (o === 'Report it' ? reportStatement(st) : blockJuror(st)) });
+    chooseOne({ title: 'This comment', options: ['Report it', 'Block this juror'], onPick: (o) => (o === 'Report it' ? reportStatement(st) : blockJuror(st)) });
 
   const toggleStatements = () => {
     const off = !courtCase?.statementsOff;
     confirmAction({
-      title: off ? 'Turn statements off?' : 'Turn statements back on?',
-      message: off ? 'Jurors can’t add statements and the ones already here are hidden.' : 'Jurors can explain their votes again.',
+      title: off ? 'Turn comments off?' : 'Turn comments back on?',
+      message: off ? 'Jurors can’t add comments and the ones already here are hidden.' : 'Jurors can explain their votes again.',
       confirmLabel: off ? 'Turn off' : 'Turn on',
       onConfirm: () => run('statements-off', () => store.setStatementsOff(id, off), 'That didn’t change. Try again.'),
     });
@@ -250,6 +251,28 @@ export function useCaseScreen(id: string) {
       onPick: (reason) => leave('report', () => store.report(id, reason), 'The report didn’t send.'),
     });
 
+  const flagMadeUp = () =>
+    confirmAction({
+      title: 'Think this story is made up?',
+      message: 'Only flag it if you really think it never happened. It’s not for stories or people you don’t like. If enough jurors agree, it leaves public view and the owner reviews it.',
+      confirmLabel: 'Flag it',
+      onConfirm: async () => {
+        let hidden = false;
+        const ok = await run(
+          'made-up',
+          async () => {
+            hidden = await store.flagMadeUp(id);
+          },
+          'The flag didn’t send. Try again.',
+        );
+        if (!ok) return;
+        explain('Thanks, it’s flagged', hidden ? 'Enough jurors agreed, so this case just left public view.' : 'It stays up unless enough jurors agree with you.');
+        if (hidden) refresh();
+      },
+    });
+
+  const explainVerified = () => router.push('/rules?part=truth');
+
   const blockPerson = () =>
     confirmDelete({
       title: courtCase?.role === 'plaintiff' ? 'Block the other side?' : 'Block whoever filed this?',
@@ -313,6 +336,8 @@ export function useCaseScreen(id: string) {
     takePrivate,
     removeCase,
     reportCase,
+    flagMadeUp,
+    explainVerified,
     blockPerson,
     askRemoval,
   };

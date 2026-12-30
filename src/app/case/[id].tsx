@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Button, Chip, TextArea } from 'heroui-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -13,7 +14,7 @@ import { Reveal } from '@/features/court/components/reveal';
 import { ScalePrompt } from '@/features/court/components/scale-prompt';
 import { StillSure } from '@/features/court/components/still-sure';
 import { ListRow } from '@/components/list-row';
-import { pressHaptic } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { BackLink } from '@/features/court/components/back-link';
 import { MonoText } from '@/features/court/components/mono-text';
@@ -79,7 +80,7 @@ export default function CaseScreen() {
                   {c.canAnswer && !s.closed ? (
                     <View className="gap-3">
                       <Text className="text-sm text-foreground">
-                        Are you {c.sideB}? Tell your side before you vote. Leave out full names, phone numbers, addresses and workplaces.
+                        Are you {c.sideB}? Tell your side before you vote. Leave out real names, phone numbers, addresses and workplaces.
                       </Text>
                       <TextArea placeholder="Here’s what actually happened…" value={s.draft} onChangeText={s.setDraft} />
                       <Button variant="secondary" onPress={() => (pressHaptic(), s.sendDefense())} isDisabled={s.busy === 'defense'}>
@@ -107,6 +108,12 @@ export default function CaseScreen() {
           <View className="gap-3">
             <SidesBadge sides={c.sides} />
             {c.byCourt ? <Text testID="by-court" className="text-xs font-semibold text-muted">Written by the court. No real people in this one.</Text> : null}
+            {c.verifiedAuthor ? (
+              <Pressable testID="verified-account" accessibilityRole="button" onPress={s.explainVerified} className="flex-row items-center gap-1 self-start">
+                <Ionicons name="checkmark-circle" size={14} color={Court.gold} />
+                <Text className="text-xs font-semibold text-muted">Verified account. Story not fact-checked</Text>
+              </Pressable>
+            ) : null}
             <View className="flex-row items-center gap-2">
               <MonoText className="text-xs tracking-widest text-muted">{caseNumber(c.id)}</MonoText>
               <Chip size="sm" variant="secondary">
@@ -134,6 +141,17 @@ export default function CaseScreen() {
             <Button testID="replay-clip" variant="secondary" onPress={() => (pressHaptic(), setReplay(true))}>
               Play the verdict clip
             </Button>
+          ) : null}
+
+          {c.flaggedFiction ? (
+            <Card>
+              <Text testID="flagged-fiction" className="text-base font-semibold text-foreground">Jurors thought this one was made up</Text>
+              <Text className="text-sm leading-5 text-muted">
+                {c.role === 'plaintiff'
+                  ? 'Enough of them flagged it, so it’s out of public view. It’s still yours, and friends can join with the case code. If it really happened, appeal from your Profile tab and the owner will take a look.'
+                  : 'It’s out of public view. Only people with the case code can see it.'}
+              </Text>
+            </Card>
           ) : null}
 
           {c.underReview ? (
@@ -220,7 +238,7 @@ export default function CaseScreen() {
               {s.seated ? (
                 <Card>
                   <MonoText className="text-xs tracking-widest text-innocent">SEATED ON THE JURY</MonoText>
-                  <Text className="text-base text-foreground">You voted with the majority. Welcome to the bench.</Text>
+                  <Text className="text-base text-foreground">The first case you judged is closed. Welcome to the bench.</Text>
                 </Card>
               ) : null}
 
@@ -313,6 +331,7 @@ export default function CaseScreen() {
               {c.role === 'plaintiff' || c.byCourt || c.isDaily ? null : (
                 <ListRow title="This case is about me" subtitle="Ask to have it removed" onPress={() => s.setRemoval(s.removal === null ? '' : null)} />
               )}
+              {c.role === 'juror' && c.isPublic && !c.byCourt && c.myVote ? <ListRow testID="made-up" title="I think this is made up" onPress={s.flagMadeUp} /> : null}
               {c.role === 'plaintiff' || c.isDaily ? null : <ListRow title="Report this case" onPress={s.reportCase} />}
               {c.byCourt || (c.isDaily && !c.isPublic) ? null : (
                 <ListRow title={c.role === 'plaintiff' ? 'Block the other side' : 'Block whoever filed this'} onPress={s.blockPerson} />

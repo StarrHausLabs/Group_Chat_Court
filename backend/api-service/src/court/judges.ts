@@ -1,12 +1,16 @@
 import type { DB } from '../db/client'
 import { judgeSettings } from '../db/schema'
 
-export const PAID_JUDGES = ['sassy', 'rude', 'mom', 'grandma', 'hr', 'reunion', 'king', 'sports', 'therapist'] as const
+export const PAID_JUDGES = ['sassy', 'comedian', 'rude', 'detective', 'mom', 'grandma', 'hr', 'reunion', 'king', 'sports', 'therapist'] as const
 export type PaidJudge = (typeof PAID_JUDGES)[number]
 export type Judge = 'main' | PaidJudge
 
 /** Built and sellable, but off until an admin switches them on. */
-export const HIDDEN_JUDGES: readonly PaidJudge[] = ['hr', 'reunion', 'king', 'sports', 'therapist']
+export const HIDDEN_JUDGES: readonly PaidJudge[] = ['detective', 'mom', 'grandma', 'hr', 'reunion', 'king', 'sports', 'therapist']
+
+/** The three judges on sale at launch, sold together for less than one by one. */
+export const TRIO_PRODUCT = 'judge_trio'
+export const TRIO: readonly PaidJudge[] = ['sassy', 'comedian', 'rude']
 
 export function isPaidJudge(value: unknown): value is PaidJudge {
   return (PAID_JUDGES as readonly unknown[]).includes(value)
@@ -17,10 +21,12 @@ export function toJudge(value: unknown): Judge {
   return isPaidJudge(value) ? value : 'main'
 }
 
-/** Product IDs to create in App Store Connect and Google Play, as one-time $0.99 purchases. */
+/** Product IDs to create in App Store Connect and Google Play, as one-time $1.99 purchases. TRIO_PRODUCT is $3.99. */
 export const PRODUCT_IDS: Record<PaidJudge, string> = {
   sassy: 'judge_sassy',
+  comedian: 'judge_comedian',
   rude: 'judge_rude',
+  detective: 'judge_detective',
   mom: 'judge_mom',
   grandma: 'judge_grandma',
   hr: 'judge_hr',
@@ -33,7 +39,9 @@ export const PRODUCT_IDS: Record<PaidJudge, string> = {
 export const VOICES: Record<Judge, string> = {
   main: 'You are The Judge: firm but funny. Dry, blunt and unimpressed. You speak in short sentences.',
   sassy: 'You are Sassy: quick, dramatic and full of playful side-eye, like a friend who cannot believe what she just heard.',
-  rude: 'You are Rude: harsh and impatient, roasting the BEHAVIOR in this case only. Never the person, their looks, intelligence, background or identity.',
+  comedian: 'You are the Comedian: quick setups, sharp punchlines, playful exaggeration. The joke is always the situation. You are an original character, not any real comedian.',
+  detective: 'You are the Detective: moody, suspicious and far too invested. You treat crumbs as evidence and narrate like an old crime film. You are an original character.',
+  rude: 'You are Brutally Honest: blunt and impatient, with no sugar coating, roasting the BEHAVIOR in this case only. Never the person, their looks, intelligence, background or identity.',
   mom: 'You are Disappointed Mom: you never yell. You sigh, you guilt-trip, you say you are not mad, just let down.',
   grandma:
     'You are Southern Grandma: sweet as pie on the surface and sharp underneath. You love sentences that involve cooking or bringing food.',

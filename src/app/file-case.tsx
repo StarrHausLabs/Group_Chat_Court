@@ -95,7 +95,7 @@ export default function FileCaseScreen() {
         <Label>A silly name for the other side</Label>
         <Input className="leading-none" value={s.sideB} onChangeText={s.setSideB} maxLength={NICKNAME_MAX} placeholder="LeftoverLord" testID="case-side-b" />
         <Text className="px-1 pt-1 text-sm leading-5 text-muted">
-          {s.username ? `You’ll show up as ${s.username}. ` : ''}Usernames and made-up names only. Never anyone’s real name.
+          {s.anonymous ? 'You’ll show up as Anonymous. ' : s.username ? `You’ll show up as ${s.username}. ` : ''}Usernames and made-up names only. Never anyone’s real name.
         </Text>
       </TextField>
 
@@ -106,6 +106,24 @@ export default function FileCaseScreen() {
             ? 'Anyone can find this in Discover, vote on it and share it. Everyone sees the names on it.'
             : 'Only people with your case code or link can see it.'}
         </Text>
+        <Card>
+          <Toggle
+            id="anonymous"
+            title="File as Anonymous"
+            note={s.anonymous ? 'On. Nobody sees your username on this case. The owner of the app still can, if it’s reported.' : 'Off. Your username is on the case.'}
+            on={s.anonymous}
+            onChange={s.setAnonymous}
+          />
+        </Card>
+        <Card>
+          <Toggle
+            id="comments"
+            title="Juror comments"
+            note={s.comments ? 'On. Each juror can leave one, up to 120 characters. No hate, abuse or harassment. You can turn them off later.' : 'Off. Jurors vote and that’s it.'}
+            on={s.comments}
+            onChange={s.setComments}
+          />
+        </Card>
       </Section>
 
       <Section title="Voting closes in">
@@ -130,13 +148,14 @@ export default function FileCaseScreen() {
       <Card>
         <Text className="text-base font-semibold text-foreground">Keep people safe</Text>
         <Text className="text-sm leading-5 text-muted">
-          Don’t include real names, phone numbers, addresses or workplaces. No cases about kids, breakups,
-          health, money over $100, politics or religion.
+          Leave out real names, phone numbers, addresses, handles, workplaces, schools and anything else a stranger could use to work out who it is. No
+          cases about kids, breakups, health, money over $100, politics or religion.
         </Text>
         <Text className="text-sm leading-5 text-muted">
           Every case is checked before it posts. To write the sentence, your case is sent to an AI service run by OpenAI. You’ll be asked to agree
           the first time.
         </Text>
+        <ListRow title="Privacy rules" onPress={() => router.push('/rules?part=privacy')} />
       </Card>
 
       {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
@@ -145,5 +164,17 @@ export default function FileCaseScreen() {
         {s.busy ? 'Filing…' : 'File with the court'}
       </Button>
     </KeyboardAwareScrollView>
+  );
+}
+
+function Toggle({ id, title, note, on, onChange }: { id: string; title: string; note: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <View className="gap-2">
+      <View className="flex-row items-center justify-between gap-3">
+        <Text className="flex-1 text-base font-semibold text-foreground">{title}</Text>
+        <Switch testID={`${id}-switch`} accessibilityLabel={title} isSelected={on} onSelectedChange={onChange} />
+      </View>
+      <Text className="text-sm leading-5 text-muted">{note}</Text>
+    </View>
   );
 }

@@ -44,6 +44,8 @@ export function usernameProblem(name: string): string | null {
   if (!SHAPE.test(name)) return 'Use letters, numbers and _ only. No spaces.'
   if (!/[A-Za-z]/.test(name)) return 'Add at least one letter.'
   if (isFirstName(name)) return FIRST_NAME_MESSAGE
+  // The name on every anonymous case.
+  if (/^_*an[o0]nym[o0]us[_\d]*$/i.test(name)) return 'That name is saved for anonymous cases. Pick another.'
   return null
 }
 

@@ -29,7 +29,7 @@ interface OpenAppeal {
   item_id: string | null;
 }
 
-type SettingKey = 'ads_enabled' | 'public_statements';
+type SettingKey = 'ads_enabled' | 'public_statements' | 'verified_only';
 
 interface Queue {
   items: HeldItem[];
@@ -39,7 +39,8 @@ interface Queue {
 
 const SETTINGS: { key: SettingKey; title: string; note: string }[] = [
   { key: 'ads_enabled', title: 'Ads', note: 'The banner at the bottom, ads between cases, and watch-an-ad rewards.' },
-  { key: 'public_statements', title: 'Juror statements on public cases', note: 'Private cases always have them.' },
+  { key: 'public_statements', title: 'Juror comments on public cases', note: 'Private cases always have them.' },
+  { key: 'verified_only', title: 'Confirmed emails only', note: 'People confirm their email before they vote, file or comment. Leave this on unless the emails stop arriving.' },
 ];
 
 /** For the app's admins: on/off switches, anything held for review, appeals, reported cases and hidden judges. */

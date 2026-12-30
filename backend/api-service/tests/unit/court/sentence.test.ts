@@ -15,6 +15,7 @@ const base: SentencingCase = {
   rebuttalB: null,
   ruling: 'side_a',
   scale: 'molehill',
+  votes: { total: 10, winning: 8, percent: 80, mood: 'strong' },
 }
 
 describe('isSafeSentence', () => {

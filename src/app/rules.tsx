@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
@@ -12,7 +12,7 @@ import { SerifText } from '@/features/court/components/serif-text';
 const RULES = [
   {
     title: 'Adults only',
-    body: 'You must be 18 or older to use Mountain v. Molehill.',
+    body: 'You must be 18 or older to use Mountain v. Molehill. Real people only: one account each, no bots, no fake accounts.',
   },
   {
     title: 'Keep it petty',
@@ -24,7 +24,7 @@ const RULES = [
   },
   {
     title: 'Zero tolerance for abuse',
-    body: 'No hate, slurs, strong profanity, sexual insults, threats, harassment, blackmail or private details. Everything is checked before it posts. Breaking a rule gets a warning, then a 24-hour pause, and the owner can ban an account.',
+    body: 'No hate, slurs, sexual insults, threats, harassment, blackmail or private details. Swearing is fine in jurors’ comments, as long as it isn’t aimed at a person. Keep it out of cases. Everything is checked before it posts. Breaking a rule gets a warning, then a 24-hour pause, and the owner can ban an account.',
   },
   {
     title: 'Serious matters need real help',
@@ -32,15 +32,61 @@ const RULES = [
   },
   {
     title: 'The weekly race',
-    body: 'Free to enter, no purchase needed. Points come only from voting on public cases. The week runs Monday to Monday, midnight UTC, and you need at least 5 counted cases. The top 3 get a 7-day Court Pass, which has no cash value. Extra accounts or trading votes gets you removed. Mountain v. Molehill runs the race. Apple and Google don’t sponsor it and have nothing to do with it.',
+    body: 'Free to enter, no purchase needed. The highest Jury Score wins: 5 points a vote (up to 10 votes a day), 5 for a comment of 40 characters or more that explains your vote (up to 3 a day), and 10 for each day you vote. Only public cases count, and voting with the majority earns nothing extra. A tie goes to whoever voted on more days. The week runs Monday to Monday, midnight UTC, and you need at least 5 votes. The top 3 get a 7-day Court Pass, which has no cash value. Extra accounts or trading votes gets you removed. Mountain v. Molehill runs the race. Apple and Google don’t sponsor it and have nothing to do with it.',
   },
   {
     title: 'Report and block',
-    body: 'Report any case, statement or person that crosses a line, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Profile tab.',
+    body: 'Report harassment, hate, identifying details, inappropriate posts, made-up stories, bots and fake accounts on any case or comment, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Profile tab.',
   },
 ];
 
+const VOTES = [
+  { title: 'One person, one vote', body: 'Each account gets one vote per case, and so does each phone. You need a confirmed email. The two sides can’t vote on their own case.' },
+  { title: 'Final and sealed', body: 'You can’t change a vote once it’s cast. Nobody sees the count until they’ve voted, so nobody can copy the crowd.' },
+  { title: 'With The Flip', body: 'You vote after one side, then again after hearing both. Only the last vote counts.' },
+  { title: 'Who wins', body: 'The choice with the most votes when voting closes. A tie, or fewer than 3 votes, is a hung jury. The AI judge never votes and can’t change the result.' },
+  { title: 'Bots and cheating', body: 'Voting faster than a person can read, or from lots of accounts on one phone, gets stopped and sent to the owner. A banned account’s votes come off every open case.' },
+  { title: 'No made-up votes', body: 'The court never adds votes, not even to its own example cases.' },
+];
+
+const PRIVACY_RULES = [
+  { title: 'Usernames only', body: 'Nobody’s real name goes in a case. Not yours, not theirs. You can also file as Anonymous, and other people see no name at all.' },
+  { title: 'Leave out', body: 'Names, phone numbers, addresses, emails, social handles, workplaces, schools, and any detail that would let a stranger work out who it is.' },
+  { title: 'What Anonymous means', body: 'Other users never see who filed it. The owner of the app still can, so nobody can hide behind it to hurt someone.' },
+  { title: 'Is it about you?', body: 'Open the case and tap “This case is about me” to ask for it to come down.' },
+];
+
+const TRUTH = [
+  { title: 'A verified account isn’t a verified story', body: '“Verified account” means that person confirmed their email. The court doesn’t fact-check stories.' },
+  { title: 'Think it’s made up?', body: 'Vote on the case, then tap “I think this is made up.” It opens after 5 votes and 3 days on the jury, 3 times a day.' },
+  { title: 'What happens then', body: 'If at least 5 people and a quarter of the jury flag it, the case leaves public view. The filer is told why, keeps it, and can still share it with friends.' },
+  { title: 'It’s not a dislike button', body: 'The owner reviews every hidden story and can put it back for good. People whose flags keep getting overturned lose the button.' },
+];
+
+function RuleList({ title, items }: { title: string; items: { title: string; body: string }[] }) {
+  return (
+    <Section title={title}>
+      <Card list>
+        {items.map((r) => (
+          <View key={r.title} className="gap-1 py-3">
+            <Text className="text-base font-semibold text-foreground">{r.title}</Text>
+            <Text className="text-sm leading-5 text-muted">{r.body}</Text>
+          </View>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
 export default function RulesScreen() {
+  // Opened from a ballot or a case, the part they asked about comes first.
+  const { part } = useLocalSearchParams<{ part?: string }>();
+  const lists = [
+    { key: 'conduct', title: 'Conduct', items: RULES },
+    { key: 'votes', title: 'How votes are counted', items: VOTES },
+    { key: 'privacy', title: 'Privacy', items: PRIVACY_RULES },
+    { key: 'truth', title: 'True or made up', items: TRUTH },
+  ].sort((a, b) => Number(b.key === part) - Number(a.key === part));
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-6 pb-safe-offset-4 gap-6">
       <View className="gap-2" testID="rules-screen">
@@ -49,16 +95,9 @@ export default function RulesScreen() {
         <Text className="text-base leading-6 text-muted">Everyone who joins the court agrees to these.</Text>
       </View>
 
-      <Section title="Conduct">
-        <Card list>
-          {RULES.map((r) => (
-            <View key={r.title} className="gap-1 py-3">
-              <Text className="text-base font-semibold text-foreground">{r.title}</Text>
-              <Text className="text-sm leading-5 text-muted">{r.body}</Text>
-            </View>
-          ))}
-        </Card>
-      </Section>
+      {lists.map((l) => (
+        <RuleList key={l.key} title={l.title} items={l.items} />
+      ))}
 
       <Section title="The AI judge">
         <Card>

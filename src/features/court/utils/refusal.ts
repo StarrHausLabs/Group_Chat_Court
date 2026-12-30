@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { askToConfirm } from '@/features/auth/utils/verify-email';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { ApiError } from '@/lib/api';
 import { agree } from '@/lib/confirm';
@@ -7,9 +8,11 @@ import { agree } from '@/lib/confirm';
 export const REPORT_REASONS = [
   'Harassment or bullying',
   'Hate or slurs',
+  'Names or identifying details',
+  'Sexual or inappropriate',
   'Threat or someone in danger',
-  'Sexual content',
-  'Private information',
+  'Made up or misleading',
+  'Bot or fake account',
   'Too serious for this app',
   'Something else',
 ];
@@ -20,6 +23,7 @@ export const REPORT_REASONS = [
  */
 export function explainRefusal(e: unknown, fallback: string): string {
   if (!(e instanceof Error)) return fallback;
+  if (e instanceof ApiError && e.code === 'verify_email') void askToConfirm();
   if (e instanceof ApiError && e.body.support) router.push('/support');
   return e.message || fallback;
 }

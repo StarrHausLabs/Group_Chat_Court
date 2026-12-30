@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { and, count, eq } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
-import { caseStamps, isTemplate, loadVisible, type Verdict } from '../court/cases'
+import { caseStamps, isTemplate, loadVisible, visibleTallies, type Verdict } from '../court/cases'
 import { clean, readBody, SEALED } from '../court/http'
 import { isPaidJudge, liveJudges } from '../court/judges'
 import { AD_PASSES_PER_DAY, AD_PASS_MS, adPassRef, adPassesUsed, grantPass, passUntil } from '../court/rewards'
@@ -103,7 +103,9 @@ adRoutes.post('/ads/reward', async (c) => {
     return c.json({ error: 'limit', message: 'That’s 3 bonus judges today. Come back tomorrow.' }, 429)
   }
   const scale = verdict.scale ?? (await caseStamps(db, [row])).get(row.id)?.scale ?? 'molehill'
-  const { sentence, serious } = await writeSentence(c.env, userId, { ...sentencingCase(row, scale), judge }, `${judge}-${userId.slice(0, 24)}`)
+  const counts = (await visibleTallies(db, [row.id], userId)).get(row.id)
+  if (!counts) return c.json({ error: 'unavailable', message: 'This case can’t get a bonus sentence.' }, 409)
+  const { sentence, serious } = await writeSentence(c.env, userId, { ...sentencingCase(row, scale, counts), judge }, `${judge}-${userId.slice(0, 24)}`)
   if (serious) return c.json({ error: 'unavailable', message: 'This case can’t get a bonus sentence.' }, 409)
   await db.insert(adUnlocks).values({ user_id: userId, case_id: row.id, judge, day: today(), sentence }).onConflictDoNothing()
   return c.json({ judge, sentence, ...(await config(db, userId)) })

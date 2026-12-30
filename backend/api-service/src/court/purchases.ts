@@ -2,7 +2,7 @@ import { judgePurchases } from '../db/schema'
 import { eq } from 'drizzle-orm'
 import type { DB } from '../db/client'
 import { passUntil } from './rewards'
-import { PAID_JUDGES, PRODUCT_IDS, liveJudges, type PaidJudge } from './judges'
+import { PAID_JUDGES, PRODUCT_IDS, TRIO, TRIO_PRODUCT, liveJudges, type PaidJudge } from './judges'
 
 /** One purchase that unlocks every judge, theme and card style. It never removes ads. */
 export const ALL_ACCESS = 'all_access'
@@ -47,5 +47,5 @@ export async function ownedJudges(db: DB, userId: string): Promise<PaidJudge[]> 
 }
 
 export function judgesFrom(has: Set<string>, earlier: string[] = []): PaidJudge[] {
-  return PAID_JUDGES.filter((j) => has.has(ALL_ACCESS) || has.has(PRODUCT_IDS[j]) || earlier.includes(j))
+  return PAID_JUDGES.filter((j) => has.has(ALL_ACCESS) || has.has(PRODUCT_IDS[j]) || (has.has(TRIO_PRODUCT) && TRIO.includes(j)) || earlier.includes(j))
 }

@@ -10,15 +10,12 @@ describe('the week', () => {
     expect(weekStart(Date.parse('2026-12-28T00:00:00Z')).toISOString()).toBe('2026-12-28T00:00:00.000Z')
     expect(weekStart(Date.parse('2026-12-27T23:59:59Z')).toISOString()).toBe('2026-12-21T00:00:00.000Z')
   })
-  it('ranks by points, then by who matched more often', () => {
-    const rows = rank([
-      { user_id: 'a', nickname: 'A', counted: 9, matched: 0 },
-      { user_id: 'b', nickname: 'B', counted: 5, matched: 2 },
-      { user_id: 'c', nickname: 'C', counted: 4, matched: 4 },
-    ])
-    expect(rows.map((r) => [r.user_id, r.points])).toEqual([['c', 12], ['b', 9], ['a', 9]])
-    // Under 5 counted cases can lead, but can't win.
-    expect(winnersOf(rows).map((r) => r.user_id)).toEqual(['b', 'a'])
+  it('ranks by Jury Score, then by days shown up', () => {
+    const row = (user_id: string, score: number, votes: number, days: number) => ({ user_id, nickname: user_id, score, votes, days, explanations: 0 })
+    const rows = rank([row('a', 40, 6, 1), row('b', 90, 4, 3), row('c', 40, 5, 2)])
+    expect(rows.map((r) => r.user_id)).toEqual(['b', 'c', 'a'])
+    // Under 5 votes can lead, but can't win.
+    expect(winnersOf(rows).map((r) => r.user_id)).toEqual(['c', 'a'])
   })
 })
 

@@ -21,6 +21,7 @@ const HEADINGS = {
   answered: 'The other side has answered',
   declined: 'Your summons was declined',
   private: 'The other side asked to keep it private',
+  made_up: 'Your case left public view',
 }
 
 const BODIES: Record<keyof typeof HEADINGS, (title: string) => string> = {
@@ -29,6 +30,7 @@ const BODIES: Record<keyof typeof HEADINGS, (title: string) => string> = {
   answered: (title) => `“${title}” Both stories are in and voting is open.`,
   declined: (title) => `“${title}” Cancel it, or go on with one side.`,
   private: (title) => `“${title}” Your case can’t be made public now.`,
+  made_up: (title) => `Jurors thought “${title}” was made up. You still have it, and friends can still join.`,
 }
 
 interface Message {
@@ -170,10 +172,10 @@ export async function dropPushes(c: Context<HonoEnv>, db: DB, where: { caseID?: 
 }
 
 /** Tells the filer what the other side did with the summons. */
-export async function pushFiler(c: Context<HonoEnv>, db: DB, caseID: string, what: 'answered' | 'declined' | 'private'): Promise<void> {
+export async function pushFiler(c: Context<HonoEnv>, db: DB, caseID: string, what: 'answered' | 'declined' | 'private' | 'made_up'): Promise<void> {
   const [row] = await db.select({ author: cases.author_id, title: cases.title, paused: cases.paused }).from(cases).where(eq(cases.id, caseID))
   if (!row?.author) return
-  if (what !== 'private') await dropPushes(c, db, { caseID, kinds: ['expiring'] })
+  if (what !== 'private' && what !== 'made_up') await dropPushes(c, db, { caseID, kinds: ['expiring'] })
   if (what === 'answered') planPushes(c, db, { caseID })
   if (row.paused || !(await prefsOf(db, row.author)).answered) return
   later(c, deliver(c.env, { users: [row.author], what, caseID, title: row.title }).then(() => undefined))

@@ -53,19 +53,17 @@ export const NICKNAME_MAX = 24
 
 export const DISCLAIMER = 'For entertainment only. Not legal advice.'
 
-/** Votes that must count before a juror is ranked. */
-export const RANKED_VOTES = 10
-/** Ranked jurors who match the majority less often than this are rebels. */
-export const REBEL_BELOW = 40
+/** Jury Score it takes to reach each rank. Being with or against the majority never matters. */
+export const RANKS = [
+  { at: 2000, rank: 'Legend' },
+  { at: 500, rank: 'Foreperson' },
+  { at: 100, rank: 'Juror' },
+  { at: 0, rank: 'Rookie Juror' },
+] as const
 
-export type Rank = 'Rookie Juror' | 'Juror' | 'Foreperson' | 'Legend'
+export type Rank = (typeof RANKS)[number]['rank']
 
-export function jurorStanding(matched: number, counted: number): { match: number | null; rank: Rank | null; rebel: boolean } {
-  const match = counted ? Math.round((matched / counted) * 100) : null
-  if (match === null || counted < RANKED_VOTES) return { match, rank: null, rebel: false }
-  const rank: Rank = match >= 85 ? 'Legend' : match >= 70 ? 'Foreperson' : match >= 50 ? 'Juror' : 'Rookie Juror'
-  return { match, rank, rebel: match < REBEL_BELOW }
-}
+export const rankFor = (score: number): Rank => RANKS.find((r) => score >= r.at)!.rank
 
 /** One line for share cards and previews. */
 export function teaser(story: string): string {

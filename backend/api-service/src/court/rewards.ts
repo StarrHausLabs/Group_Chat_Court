@@ -7,11 +7,18 @@ import { DAY_MS, HOUR_MS } from './rules'
 // server, so nothing the phone sends can move a ranking.
 
 export const WEEK_MS = 7 * DAY_MS
-/** Turning up counts, and being with the majority counts for more. */
-export const POINTS_PER_VOTE = 1
-export const POINTS_PER_MATCH = 2
-/** Fewer counted cases than this can't win the week. */
-export const MIN_WEEK_CASES = 5
+// The Jury Score. It pays for taking part, explaining and turning up, and never for agreeing with the
+// majority: that would teach people to guess the crowd instead of judging the case.
+export const POINTS_PER_VOTE = 5
+export const POINTS_PER_EXPLANATION = 5
+export const POINTS_PER_DAY = 10
+/** Past these in a day, more votes and explanations still count for the case, just not for points. */
+export const SCORED_VOTES_PER_DAY = 10
+export const SCORED_EXPLANATIONS_PER_DAY = 3
+/** Shorter than this isn't an explanation. */
+export const EXPLANATION_MIN = 40
+/** Fewer votes than this can't win the week. */
+export const MIN_WEEK_VOTES = 5
 export const WINNERS = 3
 
 export const AD_PASS_MS = 30 * 60_000
@@ -145,37 +152,53 @@ export function longestStreak(days: number[]): number {
 export interface Standing {
   user_id: string
   nickname: string
-  points: number
-  counted: number
-  matched: number
+  score: number
+  votes: number
+  days: number
+  explanations: number
 }
 
 /**
- * Points for one week, best first. Only cases open to everyone count, so nobody can climb by
- * voting on private cases with friends.
+ * Jury Scores between two moments, best first. Only cases open to everyone count, so nobody can climb
+ * on private cases with friends, and hidden explanations earn nothing.
  */
-export async function standings(db: DB, start: Date): Promise<Standing[]> {
-  const end = new Date(start.getTime() + WEEK_MS)
+export async function standings(db: DB, start: Date, end: Date, only?: string): Promise<Standing[]> {
+  const from = sql`${start.toISOString()}::timestamptz`
+  const to = sql`${end.toISOString()}::timestamptz`
   const rows = (
     await db.execute(sql`
-      select p.user_id, p.nickname, count(*)::int as counted, (count(*) filter (where r.matched))::int as matched
-      from api.juror_results r
-      join api.cases c on c.id = r.case_id and (c.is_public or c.daily_day is not null)
-      join api.juror_profiles p on p.user_id = r.user_id and p.listed and not p.held
-      where r.created_at >= ${start.toISOString()}::timestamptz and r.created_at < ${end.toISOString()}::timestamptz
-      group by p.user_id, p.nickname`)
-  ).rows as { user_id: string; nickname: string; counted: number; matched: number }[]
-  return rank(rows.map((r) => ({ ...r, counted: Number(r.counted), matched: Number(r.matched) })))
+      with open_cases as (select id from api.cases where is_public or daily_day is not null or flagged_fiction),
+      v as (
+        select v.user_id, (v.created_at at time zone 'UTC')::date as day, count(*) as n
+        from api.votes v join open_cases o on o.id = v.case_id
+        where v.created_at >= ${from} and v.created_at < ${to} group by 1, 2
+      ),
+      e as (
+        select s.user_id, (s.created_at at time zone 'UTC')::date as day, count(*) as n
+        from api.statements s join open_cases o on o.id = s.case_id
+        where s.created_at >= ${from} and s.created_at < ${to} and not s.hidden and char_length(s.text) >= ${EXPLANATION_MIN} group by 1, 2
+      ),
+      vt as (select user_id, sum(n) as votes, count(*) as days, sum(least(n, ${SCORED_VOTES_PER_DAY}::int)) as scored from v group by user_id),
+      et as (select user_id, sum(n) as told, sum(least(n, ${SCORED_EXPLANATIONS_PER_DAY}::int)) as scored from e group by user_id)
+      select p.user_id, p.nickname, vt.votes::int as votes, vt.days::int as days, coalesce(et.told, 0)::int as explanations,
+        (vt.scored * ${POINTS_PER_VOTE}::int + vt.days * ${POINTS_PER_DAY}::int + coalesce(et.scored, 0) * ${POINTS_PER_EXPLANATION}::int)::int as score
+      from vt join api.juror_profiles p on p.user_id = vt.user_id
+      left join et on et.user_id = vt.user_id
+      where ${only ? sql`p.user_id = ${only}` : sql`p.listed and not p.held and not exists (select 1 from api.account_status a where a.user_id = p.user_id and a.banned)`}`)
+  ).rows as unknown as Standing[]
+  return rank(rows.map((x) => ({ ...x, score: Number(x.score), votes: Number(x.votes), days: Number(x.days), explanations: Number(x.explanations) })))
 }
 
-/** Most points first. A tie goes to whoever matched more often, then to the name, so the order never jumps about. */
-export function rank(rows: Omit<Standing, 'points'>[]): Standing[] {
-  return rows
-    .map((r) => ({ ...r, points: r.counted * POINTS_PER_VOTE + r.matched * POINTS_PER_MATCH }))
-    .sort((a, b) => b.points - a.points || b.matched / b.counted - a.matched / a.counted || a.nickname.localeCompare(b.nickname))
+/** Highest score first. A tie goes to whoever turned up on more days, then to the name, so the order never jumps about. */
+export function rank(rows: Standing[]): Standing[] {
+  return [...rows].sort((a, b) => b.score - a.score || b.days - a.days || a.nickname.localeCompare(b.nickname))
 }
 
-export const winnersOf = (rows: Standing[]) => rows.filter((r) => r.counted >= MIN_WEEK_CASES).slice(0, WINNERS)
+export const winnersOf = (rows: Standing[]) => rows.filter((x) => x.votes >= MIN_WEEK_VOTES).slice(0, WINNERS)
+
+const ALL_TIME = new Date(0)
+
+export const allTime = (db: DB, only?: string) => standings(db, ALL_TIME, new Date(Date.now() + DAY_MS), only)
 
 /** When this person's Court Pass runs out, or null without one. */
 export async function passUntil(db: DB, userId: string): Promise<Date | null> {

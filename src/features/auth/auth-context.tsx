@@ -4,11 +4,13 @@ import * as Linking from "expo-linking";
 import { useCourtStore } from "@/features/court/store/court-store";
 import { useRewardsStore } from "@/features/rewards/store/rewards-store";
 import { useUsernameStore } from "@/features/username/store/username-store";
+import { VERIFIED_URL } from "@/features/auth/utils/verify-email";
 import { APP_SCHEME, authClient, clearAuthTokens } from "@/lib/auth";
 
 interface User {
   id: string;
   email: string;
+  emailVerified?: boolean;
   name?: string;
   image?: string;
 }
@@ -87,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUpWithEmail = async (email: string, password: string) => {
     // No real names: everyone picks a username on the next screen.
-    const { error } = await authClient.signUp.email({ email, password, name: "Juror" });
+    const { error } = await authClient.signUp.email({ email, password, name: "Juror", callbackURL: VERIFIED_URL });
     if (error) throw new Error(error.message || "Sign up failed");
     await fetchUser();
   };

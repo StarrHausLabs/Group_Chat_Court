@@ -59,6 +59,8 @@ interface CourtState extends CourtData {
   countShare: (id: string) => Promise<void>;
   approveCard: (id: string, ok: boolean) => Promise<void>;
   report: (id: string, reason?: string) => Promise<void>;
+  /** True when this flag was the one that took the case out of public view. */
+  flagMadeUp: (id: string) => Promise<boolean>;
   block: (id: string) => Promise<void>;
   requestRemoval: (id: string, reason: string) => Promise<void>;
   deleteCase: (id: string) => Promise<void>;
@@ -195,6 +197,11 @@ export const useCourtStore = create<CourtState>()(
         report: async (id, reason) => {
           await apiPost(`/court/cases/${id}/report`, { reason });
           drop(id);
+        },
+        flagMadeUp: async (id) => {
+          const { hidden } = await apiPost<{ hidden: boolean }>(`/court/cases/${id}/made-up`);
+          if (hidden) set({ hot: {} });
+          return hidden;
         },
         block: async (id) => {
           await apiPost(`/court/cases/${id}/block`);

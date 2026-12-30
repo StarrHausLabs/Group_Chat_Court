@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { isSide, loadVisible, present } from '../court/cases'
 import { clean, readBody, refused, SEALED } from '../court/http'
+import { needsEmail } from '../court/integrity'
 import { reviewReport } from '../court/reports'
 import { accountHold, refusalBody, screen } from '../court/safety'
 import { createDb, type DB } from '../db/client'
@@ -43,6 +44,8 @@ statementRoutes.post('/court/cases/:id/statements', async (c) => {
   if (row.paused) return c.json({ error: 'paused', message: 'This case is paused while we take a look.' }, 409)
   const hold = await accountHold(db, userId)
   if (hold) return c.json(refusalBody(hold), 403)
+  const email = await needsEmail(db, userId)
+  if (email) return c.json(email.body, email.status)
   const text = clean((await readBody(c)).text, STATEMENT_MAX + 1).replace(/\s+/g, ' ')
   if (!text) return c.json({ error: 'invalid', message: 'Write your statement first.' }, 400)
   if (text.length > STATEMENT_MAX) return c.json({ error: 'invalid', message: 'Keep it to 120 characters.' }, 400)

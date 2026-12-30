@@ -13,9 +13,9 @@ import { SerifText } from '@/features/court/components/serif-text';
 import { AllAccessCard } from '@/features/purchases/components/all-access-card';
 import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
 import { useCourtPass } from '@/features/rewards/hooks/use-court-pass';
-import { useJudges } from '@/features/court/hooks/use-judges';
+import { TRIO, TRIO_PRODUCT, useJudges } from '@/features/court/hooks/use-judges';
 import type { Judge } from '@/features/court/types/court';
-import { JUDGES } from '@/features/court/utils/verdicts';
+import { JUDGES, PREVIEW_CASE, judgeName } from '@/features/court/utils/verdicts';
 
 export default function JudgesScreen() {
   const Court = useCourtColors();
@@ -32,6 +32,8 @@ export default function JudgesScreen() {
   const pickedProduct = s.products.find((p) => p.judge === picked);
   const pickedPrice = pickedProduct ? s.price(pickedProduct.productId) : null;
   const canBuy = picked !== 'main' && !s.owned.includes(picked) && pickedProduct && pickedPrice;
+  const trioPrice = s.price(TRIO_PRODUCT);
+  const trioLeft = TRIO.filter((j) => !s.owned.includes(j)).length;
   const pickedName = JUDGES.find((j) => j.value === picked)?.name ?? 'Judge Moe Hill';
 
   return (
@@ -39,7 +41,7 @@ export default function JudgesScreen() {
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 gap-1">
           <SerifText className="text-5xl text-gold">Pick your judge</SerifText>
-          <Text className="text-base text-muted">Same case, very different attitude.</Text>
+          <Text className="text-base text-muted">Same case, very different attitude. Hear each one before you buy.</Text>
         </View>
         <Pressable
           testID="close-judges"
@@ -49,6 +51,12 @@ export default function JudgesScreen() {
           <SymbolView name="xmark" size={18} tintColor={Court.fg} fallback={<Text className="text-lg text-foreground">×</Text>} />
         </Pressable>
       </View>
+
+      <Card>
+        <Text className="text-xs font-semibold uppercase tracking-wide text-muted">The case</Text>
+        <Text className="text-base font-semibold text-foreground">{PREVIEW_CASE.title}</Text>
+        <Text className="text-sm text-muted">{PREVIEW_CASE.result}</Text>
+      </Card>
 
       <View className="gap-3">
         {shown.map((j) => {
@@ -75,6 +83,18 @@ export default function JudgesScreen() {
           <Text className="px-1 text-sm leading-5 text-muted">More judges are on their way. For now, Judge Moe Hill hears every case.</Text>
         ) : null}
       </View>
+
+      {trioPrice && trioLeft > 1 ? (
+        <Card tone="violet-gold">
+          <View testID="judge-trio" className="gap-1">
+            <SerifText className="text-3xl text-foreground">All 3 judges</SerifText>
+            <Text className="text-base leading-6 text-foreground">{TRIO.map((j) => judgeName(j)).join(', ')}. Cheaper together.</Text>
+          </View>
+          <Button testID="buy-trio" isDisabled={s.busy !== null} onPress={() => (pressHaptic(), void s.shop.buy(TRIO_PRODUCT))}>
+            {s.busy === TRIO_PRODUCT ? 'One moment…' : `Unlock all 3 for ${trioPrice}`}
+          </Button>
+        </Card>
+      ) : null}
 
       <CourtPassCard />
 

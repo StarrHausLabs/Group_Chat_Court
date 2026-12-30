@@ -21,16 +21,17 @@ export interface WeekJuror {
   place: number;
   nickname: string;
   avatar: Record<string, number> | null;
-  points: number;
-  counted: number;
-  matched: number;
+  score: number;
+  votes: number;
+  days: number;
+  explanations: number;
   isMe: boolean;
 }
 
 export interface Week {
   endsAt: string;
-  /** Counted cases it takes to win the week. */
-  minCases: number;
+  /** Votes it takes to win the week. */
+  minVotes: number;
   jurors: WeekJuror[];
   /** `behind`: points it takes to pass the person above. */
   me: (WeekJuror & { behind: number }) | null;

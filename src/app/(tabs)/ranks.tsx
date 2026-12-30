@@ -17,7 +17,7 @@ import { InitialDisc } from '@/features/court/components/initial-disc';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useCourtStore } from '@/features/court/store/court-store';
 import type { RankedJuror } from '@/features/court/types/court';
-import { RANKED_VOTES, rankProgress } from '@/features/court/utils/verdicts';
+import { SCORE_RULES, rankProgress } from '@/features/court/utils/verdicts';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
@@ -55,8 +55,8 @@ function Podium({ jurors }: { jurors: RankedJuror[] }) {
             <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
               {j.isMe ? 'You' : j.nickname}
             </Text>
-            <Text className={cn('font-display text-2xl', first ? 'text-gold' : spot.place === 1 ? 'text-foreground' : 'text-bronze')}>{`${j.match}%`}</Text>
-            <Text className="text-xs text-muted">{`#${spot.place + 1} · ${j.rank ?? ''}`}</Text>
+            <Text className={cn('font-display text-2xl', first ? 'text-gold' : spot.place === 1 ? 'text-foreground' : 'text-bronze')}>{j.score}</Text>
+            <Text className="text-xs text-muted">{`#${spot.place + 1} · ${j.rank}`}</Text>
           </View>
         );
       })}
@@ -110,7 +110,7 @@ export default function RanksScreen() {
             TOP JURORS
           </SerifText>
           <Text className="text-sm leading-5 text-muted">
-            {tab === 'week' ? 'A new race every Monday. Everyone starts from zero.' : `All time, by how often you vote with the majority. ${RANKED_VOTES} counted votes get you listed.`}
+            {tab === 'week' ? 'A new race every Monday. Everyone starts from zero.' : 'All-time Jury Scores. Think for yourself: matching the majority earns nothing.'}
           </Text>
         </View>
 
@@ -125,17 +125,18 @@ export default function RanksScreen() {
               {myAvatar ? <JurorAvatar parts={myAvatar} size={48} /> : <InitialDisc name={record.nickname ?? 'You'} tone="violet" size="md" />}
               <View className="flex-1 gap-0.5">
                 <Text className="text-xs font-semibold uppercase text-violet">Your rank</Text>
-                <SerifText className="text-2xl text-foreground">{(record.rank ?? 'Not ranked yet').toUpperCase()}</SerifText>
+                <SerifText className="text-2xl text-foreground">{record.rank.toUpperCase()}</SerifText>
               </View>
               <View className="items-end">
-                <SerifText className="text-4xl text-gold">{record.match === null ? '–' : `${record.match}%`}</SerifText>
-                <Text className="text-xs text-muted">match</Text>
+                <SerifText className="text-4xl text-gold">{record.score}</SerifText>
+                <Text className="text-xs text-muted">Jury Score</Text>
               </View>
             </View>
             <View className="h-2 overflow-hidden rounded-full bg-background">
               <View className="h-2 rounded-full bg-gold" style={{ width: `${Math.round(mine.progress * 100)}%` }} />
             </View>
             <Text className="text-sm text-foreground">{mine.hint}</Text>
+            <Text className="text-xs leading-4 text-muted">{SCORE_RULES}</Text>
           </Card>
         ) : null}
 
@@ -152,9 +153,9 @@ export default function RanksScreen() {
                       <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
                         {j.isMe ? `${j.nickname} (you)` : j.nickname}
                       </Text>
-                      <Text className="text-xs text-muted">{[j.rank, j.rebel ? 'The Holdout' : null, `${j.counted} votes`].filter(Boolean).join(' · ')}</Text>
+                      <Text className="text-xs text-muted">{`${j.rank} · ${j.votes} ${j.votes === 1 ? 'vote' : 'votes'} · ${j.days} ${j.days === 1 ? 'day' : 'days'}`}</Text>
                     </View>
-                    <SerifText className="text-2xl text-gold">{`${j.match}%`}</SerifText>
+                    <SerifText className="text-2xl text-gold">{j.score}</SerifText>
                   </View>
                 ))}
               </Card>

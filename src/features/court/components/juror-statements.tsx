@@ -13,6 +13,8 @@ import { choiceLabel } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 
 export const STATEMENT_MAX = 120;
+/** Same as the server's EXPLANATION_MIN. */
+const EXPLAINED = 40;
 
 interface JurorStatementsProps {
   courtCase: CourtCase;
@@ -36,17 +38,17 @@ export function JurorStatements({ courtCase: c, busy, onSend, onDelete, onAgree,
   if (!c.statementsOn && !c.canTurnOffStatements) return null;
 
   return (
-    <Section title="Juror statements">
+    <Section title="Juror comments">
       {c.statementsOff ? (
         <Card>
-          <Text className="text-base text-foreground">Statements are turned off for this case.</Text>
+          <Text className="text-base text-foreground">Comments are turned off for this case.</Text>
         </Card>
       ) : null}
 
       {c.canMakeStatement && !c.statementsOff ? (
         <Card>
           <Text className="text-base font-semibold text-foreground">Explain your vote?</Text>
-          <Text className="text-sm text-muted">Optional. One short statement. No links or @tags. Keep it kind and petty.</Text>
+          <Text className="text-sm text-muted">{`Optional. One comment, no links or @tags. Swearing is fine. Hate, abuse and harassment aren’t. ${EXPLAINED} characters or more earns 5 Jury Score points on public cases.`}</Text>
           <TextArea
             testID="statement-input"
             placeholder="Why I voted the way I did…"
@@ -56,7 +58,7 @@ export function JurorStatements({ courtCase: c, busy, onSend, onDelete, onAgree,
           />
           <Text className="text-xs text-muted">{STATEMENT_MAX - text.length} characters left</Text>
           <Button testID="send-statement" variant="secondary" isDisabled={busy === 'statement' || text.trim().length < 2} onPress={() => (pressHaptic(), send())}>
-            {busy === 'statement' ? 'Checking…' : 'Add my statement'}
+            {busy === 'statement' ? 'Checking…' : 'Add my comment'}
           </Button>
         </Card>
       ) : null}
@@ -79,12 +81,12 @@ export function JurorStatements({ courtCase: c, busy, onSend, onDelete, onAgree,
       ) : null}
 
       {c.statements.length === 0 && c.statementsOn && !c.statementsOff && !c.canMakeStatement ? (
-        <Text className="px-1 text-sm text-muted">No statements yet.</Text>
+        <Text className="px-1 text-sm text-muted">No comments yet.</Text>
       ) : null}
 
       {c.canTurnOffStatements ? (
         <Card list>
-          <ListRow title={c.statementsOff ? 'Turn statements back on' : 'Turn statements off'} subtitle="Either side can change this any time" onPress={onToggle} />
+          <ListRow title={c.statementsOff ? 'Turn comments back on' : 'Turn comments off'} subtitle="Either side can change this any time" onPress={onToggle} />
         </Card>
       ) : null}
     </Section>

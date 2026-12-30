@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { settle } from '../court/cases'
 import {
   AD_PASSES_PER_DAY,
-  MIN_WEEK_CASES,
+  MIN_WEEK_VOTES,
+  allTime,
   STREAK_EVERY,
   STREAK_PASS_MS,
   WEEK_MS,
@@ -23,67 +24,60 @@ import {
   winnersOf,
   type Standing,
 } from '../court/rewards'
-import { DAY_MS, RANKED_VOTES, hasContactInfo, jurorStanding } from '../court/rules'
+import { DAY_MS, hasContactInfo, rankFor } from '../court/rules'
 import { HELD, accountHold, refusalBody, screen } from '../court/safety'
 import { isFirstName, similarUsernames, usernameProblem } from '../court/usernames'
 import { createDb, type DB } from '../db/client'
-import { jurorAvatars, jurorProfiles, jurorResults } from '../db/schema'
+import { jurorAvatars, jurorProfiles } from '../db/schema'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 
 export const jurorRoutes = new Hono<HonoEnv>()
 jurorRoutes.use('/jurors/*', authMiddleware)
 
+const show = (avatars: Map<string, unknown>, me: string) => (x: Standing, i: number) => ({
+  place: i + 1,
+  nickname: x.nickname,
+  avatar: avatars.get(x.user_id) ?? null,
+  score: x.score,
+  votes: x.votes,
+  days: x.days,
+  explanations: x.explanations,
+  isMe: x.user_id === me,
+})
+
+/** The top 50, plus where this person stands and what it takes to pass the one above. */
+async function board(db: DB, rows: Standing[], userId: string) {
+  const top = rows.slice(0, 50)
+  const at = rows.findIndex((x) => x.user_id === userId)
+  const avatars = await avatarsOf(db, [...new Set([...top.map((x) => x.user_id), ...(at < 0 ? [] : [userId])])])
+  const line = show(avatars, userId)
+  return {
+    jurors: top.map(line),
+    me: at < 0 ? null : { ...line(rows[at]!, at), behind: at > 0 ? rows[at - 1]!.score - rows[at]!.score + 1 : 0 },
+  }
+}
+
+// All-time Jury Scores.
 jurorRoutes.get('/jurors/leaderboard', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
-  await settle(db)
-  const matched = sql<number>`count(*) filter (where ${jurorResults.matched})`
-  const counted = sql<number>`count(*)`
-  const rows = await db
-    .select({ user_id: jurorProfiles.user_id, nickname: jurorProfiles.nickname, avatar: jurorAvatars.parts, matched: matched.mapWith(Number), counted: counted.mapWith(Number) })
-    .from(jurorProfiles)
-    .innerJoin(jurorResults, eq(jurorResults.user_id, jurorProfiles.user_id))
-    .leftJoin(jurorAvatars, eq(jurorAvatars.user_id, jurorProfiles.user_id))
-    .where(and(eq(jurorProfiles.held, false), eq(jurorProfiles.listed, true)))
-    .groupBy(jurorProfiles.user_id, jurorProfiles.nickname, jurorAvatars.parts)
-    .having(sql`count(*) >= ${RANKED_VOTES}`)
-    .orderBy(desc(sql`${matched}::numeric / ${counted}`), desc(counted), jurorProfiles.nickname)
-    .limit(50)
-  return c.json({
-    jurors: rows.map((r) => ({ nickname: r.nickname, avatar: r.avatar ?? null, counted: r.counted, ...jurorStanding(r.matched, r.counted), isMe: r.user_id === userId })),
-  })
+  const rows = await allTime(db)
+  const { jurors, me } = await board(db, rows, userId)
+  return c.json({ jurors: jurors.map((j) => ({ ...j, rank: rankFor(j.score) })), me: me ? { ...me, rank: rankFor(me.score) } : null })
 })
 
 // This week's race, and who won the last one. Opening it is also what hands last week's top 3 their pass.
 jurorRoutes.get('/jurors/week', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
-  await settle(db)
   const start = weekStart()
+  const end = new Date(start.getTime() + WEEK_MS)
   const lastStart = new Date(start.getTime() - WEEK_MS)
-  const [now, last] = await Promise.all([standings(db, start), standings(db, lastStart)])
+  const [now, last] = await Promise.all([standings(db, start, end), standings(db, lastStart, start)])
   const winners = winnersOf(last)
   if (winners.some((w) => w.user_id === userId)) await grantPass(db, userId, 'week', `week-${lastStart.toISOString().slice(0, 10)}`, WEEK_PASS_MS)
-  const top = now.slice(0, 50)
-  const avatars = await avatarsOf(db, [...top, ...winners].map((r) => r.user_id))
-  const show = (r: Standing, i: number) => ({
-    place: i + 1,
-    nickname: r.nickname,
-    avatar: avatars.get(r.user_id) ?? null,
-    points: r.points,
-    counted: r.counted,
-    matched: r.matched,
-    isMe: r.user_id === userId,
-  })
-  const at = now.findIndex((r) => r.user_id === userId)
-  return c.json({
-    endsAt: new Date(start.getTime() + WEEK_MS).toISOString(),
-    minCases: MIN_WEEK_CASES,
-    jurors: top.map(show),
-    me: at < 0 ? null : { ...show(now[at]!, at), behind: at > 0 ? now[at - 1]!.points - now[at]!.points + 1 : 0 },
-    lastWinners: winners.map(show),
-  })
+  return c.json({ endsAt: end.toISOString(), minVotes: MIN_WEEK_VOTES, ...(await board(db, now, userId)), lastWinners: winners.map(show(new Map(), userId)) })
 })
 
 // Streak, badges and the Court Pass. A 7-day streak pays itself out here.

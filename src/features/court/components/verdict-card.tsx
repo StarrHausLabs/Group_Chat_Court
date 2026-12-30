@@ -12,6 +12,7 @@ import { useCourtSound } from '@/features/court/hooks/use-court-sound';
 import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase, Ruling } from '@/features/court/types/court';
 import { AI_NOTE, DISCLAIMER, RULING_STAMP, blameLine, judgeName, sentenceLabel, share, stampSplit } from '@/features/court/utils/verdicts';
+import { juryMood } from '@/features/court/utils/jury-mood';
 import { cn } from '@/lib/cn';
 import { durations, timing } from '@/lib/motion';
 import { buzz } from '@/lib/haptics';
@@ -77,6 +78,7 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
   const joltStyle = useAnimatedStyle(() => ({ transform: [{ translateY: jolt.get() * 6 }, { translateX: jolt.get() * -3 }] }));
 
   const verdict = c.verdict;
+  const mood = juryMood(c.counts, ruling);
   const pct = ruling !== 'hung' && c.counts && c.total ? share(c.counts, c.total, ruling) : null;
   const guilty = ruling === 'side_a' || ruling === 'side_b' || ruling === 'both';
   const blamed = ruling === 'side_a' ? c.sideA : ruling === 'side_b' ? c.sideB : null;
@@ -93,7 +95,11 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
       </View>
 
       <Animated.View style={wordStyle} className="items-center gap-3">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-muted">{ruling === 'hung' ? 'The jury couldn’t agree' : 'The jury has spoken'}</Text>
+        <View className="rounded-full border border-accent px-4 py-1">
+          <Text testID="jury-mood" className="text-sm font-bold uppercase tracking-widest text-gold">
+            {mood.title}
+          </Text>
+        </View>
         {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
         <Text
           className={cn('text-center font-display', guilty ? 'text-7xl text-gold' : 'text-5xl text-foreground')}
@@ -103,6 +109,7 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
           {RULING_STAMP[ruling]}
         </Text>
         <Text className="text-center text-base font-semibold text-foreground">{blameLine(c, ruling, pct)}</Text>
+        <Text className="text-center text-base text-foreground">{mood.line}</Text>
         {c.total ? (
           <Text className="text-center text-sm text-muted">
             {c.total === 1 ? '1 juror voted' : `${c.total} jurors voted`}

@@ -7,6 +7,7 @@ import { InitialDisc } from '@/features/court/components/initial-disc';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { SerifText } from '@/features/court/components/serif-text';
 import { asAvatar } from '@/features/court/utils/avatar';
+import { SCORE_RULES } from '@/features/court/utils/verdicts';
 import { duration } from '@/features/court/utils/deadline';
 import type { Week, WeekJuror } from '@/features/rewards/types/rewards';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
@@ -26,9 +27,9 @@ function Row({ j }: { j: WeekJuror }) {
         <Text className={cn('text-base font-semibold', j.isMe ? 'text-gold' : 'text-foreground')} numberOfLines={1}>
           {j.isMe ? `${j.nickname} (you)` : j.nickname}
         </Text>
-        <Text className="text-xs text-muted">{`${j.matched} of ${j.counted} with the majority`}</Text>
+        <Text className="text-xs text-muted">{`${j.votes} ${j.votes === 1 ? 'vote' : 'votes'} · ${j.explanations} explained · ${j.days} ${j.days === 1 ? 'day' : 'days'}`}</Text>
       </View>
-      <SerifText className="text-2xl text-gold">{j.points}</SerifText>
+      <SerifText className="text-2xl text-gold">{j.score}</SerifText>
     </View>
   );
 }
@@ -37,11 +38,11 @@ function Row({ j }: { j: WeekJuror }) {
 export function WeekRace({ week, now }: { week: Week; now: number }) {
   const me = week.me;
   const below = me && me.place > week.jurors.length ? me : null;
-  const need = me ? Math.max(week.minCases - me.counted, 0) : week.minCases;
+  const need = me ? Math.max(week.minVotes - me.votes, 0) : week.minVotes;
   const hint = !me
     ? 'You’re not on the board yet. Vote on public cases to get on it.'
     : need
-      ? `${need} more counted ${need === 1 ? 'case' : 'cases'} and you can win the week.`
+      ? `${need} more ${need === 1 ? 'vote' : 'votes'} and you can win the week.`
       : me.place === 1
         ? 'You’re in first. Don’t get comfortable.'
         : `${me.behind} ${me.behind === 1 ? 'point' : 'points'} to pass ${week.jurors[me.place - 2]?.nickname ?? 'the next juror'}.`;
@@ -55,8 +56,8 @@ export function WeekRace({ week, now }: { week: Week; now: number }) {
           </View>
           {me ? (
             <View className="items-end">
-              <SerifText className="text-4xl text-gold">{me.points}</SerifText>
-              <Text className="text-xs text-muted">points</Text>
+              <SerifText className="text-4xl text-gold">{me.score}</SerifText>
+              <Text className="text-xs text-muted">Jury Score</Text>
             </View>
           ) : null}
         </View>
@@ -64,7 +65,7 @@ export function WeekRace({ week, now }: { week: Week; now: number }) {
           {hint}
         </Text>
         <Text className="text-sm leading-5 text-foreground">The top 3 win a 7-day Court Pass: every judge, theme and card style, free for a week.</Text>
-        <Text className="text-xs leading-4 text-muted">1 point for each case you vote on, and 2 more when the jury agrees with you. Points land when the case closes. Private cases don’t count.</Text>
+        <Text className="text-xs leading-4 text-muted">{`${SCORE_RULES} Up to 10 votes and 3 explanations a day earn points. Private cases don’t count.`}</Text>
       </Card>
 
       {week.jurors.length ? (

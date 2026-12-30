@@ -1,3 +1,4 @@
+import { isVerified } from './integrity'
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 import type { DB } from '../db/client'
 import { blocks, caseMembers, cases, summonses, votes } from '../db/schema'
@@ -184,7 +185,7 @@ export async function statementsFor(db: DB, caseId: string, viewer: string): Pro
 
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role, [open], stamps] = await Promise.all([
+  const [tallies, [mine], role, [open], stamps, verified] = await Promise.all([
     visibleTallies(db, [row.id], userId),
     db
       .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
@@ -193,6 +194,7 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     roleOf(db, row.id, userId),
     db.execute(sql`select api.statements_open(${row.id}) as open`).then((r) => r.rows as { open: boolean }[]),
     caseStamps(db, [row]),
+    row.author_id ? isVerified(db, row.author_id) : false,
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -262,6 +264,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     flip: flipRuns(row),
     // Written by the court: no one filed it, so there's no one to block and no one it's about.
     byCourt: row.author_id === null,
+    // Whether the filer confirmed their account. It says nothing about whether the story is true.
+    verifiedAuthor: verified,
+    flaggedFiction: row.flagged_fiction,
     firstSide: firstSideFor(row.id, userId),
     myFirstVote: (mine?.first as Choice | null | undefined) ?? null,
     myScale: (mine?.scale as Scale | null | undefined) ?? null,

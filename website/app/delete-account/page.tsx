@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { EMAIL } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Delete your account · Mountain v. Molehill" };
+export const metadata: Metadata = {
+  title: "Delete your account · Mountain v. Molehill",
+  description: "How to delete your Mountain v. Molehill account and data, with or without the app.",
+  alternates: { canonical: "/delete-account/" },
+};
 
 const MAIL = `mailto:${EMAIL}?subject=${encodeURIComponent("Delete my Mountain v. Molehill account")}`;
 

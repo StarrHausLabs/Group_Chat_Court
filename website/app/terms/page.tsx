@@ -3,7 +3,11 @@ import Link from "next/link";
 import { EMAIL } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Terms of use · Mountain v. Molehill" };
+export const metadata: Metadata = {
+  title: "Terms of use · Mountain v. Molehill",
+  description: "The rules for using Mountain v. Molehill, buying things in it, and how verdicts and AI sentences work.",
+  alternates: { canonical: "/terms/" },
+};
 
 export default function Terms() {
   return (

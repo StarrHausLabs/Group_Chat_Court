@@ -3,7 +3,11 @@ import Link from "next/link";
 import { EMAIL } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Privacy policy · Mountain v. Molehill" };
+export const metadata: Metadata = {
+  title: "Privacy policy · Mountain v. Molehill",
+  description: "What Mountain v. Molehill collects, why, who sees it, and how to have it deleted.",
+  alternates: { canonical: "/privacy/" },
+};
 
 export default function Privacy() {
   return (

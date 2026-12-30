@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { EMAIL } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Child safety standards · Mountain v. Molehill" };
+export const metadata: Metadata = {
+  title: "Child safety standards · Mountain v. Molehill",
+  description: "Mountain v. Molehill’s standards against child sexual abuse and exploitation, and how to report it.",
+  alternates: { canonical: "/child-safety/" },
+};
 
 export default function ChildSafety() {
   return (

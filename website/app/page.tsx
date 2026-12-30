@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { TIKTOK } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,8 @@ const FLIP = [
   { title: "Then the other", body: "The second story appears once your first vote is in." },
   { title: "Keep it or flip it", body: "Stand by your vote or change it. Only the final vote counts." },
 ];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** The judges on sale at launch, each announcing the same verdict. Same words as the app's Judges screen. */
 const JUDGES = [

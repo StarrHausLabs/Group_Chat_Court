@@ -3,7 +3,11 @@ import Link from "next/link";
 import { EMAIL } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
 
-export const metadata: Metadata = { title: "Support · Mountain v. Molehill" };
+export const metadata: Metadata = {
+  title: "Support · Mountain v. Molehill",
+  description: "Get help with Mountain v. Molehill: joining a case, reporting and blocking, restoring purchases and notifications.",
+  alternates: { canonical: "/support/" },
+};
 
 export default function Support() {
   return (

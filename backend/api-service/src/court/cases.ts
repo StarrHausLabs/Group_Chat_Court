@@ -1,6 +1,6 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 import type { DB } from '../db/client'
-import { blocks, caseMembers, cases, judgeNicknames, summonses, votes } from '../db/schema'
+import { blocks, caseMembers, cases, summonses, votes } from '../db/schema'
 import { CHOICES, REBUTTAL_MS, isClosed, type Choice, type Ruling } from './rules'
 import type { Scale } from './sentence'
 
@@ -47,13 +47,6 @@ export async function caseStamps(db: DB, rows: Pick<CaseRow, 'id' | 'ruling'>[])
     out.set(r.case_id, { scale: r.scale, mountain, molehill, percent: total ? Math.round(((r.scale === 'mountain' ? mountain : molehill) / total) * 100) : null })
   }
   return out
-}
-
-/** What one person calls a judge they own, if they renamed it. */
-export async function judgeNameFor(db: DB, userId: string | null, judge: string): Promise<string | null> {
-  if (!userId) return null
-  const [n] = await db.select({ name: judgeNicknames.name }).from(judgeNicknames).where(and(eq(judgeNicknames.user_id, userId), eq(judgeNicknames.judge, judge)))
-  return n?.name ?? null
 }
 
 export type Tally = Record<Choice, number>
@@ -107,6 +100,9 @@ export function sidesLabel(row: Pick<CaseRow, 'opened_at' | 'both_in_at' | 'defe
   if (row.both_in_at && row.defense) return 'both'
   return row.defense ? null : 'one'
 }
+
+/** The Flip needs both stories, and the filer can turn it off. */
+export const flipRuns = (row: CaseRow) => sidesLabel(row) === 'both' && !isTemplate(row) && row.flip_on
 
 /** The same rule as sidesLabel, for feeds. */
 export const bothSidesIn = sql<boolean>`(${cases.both_in_at} is not null and ${cases.defense} is not null)`
@@ -188,7 +184,7 @@ export async function statementsFor(db: DB, caseId: string, viewer: string): Pro
 
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role, [open], stamps, judgeName] = await Promise.all([
+  const [tallies, [mine], role, [open], stamps] = await Promise.all([
     visibleTallies(db, [row.id], userId),
     db
       .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
@@ -197,8 +193,6 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     roleOf(db, row.id, userId),
     db.execute(sql`select api.statements_open(${row.id}) as open`).then((r) => r.rows as { open: boolean }[]),
     caseStamps(db, [row]),
-    // The filer's nickname for the judge they picked; everyone sees the same name on the case.
-    judgeNameFor(db, row.author_id, row.judge),
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -233,7 +227,6 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     canRebut: rebuttalOpen && side !== 'juror' && !myRebuttal,
     sides: sidesLabel(row),
     judge: row.judge,
-    judgeName,
     ruling: row.ruling as Ruling | null,
     verdict: sentenceOnly(row.verdict as Verdict | null),
     // Never while voting is open.
@@ -266,7 +259,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     privateLock: row.private_lock,
     paused: row.paused,
     // The Flip: two stories, read one at a time. One-sided cases skip it.
-    flip: sidesLabel(row) === 'both' && !isTemplate(row),
+    flip: flipRuns(row),
+    // Written by the court: no one filed it, so there's no one to block and no one it's about.
+    byCourt: row.author_id === null,
     firstSide: firstSideFor(row.id, userId),
     myFirstVote: (mine?.first as Choice | null | undefined) ?? null,
     myScale: (mine?.scale as Scale | null | undefined) ?? null,

@@ -5,6 +5,7 @@ import {
   bothSidesIn,
   caseStamps,
   firstSideFor,
+  flipRuns,
   isShareable,
   isSide,
   isTemplate,
@@ -23,6 +24,8 @@ import { StoreError, ownedJudges } from '../court/purchases'
 import { STORE_DOWN } from './judges'
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
+import { usernameOf } from '../court/rewards'
+import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
 import { dropPushes, planPushes, prefsOf, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
@@ -52,6 +55,7 @@ import {
   caseMembers,
   caseShares,
   cases,
+  courtPasses,
   judgeNicknames,
   judgePurchases,
   jurorAvatars,
@@ -182,6 +186,12 @@ async function featuredCase(db: DB, userId: string): Promise<CaseRow | null> {
   return pick ? reload(db, pick.id) : null
 }
 
+// 2026-12-30, the day the two-sided cases arrived: the rotation starts there, on the first of them.
+const ROTATION_START = 20817
+
+const dailyTemplate = (templates: CaseRow[], day: number): CaseRow | undefined =>
+  templates[(((day - ROTATION_START) % templates.length) + templates.length) % templates.length]
+
 // Built-in cases repeat, but a vote is final, so each run is a fresh copy that closes at midnight UTC.
 async function builtInCase(db: DB): Promise<CaseRow | null> {
   const templates = await db
@@ -190,7 +200,7 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
     .where(and(isNotNull(cases.daily_day), isNull(cases.closes_at)))
     .orderBy(cases.daily_day)
   const today = dayIndex()
-  const template = templates[today % (templates.length || 1)]
+  const template = dailyTemplate(templates, today)
   if (!template) return null
   const id = `${template.id}-${today}`
   const opened = new Date(today * DAY_MS)
@@ -204,8 +214,10 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
       category: template.category,
       story: template.story,
       defendant_name: template.defendant_name,
+      defense: template.defense,
+      both_in_at: template.defense ? opened : null,
       daily_day: template.daily_day,
-      mode: 'one',
+      mode: template.defense ? 'both' : 'one',
       opened_at: opened,
       created_at: opened,
       closes_at: new Date(opened.getTime() + DAY_MS),
@@ -214,9 +226,52 @@ async function builtInCase(db: DB): Promise<CaseRow | null> {
   return reload(db, id)
 }
 
+/** Cases the court keeps open for strangers, so there is always something to vote on. */
+const HOUSE_OPEN = 6
+const HOUSE_DAYS = 3
+
+// Fresh copies of the court's own two-sided cases, a new set every three days. They carry no votes but
+// real ones, and skip whichever cases are Case of the Day in those days.
+async function openHouseCases(db: DB): Promise<void> {
+  const round = Math.floor(dayIndex() / HOUSE_DAYS)
+  const opened = new Date(round * HOUSE_DAYS * DAY_MS)
+  const templates = await db
+    .select()
+    .from(cases)
+    .where(and(isNotNull(cases.daily_day), isNull(cases.closes_at)))
+    .orderBy(cases.daily_day)
+  if (!templates.length) return
+  const daily = new Set(Array.from({ length: HOUSE_DAYS }, (_, i) => dailyTemplate(templates, round * HOUSE_DAYS + i)!.id))
+  const pool = templates.filter((t) => t.defense && !daily.has(t.id))
+  if (!pool.length) return
+  const picks = Array.from({ length: Math.min(HOUSE_OPEN, pool.length) }, (_, i) => pool[(round * HOUSE_OPEN + i) % pool.length]!)
+  await db
+    .insert(cases)
+    .values(
+      picks.map((t) => ({
+        id: `house-${t.id}-${round}`,
+        code: newCode(),
+        author_name: t.author_name,
+        title: t.title,
+        category: t.category,
+        story: t.story,
+        defendant_name: t.defendant_name,
+        defense: t.defense,
+        both_in_at: opened,
+        is_public: true,
+        mode: 'both',
+        opened_at: opened,
+        created_at: opened,
+        closes_at: new Date(opened.getTime() + HOUSE_DAYS * DAY_MS),
+      })),
+    )
+    .onConflictDoNothing({ target: cases.id })
+}
+
 courtRoutes.get('/court/hot', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
+  await openHouseCases(db)
   const wanted = c.req.query('sort')
   const sort: HotSort = isHotSort(wanted) ? wanted : 'trending'
   // Written with aliases: these subqueries have to refer to the outer row.
@@ -246,9 +301,10 @@ courtRoutes.get('/court/hot', async (c) => {
         category: r.category,
         stamp: stamps.get(r.id)?.scale ?? null,
         // The Flip: the preview never gives away the side this juror hears second.
-        excerpt: ((sidesLabel(r) === 'both' && firstSideFor(r.id, userId) === 'b' ? r.defense : r.story) ?? '').slice(0, 140),
+        excerpt: ((flipRuns(r) && firstSideFor(r.id, userId) === 'b' ? r.defense : r.story) ?? '').slice(0, 140),
         closesAt: r.closes_at,
         sides: sidesLabel(r),
+        byCourt: r.author_id === null,
         total: tally ? totalOf(tally) : null,
       }
     }),
@@ -339,13 +395,17 @@ courtRoutes.post('/court/cases', async (c) => {
   const title = clean(body.title, 200)
   const story = clean(body.story, 2000)
   const evidence = clean(body.evidence, 1200) || null
-  const sideA = clean(body.sideA, NICKNAME_MAX)
+  // Whoever files goes by their username. The other side gets a made-up name, never a real one.
+  const profile = await usernameOf(db, userId)
+  if (!profile) return c.json({ error: 'username_needed', message: 'Pick your username first.' }, 409)
+  const sideA = profile.nickname
   const sideB = clean(body.sideB, NICKNAME_MAX)
   const category = CATEGORIES.includes(String(body.category)) ? String(body.category) : 'Other'
   if (title.length < 8) return c.json({ error: 'invalid', message: 'Give the court a question of at least 8 characters.' }, 400)
   if (story.length < 20) return c.json({ error: 'invalid', message: 'Tell your side in at least 20 characters.' }, 400)
-  if (!sideA || !sideB) return c.json({ error: 'invalid', message: 'Give both sides a nickname.' }, 400)
-  if (sideA.toLowerCase() === sideB.toLowerCase()) return c.json({ error: 'invalid', message: 'The two sides need different nicknames.' }, 400)
+  if (!sideB) return c.json({ error: 'invalid', message: 'Give the other side a silly name.' }, 400)
+  if (isFirstName(sideB)) return c.json({ error: 'invalid', message: FIRST_NAME_MESSAGE }, 400)
+  if (sideA.toLowerCase() === sideB.toLowerCase()) return c.json({ error: 'invalid', message: 'Give the other side a name that isn’t yours.' }, 400)
   const isPublic = body.isPublic === true
   const hours = VOTING_HOURS.find((h) => h === body.votingHours) ?? null
   if (isPublic && !hours) return c.json({ error: 'invalid', message: 'Choose when voting closes on a public case.' }, 400)
@@ -368,7 +428,6 @@ courtRoutes.post('/court/cases', async (c) => {
     { label: 'title', text: title },
     { label: 'story', text: story },
     { label: 'evidence', text: evidence ?? '' },
-    { label: 'your nickname', text: sideA },
     { label: 'other side’s nickname', text: sideB },
   ]
   const checked = await screen(c, db, userId, { kind: 'case', caseID: id, fields })
@@ -421,6 +480,7 @@ courtRoutes.post('/court/cases', async (c) => {
       is_public: isPublic,
       judge,
       mode: twoSided ? 'both' : 'one',
+      flip_on: twoSided && body.flip !== false,
       voting_hours: hours,
       paused,
       opened_at: twoSided ? null : now,
@@ -491,7 +551,7 @@ courtRoutes.post('/court/cases/:id/vote', async (c) => {
   const { choice, firstChoice } = await readBody(c)
   if (!CHOICES.includes(choice as Choice)) return c.json({ error: 'invalid', message: 'Pick who’s guilty.' }, 400)
   // The Flip: the vote before the other side's story. Only the final choice counts.
-  const first = CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
+  const first = flipRuns(row) && CHOICES.includes(firstChoice as Choice) ? (firstChoice as Choice) : null
   try {
     await db.insert(votes).values({ case_id: row.id, user_id: userId, choice: choice as Choice, first_choice: first })
   } catch (err) {
@@ -861,6 +921,7 @@ courtRoutes.delete('/court/me', async (c) => {
   await db.delete(caseShares).where(eq(caseShares.user_id, userId))
   await db.delete(jurorResults).where(eq(jurorResults.user_id, userId))
   await db.delete(jurorProfiles).where(eq(jurorProfiles.user_id, userId))
+  await db.delete(courtPasses).where(eq(courtPasses.user_id, userId))
   await db.delete(judgePurchases).where(eq(judgePurchases.user_id, userId))
   await db.delete(blocks).where(or(eq(blocks.user_id, userId), eq(blocks.blocked_id, userId)))
   await db.delete(statementAgrees).where(or(eq(statementAgrees.user_id, userId), eq(statementAgrees.author_id, userId)))

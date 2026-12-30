@@ -4,6 +4,7 @@ import type { HonoEnv } from '../env'
 import { caseStamps, isTemplate, loadVisible, type Verdict } from '../court/cases'
 import { clean, readBody, SEALED } from '../court/http'
 import { isPaidJudge, liveJudges } from '../court/judges'
+import { AD_PASSES_PER_DAY, AD_PASS_MS, adPassRef, adPassesUsed, grantPass, passUntil } from '../court/rewards'
 import { DAY_MS, type Choice } from '../court/rules'
 import { alertOwner, newID } from '../court/safety'
 import { sentencingCase, writeSentence } from '../court/sentence'
@@ -63,6 +64,17 @@ adRoutes.get('/ads/cases/:id/unlocks', async (c) => {
     .from(adUnlocks)
     .where(and(eq(adUnlocks.user_id, userId), eq(adUnlocks.case_id, row.id)))
   return c.json({ unlocks: rows })
+})
+
+// A rewarded video watched to the end opens every judge, theme and card style for 30 minutes.
+adRoutes.post('/ads/pass', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  if (!(await settingOn(db, 'ads_enabled'))) return c.json({ error: 'off', message: 'Ad rewards aren’t available right now.' }, 409)
+  const used = await adPassesUsed(db, userId)
+  if (used >= AD_PASSES_PER_DAY) return c.json({ error: 'limit', message: `That’s ${AD_PASSES_PER_DAY} today. Come back tomorrow.` }, 429)
+  await grantPass(db, userId, 'ad', adPassRef(used), AD_PASS_MS)
+  return c.json({ passUntil: await passUntil(db, userId), adPassesLeft: Math.max(0, AD_PASSES_PER_DAY - (await adPassesUsed(db, userId))) })
 })
 
 // Called once the rewarded video says it finished. The daily cap is kept here, not in the app.

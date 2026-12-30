@@ -6,6 +6,7 @@ import { sha256Hex } from '../access/code'
 import { isShareable, settle, sidesLabel, type CaseRow, type Verdict } from '../court/cases'
 import { APP_STORE_URL, PLAY_STORE_URL, appLink, newToken } from '../court/links'
 import { tellFiler } from '../court/notify'
+import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
 import { DISCLAIMER, NICKNAME_MAX, REBUTTAL_MAX, REBUTTAL_MS, hasContactInfo, isClosed, teaser, type Ruling } from '../court/rules'
 import { createDb, type DB } from '../db/client'
 import { AI_PROVIDER } from '../court/rules'
@@ -202,7 +203,7 @@ async function summonsPage(c: Context<HonoEnv>, db: DB, token: string, answer?: 
 <p class="muted">${row.author_name}’s story is sealed. You’ll both see each other’s side once yours is in, and then neither can be changed.</p>
 ${error ? html`<p class="err" role="alert">${error}</p>` : ''}
 <form method="post" action="/s/${token}" class="card"><h2>Tell your side</h2>
-<label>Your nickname<input name="name" required maxlength="${NICKNAME_MAX}" value="${answer?.name ?? ''}" autocomplete="off"></label>
+<label>A made-up name for you (not your real one)<input name="name" required maxlength="${NICKNAME_MAX}" value="${answer?.name ?? ''}" autocomplete="off"></label>
 <label>What happened?<textarea name="story" required minlength="20" maxlength="2000">${answer?.story ?? ''}</textarea></label>
 <label>Evidence (optional)<textarea name="evidence" maxlength="1200" placeholder="Quote a message, a receipt, a promise…">${answer?.evidence ?? ''}</textarea></label>
 <p class="muted">Keep it petty. Nothing serious, private or intimate. Leave out real full names, phone numbers, addresses and workplaces.</p>
@@ -240,9 +241,11 @@ webRoutes.post('/s/:token', async (c) => {
   const found = await findSummons(db, token)
   if (!found) return summonsPage(c, db, token)
   const problem = !answer.name
-    ? 'Choose a nickname.'
+    ? 'Choose a made-up name.'
+    : isFirstName(answer.name)
+      ? FIRST_NAME_MESSAGE
     : answer.name.toLowerCase() === found.row.author_name.toLowerCase()
-      ? 'That nickname is taken by the other side. Choose another.'
+      ? 'The other side already uses that name. Choose another.'
       : answer.story.length < 20
         ? 'Tell your side in at least 20 characters.'
         : found.row.is_public && hasContactInfo(answer.name, answer.story, answer.evidence)

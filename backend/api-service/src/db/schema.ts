@@ -1,4 +1,5 @@
-import { pgSchema, text, integer, timestamp, jsonb, index, primaryKey, boolean } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgSchema, text, integer, timestamp, jsonb, index, uniqueIndex, primaryKey, boolean } from 'drizzle-orm/pg-core';
 
 // api-service tables live in their own Postgres schema so the auth-service
 // (which shares the tenant Neon DB) can migrate without touching api
@@ -128,6 +129,8 @@ export const cases = apiSchema.table(
     paused: boolean('paused').notNull().default(false),
     // Private cases: a verdict card can be made only once both sides say yes.
     share_ok_a: boolean('share_ok_a').notNull().default(false),
+    // The Flip: jurors hear one side, vote, then hear the other. The filer can turn it off.
+    flip_on: boolean('flip_on').notNull().default(true),
     share_ok_b: boolean('share_ok_b').notNull().default(false),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -239,13 +242,33 @@ export const jurorResults = apiSchema.table(
   (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('juror_results_user_idx').on(t.user_id) }),
 );
 
-// Choosing a juror nickname is what puts someone on the leaderboard.
-export const jurorProfiles = apiSchema.table('juror_profiles', {
-  user_id: text('user_id').primaryKey(),
-  nickname: text('nickname').notNull(),
-  // Waiting on review: kept off the leaderboard.
-  held: boolean('held').notNull().default(false),
-});
+// Everyone's username. One per person, and no two alike whatever the capitals.
+export const jurorProfiles = apiSchema.table(
+  'juror_profiles',
+  {
+    user_id: text('user_id').primaryKey(),
+    nickname: text('nickname').notNull(),
+    // Waiting on review: kept off the leaderboard.
+    held: boolean('held').notNull().default(false),
+    // Their own choice to show up in the rankings.
+    listed: boolean('listed').notNull().default(true),
+  },
+  (t) => ({ username: uniqueIndex('juror_profiles_username').on(sql`lower(${t.nickname})`) }),
+);
+
+// A Court Pass opens every judge, theme and card style for a while: from an ad, a streak or a top-3 week.
+// `ref` names what earned it, so the same thing never pays out twice.
+export const courtPasses = apiSchema.table(
+  'court_passes',
+  {
+    user_id: text('user_id').notNull(),
+    ref: text('ref').notNull(),
+    source: text('source').notNull(),
+    expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.user_id, t.ref] }), activeIdx: index('court_passes_active_idx').on(t.user_id, t.expires_at) }),
+);
 
 // A juror's drawn avatar: one pick per part, all original artwork. No photos.
 export const jurorAvatars = apiSchema.table('juror_avatars', {

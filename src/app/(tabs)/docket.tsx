@@ -57,7 +57,7 @@ export default function DocketScreen() {
       refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} />}
       ListHeaderComponent={
         <View className="gap-6">
-          <Text className="text-3xl font-bold text-foreground">Docket</Text>
+          <Text className="text-3xl font-bold text-foreground">My cases</Text>
           <Card>
             <Text className="text-base font-semibold text-foreground">Got a case code?</Text>
             <View className="flex-row gap-3">

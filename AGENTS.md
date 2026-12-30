@@ -22,6 +22,8 @@
 - Swearing is allowed in juror comments, never aimed at a person. Hate, abuse and harassment never.
 - Launch judges: Standard (free), Sassy, Comedian, Harsh at $1.99 each, or `judge_trio` for $3.99. The rest stay switched off in Admin until the owner turns them on. The harsh judge is "Harsh" everywhere people can see it, never "Rude". Its internal key and product ID stay `rude` and `judge_rude`, because store IDs can't be renamed.
 - Every closed case names the jury's mood (`jury-mood.ts`): The Jury Has Spoken, Case Closed, Divided Court, Hung Jury. "Hung Jury" is only a tie or under 3 votes.
+- A case is for "Friends only" or "Friends and the public". Both are described once, in `court/utils/juries.ts`, for the welcome screen and the filing form. Keep the website's wording the same.
+- The welcome walkthrough (`features/welcome/utils/pages.ts`) is three pages: vote, file, fair and private. It shows once per phone, after signing in and before the username, and again from Profile > Help > How it works. Update it when a step in the app changes.
 - Later, not now: a permanent favorite judge, and a pop-up ad after 10 votes.
 - Android matters as much as iPhone. Android's own dialogs hold 3 buttons at most, so pick lists go through `chooseOne()` (`src/lib/confirm.ts`), which opens `OptionSheet` there.
 - The Android app never asks to read photos (`blockedPermissions` in `app.json`): Google Play rejects apps that ask without needing it. It only saves.

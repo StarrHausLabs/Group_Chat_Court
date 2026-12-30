@@ -13,16 +13,12 @@ import { ChoiceChips } from '@/features/court/components/choice-chips';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useFileCaseScreen } from '@/features/court/hooks/use-file-case-screen';
+import { JURIES } from '@/features/court/utils/juries';
 import { CATEGORIES, CATEGORY_HINT, JUDGES, NICKNAME_MAX, PETTY_NOTE } from '@/features/court/utils/verdicts';
 
 const MODES = [
   { value: 'both', label: 'Get both sides' },
   { value: 'one', label: 'Just my side' },
-] as const;
-
-const JURIES = [
-  { value: 'private', label: 'Invited friends' },
-  { value: 'public', label: 'Friends and strangers' },
 ] as const;
 
 const DEADLINES = [
@@ -99,12 +95,10 @@ export default function FileCaseScreen() {
         </Text>
       </TextField>
 
-      <Section title="Who’s on the jury?">
+      <Section title="Who can see it and vote?">
         <ChoiceChips options={JURIES} value={s.isPublic ? 'public' : 'private'} onChange={(v) => s.choosePublic(v === 'public')} />
         <Text className="px-1 text-sm leading-5 text-muted">
-          {s.isPublic
-            ? 'Anyone can find this in Discover, vote on it and share it. Everyone sees the names on it.'
-            : 'Only people with your case code or link can see it.'}
+          {JURIES.find((j) => (j.value === 'public') === s.isPublic)?.note}
         </Text>
         <Card>
           <Toggle

@@ -21,6 +21,7 @@ export function useDocketScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setError(null);
       load();
     }, [load]),
   );
@@ -31,7 +32,13 @@ export function useDocketScreen() {
     setRefreshing(false);
   };
 
+  const changeCode = (next: string) => {
+    setError(null);
+    setCode(next);
+  };
+
   const join = async () => {
+    if (joining) return;
     setError(null);
     if (code.trim().length < 4) return setError('Case codes are six letters and numbers.');
     setJoining(true);
@@ -46,5 +53,5 @@ export function useDocketScreen() {
     }
   };
 
-  return { docket, code, setCode, error, joining, join, refreshing, onRefresh };
+  return { docket, code, setCode: changeCode, error, joining, join, refreshing, onRefresh };
 }

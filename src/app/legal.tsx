@@ -45,10 +45,15 @@ export default function LegalScreen() {
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-6 pb-safe-offset-4 gap-6">
-      <View className="gap-2" testID={privacy ? 'privacy-screen' : 'terms-screen'}>
-        <MonoText className="text-xs tracking-widest text-guilty">{privacy ? 'PRIVACY' : 'TERMS'}</MonoText>
-        <SerifText className="text-3xl font-bold text-foreground">{privacy ? 'Privacy policy' : 'Terms of use'}</SerifText>
-        <Text className="text-base leading-6 text-muted">Mountain v. Molehill</Text>
+      <View className="flex-row items-start justify-between gap-4">
+        <View className="flex-1 gap-2" testID={privacy ? 'privacy-screen' : 'terms-screen'}>
+          <MonoText className="text-xs tracking-widest text-guilty">{privacy ? 'PRIVACY' : 'TERMS'}</MonoText>
+          <SerifText className="text-3xl font-bold text-foreground">{privacy ? 'Privacy policy' : 'Terms of use'}</SerifText>
+          <Text className="text-base leading-6 text-muted">Mountain v. Molehill</Text>
+        </View>
+        <Button testID="close-legal" size="sm" variant="secondary" onPress={() => (pressHaptic(), router.back())}>
+          Done
+        </Button>
       </View>
 
       <Card list>

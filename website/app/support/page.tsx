@@ -22,7 +22,7 @@ export default function Support() {
 
         <h2>Reporting and blocking</h2>
         <p>
-          Open the case and tap <strong>Report this case</strong> to send it for review. Tap <strong>Block</strong> to stop seeing the other person’s cases; they can’t see or join yours either.
+          Open the case and tap <strong>Report this case</strong> to send it for review. Tap <strong>Block whoever filed this</strong> (or <strong>Block the other side</strong> on your own case) to stop seeing the other person’s cases; they can’t see or join yours either.
         </p>
 
         <h2>Restoring purchases</h2>

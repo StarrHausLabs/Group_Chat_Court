@@ -176,6 +176,9 @@
 }
 
 @layer utilities {
+  .text-gold { color: hsl(var(--gold)); }
+  .text-violet { color: hsl(var(--violet)); }
+  .bg-gold { background-color: hsl(var(--gold)); }
   .headline { font-family: var(--font-display); font-weight: 800; font-style: italic; line-height: 0.92; text-wrap: balance; }
   .side-gold { border: 1px solid hsl(var(--gold) / 0.35); background: linear-gradient(to bottom, hsl(var(--gold) / 0.2), hsl(var(--card)) 75%); }
   .side-violet { border: 1px solid hsl(var(--violet) / 0.35); background: linear-gradient(to bottom, hsl(var(--violet) / 0.2), hsl(var(--card)) 75%); }

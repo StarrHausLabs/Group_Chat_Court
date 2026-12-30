@@ -29,7 +29,7 @@ export default function Home() {
     <Shell>
       <section className="grid items-center gap-12 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
         <div>
-          <h1 className="animate-rise headline text-7xl sm:text-8xl lg:text-9xl">
+          <h1 className="animate-rise headline text-7xl sm:text-8xl">
             Petty drama. <span className="text-gold">You’re the jury.</span>
           </h1>
           <p className="animate-rise mt-7 max-w-md text-lg leading-8 text-foreground/80" style={{ animationDelay: "0.08s" }}>

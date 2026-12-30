@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 31879a74-0592-47e8-90eb-cf6e137e60a3
-  modified: 2026-12-29T01:29:20.566Z
+  modified: 2026-12-30T05:08:01.399Z
 ---
 
 The app uses email accounts on Newly Backend, with the AI judge on Newly AI (the "chat" model, dev). Social sign-in was removed (email only).
@@ -20,7 +20,7 @@ Jury-decides rule (user, 2026-12-29, overrides everything earlier): the verdict 
 
 Style Shop (user request, paused 2026-12-29 until the jury fix was done): themes theme_drama/theme_midnight/theme_soft at $1.99 and card packs cards_tabloid/cards_news/cards_movie at $0.99, sold through RevenueCat (project proj42938488, iOS app app125abb52ff, Android app54b9adaba4; products and entitlements already made). The old RC app appb298338975 has the wrong bundle and is left untouched.
 
-Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); not published as of 2026-12-27.
+Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); first published 2026-12-30. The Night court redesign with a separate /terms page (2026-12-30) waits for the owner's OK before publishing. The home page never mentions Ad-Free and says the mountain/molehill vote comes after a guilty vote.
 
 GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built on GitHub) was merged over dev. Main's public cases, deadlines, blocking and Case of the Day replaced dev's earlier versions. Migration 0008_undo_dev_court_tables removes dev's old columns and tables so that main's migrations (journal idx 9-11) apply on top.
 
@@ -34,6 +34,6 @@ GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built
 - Also built 2026-12-29: judge nicknames (20 chars, safety filter refuses real judges/celebrities, same personality), free juror avatar maker from original drawn parts (no photos), 6–8s Verdict Clip (autoplays once per case, Skip closes it, Reduce Motion shows last frame; exported video and GIF are silent).
 **Why:** the user's feature brief. **How to apply:** keep these rules when touching voting, sentences or sharing.
 
-Ads: feed ads, optional reward videos, and (2026-12-29, user asked) one 320x50 banner above the tab bar on the tab screens only, never on case, filing or sign-in screens. Remove Ads hides the banner and feed ads. Google test ads until the user approves launch; the ads switch on the moderation screen starts off. AdMob needs Banner, Native advanced and Rewarded units for each platform.
+Ads: feed ads, optional reward videos, and (2026-12-29, user asked) one 320x50 banner above the tab bar on the tab screens only, never on case, filing or sign-in screens. Ad-Free (user, 2026-12-30, replaces the one-time Remove Ads) is a $2.99/month RevenueCat subscription, `ad_free_monthly`, that hides the banner and feed ads; it and every "Remove ads" link stay hidden until the store returns the product. Google test ads until the user approves launch; the ads switch on the moderation screen starts off. AdMob needs Banner, Native advanced and Rewarded units for each platform.
 
 AdMob iPhone IDs (user, 2026-12-30): saved in app.json (app ID, Release builds only, through plugins/with-ios-admob-app-id.js) and src/features/ads/utils/admob.ts (units). Real units are used only in a copy from the public App Store; preview and TestFlight stay on Google's test ads. Android IDs are still to come from the user: keep Google's test IDs there until then. The ads switch stays OFF.

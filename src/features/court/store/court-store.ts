@@ -7,6 +7,9 @@ import { asAvatar } from '@/features/court/utils/avatar';
 import { ApiError, apiDelete, apiGet, apiPost } from '@/lib/api';
 import { zustandStorage } from '@/lib/storage';
 
+/** Same words as the report list and the server's AI_JUDGE. */
+const AI_JUDGE = 'What the AI judge wrote';
+
 type HotKey = `${HotSort}${'' | '-both'}`;
 
 export const hotKey = (sort: HotSort, bothOnly: boolean): HotKey => `${sort}${bothOnly ? '-both' : ''}`;
@@ -59,6 +62,7 @@ interface CourtState extends CourtData {
   countShare: (id: string) => Promise<void>;
   approveCard: (id: string, ok: boolean) => Promise<void>;
   report: (id: string, reason?: string) => Promise<void>;
+  reportSentence: (id: string) => Promise<void>;
   /** True when this flag was the one that took the case out of public view. */
   flagMadeUp: (id: string) => Promise<boolean>;
   block: (id: string) => Promise<void>;
@@ -197,6 +201,9 @@ export const useCourtStore = create<CourtState>()(
         report: async (id, reason) => {
           await apiPost(`/court/cases/${id}/report`, { reason });
           drop(id);
+        },
+        reportSentence: async (id) => {
+          await apiPost(`/court/cases/${id}/report`, { reason: AI_JUDGE });
         },
         flagMadeUp: async (id) => {
           const { hidden } = await apiPost<{ hidden: boolean }>(`/court/cases/${id}/made-up`);

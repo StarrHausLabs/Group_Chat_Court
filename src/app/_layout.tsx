@@ -19,6 +19,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
+import { OptionSheet } from '@/components/option-sheet';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { NotificationProvider } from '@/features/notifications/notification-provider';
@@ -113,6 +114,7 @@ export default function RootLayout() {
             <NotificationProvider>
               <StyleRoot>
                 <RootStack />
+                <OptionSheet />
               </StyleRoot>
             </NotificationProvider>
           </AuthProvider>

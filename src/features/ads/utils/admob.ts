@@ -5,12 +5,18 @@ type Tracking = typeof import('expo-tracking-transparency');
 
 type AdKind = 'native' | 'rewarded' | 'banner';
 
-/** The owner's iPhone ad units. Android has none yet, so it always uses Google's test units. */
+/** The owner's iPhone ad units. */
 const IOS_UNITS: Record<AdKind, string> = {
   banner: 'ca-app-pub-1274403342761278/8175994441',
   native: 'ca-app-pub-1274403342761278/8796666349',
   rewarded: 'ca-app-pub-1274403342761278/4939457017',
 };
+
+/**
+ * The owner's Android ad units, from AdMob's Android app. Empty until she makes them, and the published
+ * Android app shows no ads until then. The Android app ID goes in app.json (androidAppId) at the same time.
+ */
+const ANDROID_UNITS: Record<AdKind, string> = { banner: '', native: '', rewarded: '' };
 
 /** The ad SDK, or null on web or in a build made before ads were added. */
 export function adsModule(): Ads | null {
@@ -55,11 +61,11 @@ async function isAppStoreCopy(): Promise<boolean> {
   return copy?.environment?.toLowerCase() === 'production';
 }
 
-/** `realAds` comes from prepareAds(). Anything but the published iPhone app gets Google's test units. */
+/** `realAds` comes from prepareAds(). Previews and TestFlight get Google's test units. Null means no ad. */
 export function unitID(kind: AdKind, realAds: boolean): string | null {
   const ads = adsModule();
   if (!ads) return null;
-  if (realAds && Platform.OS === 'ios') return IOS_UNITS[kind];
+  if (realAds) return (Platform.OS === 'ios' ? IOS_UNITS : ANDROID_UNITS)[kind] || null;
   if (kind === 'banner') return ads.TestIds.BANNER;
   return kind === 'native' ? ads.TestIds.NATIVE : ads.TestIds.REWARDED;
 }
@@ -106,7 +112,8 @@ async function prepare(): Promise<Prepared> {
   }
   await ads.default().setRequestConfiguration({ maxAdContentRating: ads.MaxAdContentRating.G, tagForChildDirectedTreatment: false });
   await ads.default().initialize();
-  return { canRequest: true, personalized, realAds: await isAppStoreCopy() };
+  // Android has no TestFlight: a release build is one that came from Google Play, or is headed there.
+  return { canRequest: true, personalized, realAds: Platform.OS === 'android' ? !__DEV__ : await isAppStoreCopy() };
 }
 
 /** Runs once, the first time an ad is wanted. Never while ads are off or removed. */

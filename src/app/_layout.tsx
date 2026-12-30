@@ -1,3 +1,5 @@
+// First, so it is listening before anything else loads.
+import '@/features/crash/store/crash-store';
 import '@/global.css';
 
 import Constants from 'expo-constants';
@@ -20,6 +22,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
 import { OptionSheet } from '@/components/option-sheet';
+import { CrashGate } from '@/features/crash/components/crash-gate';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { NotificationProvider } from '@/features/notifications/notification-provider';
@@ -97,6 +100,14 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
 // pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
 // native module set is fixed up front and screen work hot-reloads without a native rebuild.
 export default function RootLayout() {
+  return (
+    <CrashGate>
+      <App />
+    </CrashGate>
+  );
+}
+
+function App() {
   const [fontsLoaded] = useFonts({
     BarlowCondensed_800ExtraBold_Italic,
     PlusJakartaSans_400Regular,

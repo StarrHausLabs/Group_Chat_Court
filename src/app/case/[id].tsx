@@ -106,6 +106,7 @@ export default function CaseScreen() {
         <View className="gap-6">
           <View className="gap-3">
             <SidesBadge sides={c.sides} />
+            {c.byCourt ? <Text testID="by-court" className="text-xs font-semibold text-muted">Written by the court. No real people in this one.</Text> : null}
             <View className="flex-row items-center gap-2">
               <MonoText className="text-xs tracking-widest text-muted">{caseNumber(c.id)}</MonoText>
               <Chip size="sm" variant="secondary">
@@ -309,11 +310,11 @@ export default function CaseScreen() {
             <Card list>
               {c.role === 'plaintiff' && c.isPublic ? <ListRow title="Make this case private" onPress={s.takePrivate} /> : null}
               {c.role === 'plaintiff' ? <ListRow title="Delete this case" onPress={s.removeCase} /> : null}
-              {c.role === 'plaintiff' || c.isDaily ? null : (
+              {c.role === 'plaintiff' || c.byCourt || c.isDaily ? null : (
                 <ListRow title="This case is about me" subtitle="Ask to have it removed" onPress={() => s.setRemoval(s.removal === null ? '' : null)} />
               )}
               {c.role === 'plaintiff' || c.isDaily ? null : <ListRow title="Report this case" onPress={s.reportCase} />}
-              {c.isDaily && !c.isPublic ? null : (
+              {c.byCourt || (c.isDaily && !c.isPublic) ? null : (
                 <ListRow title={c.role === 'plaintiff' ? 'Block the other side' : 'Block whoever filed this'} onPress={s.blockPerson} />
               )}
             </Card>

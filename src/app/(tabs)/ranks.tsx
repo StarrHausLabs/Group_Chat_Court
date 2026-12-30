@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { Segmented } from '@/components/segmented';
+import { useNow } from '@/features/court/hooks/use-now';
+import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
+import { WeekRace } from '@/features/rewards/components/week-race';
+import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
@@ -16,6 +21,7 @@ import { RANKED_VOTES, rankProgress } from '@/features/court/utils/verdicts';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
+const TABS = ['week', 'all'] as const;
 
 function Face({ juror }: { juror: RankedJuror }) {
   const parts = asAvatar(juror.avatar);
@@ -61,6 +67,9 @@ function Podium({ jurors }: { jurors: RankedJuror[] }) {
 export default function RanksScreen() {
   const padding = useTabPadding();
   const Court = useCourtColors();
+  const now = useNow();
+  const week = useRewardsStore((s) => s.week);
+  const [tab, setTab] = useState<(typeof TABS)[number]>('week');
   const [jurors, setJurors] = useState<RankedJuror[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,6 +83,7 @@ export default function RanksScreen() {
         .then((r) => (setJurors(r.jurors), setError(null)))
         .catch((e: unknown) => setError(e instanceof Error ? e.message : 'The rankings couldn’t load.')),
       loadRecord().catch(() => {}),
+      useRewardsStore.getState().loadWeek().catch(() => {}),
     ]);
 
   useEffect(() => {
@@ -100,11 +110,16 @@ export default function RanksScreen() {
             TOP JURORS
           </SerifText>
           <Text className="text-sm leading-5 text-muted">
-            Ranked by how often they vote with the majority. {RANKED_VOTES} counted votes and a nickname get you listed.
+            {tab === 'week' ? 'A new race every Monday. Everyone starts from zero.' : `All time, by how often you vote with the majority. ${RANKED_VOTES} counted votes get you listed.`}
           </Text>
         </View>
 
-        {record && mine ? (
+        <Segmented values={TABS} labels={['This week', 'All time']} value={tab} onChange={setTab} />
+
+        {tab === 'week' ? week ? <WeekRace week={week} now={now} /> : <ActivityIndicator color={Court.gold} /> : null}
+        {tab === 'week' ? <CourtPassCard /> : null}
+
+        {tab === 'all' && record && mine ? (
           <Card tone="violet">
             <View className="flex-row items-center gap-3">
               {myAvatar ? <JurorAvatar parts={myAvatar} size={48} /> : <InitialDisc name={record.nickname ?? 'You'} tone="violet" size="md" />}
@@ -124,7 +139,7 @@ export default function RanksScreen() {
           </Card>
         ) : null}
 
-        {jurors?.length ? (
+        {tab === 'week' ? null : jurors?.length ? (
           <View className="gap-6">
             <Podium jurors={jurors} />
             {rest.length ? (
@@ -137,7 +152,7 @@ export default function RanksScreen() {
                       <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
                         {j.isMe ? `${j.nickname} (you)` : j.nickname}
                       </Text>
-                      <Text className="text-xs text-muted">{[j.rank, j.rebel ? 'Rebel Juror' : null, `${j.counted} votes`].filter(Boolean).join(' · ')}</Text>
+                      <Text className="text-xs text-muted">{[j.rank, j.rebel ? 'The Holdout' : null, `${j.counted} votes`].filter(Boolean).join(' · ')}</Text>
                     </View>
                     <SerifText className="text-2xl text-gold">{`${j.match}%`}</SerifText>
                   </View>

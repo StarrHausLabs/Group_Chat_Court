@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
-import { Presets } from 'react-native-pulsar';
 
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
@@ -15,6 +14,7 @@ import type { CourtCase, Ruling } from '@/features/court/types/court';
 import { AI_NOTE, DISCLAIMER, RULING_STAMP, blameLine, judgeName, sentenceLabel, share, stampSplit } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
 import { durations, timing } from '@/lib/motion';
+import { buzz } from '@/lib/haptics';
 
 interface VerdictCardProps {
   courtCase: CourtCase;
@@ -44,20 +44,20 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
   useEffect(() => {
     if (!animate) return;
     if (!play) {
-      Presets.System.notificationSuccess();
+      buzz.success();
       return;
     }
     swing.set(withDelay(durations.base, withTiming(0, timing.exit)));
     word.set(withDelay(durations.base + durations.fast, withTiming(1, timing.enter)));
     sentence.set(withDelay(durations.base + durations.fast + durations.gentle, withTiming(1, timing.enter)));
-    const strike = setTimeout(() => Presets.System.impactHeavy(), durations.base + durations.fast);
-    const land = setTimeout(() => Presets.System.notificationSuccess(), durations.base + durations.fast * 2 + durations.base);
+    const strike = setTimeout(() => buzz.gavel(), durations.base + durations.fast);
+    const land = setTimeout(() => buzz.success(), durations.base + durations.fast * 2 + durations.base);
     const knock = setTimeout(() => sound.gavel(), durations.base + durations.fast);
     stamp.set(withDelay(STAMP_AT, withTiming(1, timing.exit)));
     jolt.set(withDelay(STAMP_AT + durations.fast, withSequence(withTiming(1, timing.exit), withTiming(0, timing.enter))));
     const thud = setTimeout(() => {
       if (!stamped) return;
-      Presets.System.impactHeavy();
+      buzz.heavy();
       sound.stamp();
     }, STAMP_AT + durations.fast);
     return () => {
@@ -114,7 +114,7 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
         <Animated.View style={sentenceStyle}>
           <Card tone="gold">
             <Text className="text-xs font-bold uppercase tracking-widest text-gold">
-              {sentenceLabel(ruling)} · {c.judgeName ?? judgeName(c.judge)}
+              {sentenceLabel(ruling)} · {judgeName(c.judge)}
             </Text>
             <Text className="text-lg font-semibold leading-7 text-foreground" testID="sentence">
               {verdict.sentence}

@@ -72,7 +72,7 @@ export function ClipFrame({ courtCase: c, ruling, lines, beat, live, frameRef, t
             {beat.lines > 0 ? (
               <Animated.View entering={enter}>
                 <MonoText className="text-center text-xs tracking-widest text-violet" numberOfLines={1}>
-                  {sentenceLabel(ruling).toUpperCase()} · {(c.judgeName ?? judgeName(c.judge)).toUpperCase()}
+                  {sentenceLabel(ruling).toUpperCase()} · {judgeName(c.judge).toUpperCase()}
                 </MonoText>
               </Animated.View>
             ) : null}

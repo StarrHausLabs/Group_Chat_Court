@@ -9,6 +9,7 @@ import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase } from '@/features/court/types/court';
 import { CardPreview } from '@/features/style/components/card-preview';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
+import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { CardLook } from '@/features/style/types/style';
 import { CARD_LOOKS, isOwned } from '@/features/style/utils/catalog';
@@ -27,7 +28,7 @@ interface LookPickerProps {
  */
 export function LookPicker({ courtCase, now }: LookPickerProps) {
   const shop = usePurchases(LOOK_PRODUCTS);
-  const styles = useStyleStore((s) => s.owned);
+  const styles = useOwnedStyles();
   const inUse = useStyleStore((s) => s.cardLook);
   const [peek, setPeek] = useState<CardLook>(inUse);
   const item = CARD_LOOKS.find((l) => l.id === peek) ?? CARD_LOOKS[0];

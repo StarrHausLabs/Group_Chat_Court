@@ -19,14 +19,27 @@ import { useAdsStore } from '@/features/ads/store/ads-store';
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
-import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
+import { RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
+import { BadgeGrid } from '@/features/rewards/components/badge-grid';
+import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
+import { useRewardsStore } from '@/features/rewards/store/rewards-store';
+import { useSettingsStore } from '@/features/settings/store/settings-store';
+import { UsernameForm } from '@/features/username/components/username-form';
+import { useUsernameStore } from '@/features/username/store/username-store';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
+import { buzz } from '@/lib/haptics';
 
 export default function RecordScreen() {
   const padding = useTabPadding();
   const s = useRecordScreen();
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
+  const vibrationOn = useSettingsStore((st) => st.vibrationOn);
+  const setVibrationOn = useSettingsStore((st) => st.setVibrationOn);
+  const username = useUsernameStore((st) => st.name);
+  const listed = useUsernameStore((st) => st.listed);
+  const setListed = useUsernameStore((st) => st.setListed);
+  const badges = useRewardsStore((st) => st.rewards?.badges);
   const setSoundOn = useCourtStore((st) => st.setSoundOn);
   const adsRemoved = useAdsStore((st) => st.config?.removeAds === true);
   const adFree = useAdFreeStore();
@@ -54,7 +67,7 @@ export default function RecordScreen() {
       <View className="flex-row items-center gap-4">
         <View className="flex-1 gap-1">
           <Text className="text-3xl font-bold text-foreground">Record</Text>
-          <Text className="text-sm text-muted">{s.user?.name ? `Juror ${s.user.name}` : s.user?.email}</Text>
+          <Text className="text-sm text-muted">{username ?? s.user?.email}</Text>
         </View>
         {avatar ? (
           <Pressable testID="record-avatar" accessibilityLabel="Edit your juror avatar" onPress={() => router.push('/avatar')} className="rounded-full border-2 border-gold">
@@ -131,7 +144,7 @@ export default function RecordScreen() {
             <SerifText className="text-2xl font-bold text-foreground">{r.rank ?? 'Not ranked yet'}</SerifText>
             {r.rebel ? (
               <View className="self-start rounded-lg bg-guilty px-2.5 py-1">
-                <Text className="text-xs font-semibold text-danger-foreground">Rebel Juror</Text>
+                <Text className="text-xs font-semibold text-danger-foreground">The Holdout</Text>
               </View>
             ) : null}
             <Text className="text-sm leading-5 text-muted">
@@ -139,25 +152,20 @@ export default function RecordScreen() {
                 ? `Your vote matched the majority on ${r.match}% of ${r.counted} closed cases. Hung juries don’t count.`
                 : `${r.counted} of ${RANKED_VOTES} counted votes. A vote counts when its case closes without a hung jury.`}
             </Text>
-            <Input
-              className="leading-none"
-              testID="juror-nickname"
-              placeholder="Nickname for the leaderboard"
-              maxLength={NICKNAME_MAX}
-              value={s.nickname ?? r.nickname ?? ''}
-              onChangeText={s.setNickname}
-            />
-            <Text className="text-sm text-muted">Only jurors who pick a nickname are listed. Clear it to leave.</Text>
-            {s.nicknameError ? <Text className="text-sm text-danger">{s.nicknameError}</Text> : null}
-            {s.nickname !== null && s.nickname !== (r.nickname ?? '') ? (
-              <Button onPress={() => (pressHaptic(), s.saveNickname())}>Save nickname</Button>
-            ) : null}
           </Card>
+
+          <CourtPassCard />
+
+          {badges ? (
+            <Section title={`Badges · ${badges.filter((b) => b.earned).length} of ${badges.length}`}>
+              <BadgeGrid badges={badges} />
+            </Section>
+          ) : null}
 
           <Card list>
             <ListRow testID="open-avatar" title={avatar ? 'Edit your juror avatar' : 'Make your juror avatar'} subtitle="Free. Original parts, no photos" onPress={() => router.push('/avatar')} />
             <ListRow title="Leaderboard" onPress={() => router.push('/ranks')} />
-            <ListRow title="Judges" subtitle="Pick one or give yours a nickname" onPress={() => router.push('/judges')} />
+            <ListRow title="Judges" subtitle="Same case, very different attitude" onPress={() => router.push('/judges')} />
             {s.isAdmin ? <ListRow title="Admin: review queue" onPress={() => router.push('/moderation')} /> : null}
           </Card>
 
@@ -233,13 +241,34 @@ export default function RecordScreen() {
         </Card>
       </Section>
 
-      <Section title="Account">
+      <Section title="Sound and vibration">
         <Card list>
           <ListRow
-            title="Gavel and stamp sounds"
-            subtitle="Your phone’s silent switch wins"
-            right={<Switch testID="sound-switch" accessibilityLabel="Gavel and stamp sounds" isSelected={soundOn} onSelectedChange={setSoundOn} />}
+            title="Gavel sound"
+            subtitle={soundOn ? 'On. You hear the gavel land' : 'Off. The gavel is silent'}
+            right={<Switch testID="sound-switch" accessibilityLabel="Gavel sound" isSelected={soundOn} onSelectedChange={setSoundOn} />}
           />
+          <ListRow
+            title="Vibration"
+            subtitle={vibrationOn ? 'On. You feel the gavel land' : 'Off. Your phone never buzzes here'}
+            right={<Switch testID="vibration-switch" accessibilityLabel="Vibration" isSelected={vibrationOn} onSelectedChange={(on) => (setVibrationOn(on), on ? buzz.gavel() : undefined)} />}
+          />
+        </Card>
+        <Text className="px-1 text-xs leading-4 text-muted">If your phone is on silent, the gavel stays silent too.</Text>
+      </Section>
+
+      <Section title="Username">
+        <Card>
+          <UsernameForm cta="Change my username" />
+          <View className="flex-row items-center justify-between gap-3 border-t border-border pt-3">
+            <Text className="flex-1 text-base text-foreground">Show me in the rankings</Text>
+            <Switch testID="listed-switch" accessibilityLabel="Show me in the rankings" isSelected={listed} onSelectedChange={(on) => void setListed(on).catch(() => {})} />
+          </View>
+        </Card>
+      </Section>
+
+      <Section title="Account">
+        <Card list>
           <ListRow testID="open-notifications" title="Notifications" subtitle="Verdicts, answers and summonses" onPress={() => router.push('/notifications')} />
           <ListRow title="Rules of the court" onPress={() => router.push('/rules')} />
           <ListRow title="Sign out" onPress={s.signOut} />

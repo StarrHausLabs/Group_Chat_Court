@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
+import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { useNotifications } from '@/features/notifications/notification-context';
 import type { Choice, Scale } from '@/features/court/types/court';
 
@@ -26,6 +27,7 @@ export function useCourtScreen() {
       setError(text(e, 'The court is unreachable right now.'));
     }
     await news;
+    useRewardsStore.getState().load().catch(() => {});
   }, []);
 
   useFocusEffect(

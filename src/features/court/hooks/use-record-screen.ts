@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
+import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { authClient } from '@/lib/auth';
 import { apiGet } from '@/lib/api';
 import { confirmDelete, explain } from '@/lib/confirm';
@@ -15,8 +16,6 @@ export function useRecordScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isAdmin, setAdmin] = useState(false);
-  const [nickname, setNickname] = useState<string | null>(null);
-  const [nicknameError, setNicknameError] = useState<string | null>(null);
   const notices = useCourtStore((s) => s.notices);
   const [appealing, setAppealing] = useState<string | null>(null);
   const [appealText, setAppealText] = useState('');
@@ -25,7 +24,7 @@ export function useRecordScreen() {
   // Memoized: an unstable callback makes useFocusEffect refetch after every render.
   const load = useCallback(async () => {
     try {
-      await Promise.all([useCourtStore.getState().loadRecord(), useCourtStore.getState().loadNotices(), useCourtStore.getState().loadAvatar().catch(() => {})]);
+      await Promise.all([useCourtStore.getState().loadRecord(), useCourtStore.getState().loadNotices(), useCourtStore.getState().loadAvatar().catch(() => {}), useRewardsStore.getState().load().catch(() => {})]);
     } catch {
       // keep the last record on screen
     }
@@ -44,17 +43,6 @@ export function useRecordScreen() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  };
-
-  const saveNickname = async () => {
-    if (nickname === null) return;
-    setNicknameError(null);
-    try {
-      await useCourtStore.getState().saveNickname(nickname);
-      setNickname(null);
-    } catch (e) {
-      setNicknameError(e instanceof Error ? e.message : 'Your nickname didn’t save.');
-    }
   };
 
   /** `appealing` is a notice id, or 'account' for an account pause. */
@@ -101,5 +89,5 @@ export function useRecordScreen() {
     });
   };
 
-  return { notices, appealing, openAppeal, appealText, setAppealText, appealError, sendAppeal, isAdmin, nickname, setNickname, saveNickname, nicknameError, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
+  return { notices, appealing, openAppeal, appealText, setAppealText, appealError, sendAppeal, isAdmin, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
 }

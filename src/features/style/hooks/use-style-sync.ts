@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { Uniwind } from 'uniwind';
 
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { useAuth } from '@/features/auth/auth-context';
+import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { CARD_LOOKS, THEMES, isOwned, uniwindTheme } from '@/features/style/utils/catalog';
 import { applyPurchases } from '@/features/purchases/utils/apply-purchases';
@@ -16,7 +18,8 @@ export function useStyleSync() {
   const preview = useStyleStore((s) => s.preview);
   const courtHours = useStyleStore((s) => s.courtHours);
   const cardLook = useStyleStore((s) => s.cardLook);
-  const owned = useStyleStore((s) => s.owned);
+  const owned = useOwnedStyles();
+  const phoneDark = useColorScheme() === 'dark';
 
   useEffect(() => {
     if (!purchasesReady()) return;
@@ -54,6 +57,6 @@ export function useStyleSync() {
   }, [theme, cardLook, owned]);
 
   useEffect(() => {
-    Uniwind.setTheme(uniwindTheme(preview ?? theme, courtHours));
-  }, [theme, preview, courtHours]);
+    Uniwind.setTheme(uniwindTheme(preview ?? theme, courtHours, phoneDark));
+  }, [theme, preview, courtHours, phoneDark]);
 }

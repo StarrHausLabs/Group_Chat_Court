@@ -65,7 +65,6 @@ interface CourtState extends CourtData {
   fileCase: (input: NewCaseInput) => Promise<{ courtCase: CourtCase; held: string | null }>;
   join: (code: string) => Promise<string>;
   claim: (key: string) => Promise<string>;
-  saveNickname: (nickname: string) => Promise<void>;
   setOwnedJudges: (owned: Judge[]) => void;
   markSeated: () => void;
   reset: () => void;
@@ -220,11 +219,6 @@ export const useCourtStore = create<CourtState>()(
         claim: async (key) => {
           const { id } = await apiPost<{ id: string }>('/court/claim', { key });
           return id;
-        },
-        saveNickname: async (nickname) => {
-          const saved = await apiPost<{ nickname: string | null }>('/jurors/me', { nickname });
-          const record = get().record;
-          if (record) set({ record: { ...record, nickname: saved.nickname } });
         },
         setOwnedJudges: (owned) => set({ ownedJudges: owned }),
         markSeated: () => set({ seatedCelebrated: true }),

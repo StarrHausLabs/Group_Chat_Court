@@ -26,7 +26,7 @@
  * can't be read as text on cream, so gold has two values: --gold for text, lines and icons, and
  * --gold-fill (--accent-fill for buttons) behind dark text. Day is the only set where they differ.
  * The Style Shop adds
- * three app themes (drama, midnight, soft) and three share-card looks (tabloid, news, movie),
+ * three app themes (drama, midnight, soft), each with a day and a night version, and three share-card looks (tabloid, news, movie),
  * each with the full token set. "gold" is always side A and "violet" side B, whatever the hue. */
 @layer theme {
   :root {
@@ -249,6 +249,138 @@
       --violet-ink: #ffffff;
       --violet-deep: #d4ebe7;
       --violet-mid: #e6f4f1;
+    }
+    @variant drama-day {
+      --surface-foreground: #1f1213;
+      --surface-secondary-foreground: #1f1213;
+      --overlay: #ffffff;
+      --overlay-foreground: #1f1213;
+      --default: #f5e6e3;
+      --default-foreground: #1f1213;
+      --field-background: #ffffff;
+      --field-foreground: #1f1213;
+      --segment: #ecd8d4;
+      --segment-foreground: #1f1213;
+      --separator: #ead6d2;
+      --rule: #ead6d2;
+      --paper: #ffffff;
+      --plain: #f5e6e3;
+      --guilty: #b3142a;
+      --danger-foreground: #ffffff;
+      --success-foreground: #ffffff;
+      --bronze: #8a5a2b;
+      --background: #fbf1ef;
+      --foreground: #1f1213;
+      --surface: #ffffff;
+      --surface-secondary: #f5e6e3;
+      --surface-tertiary: #ecd8d4;
+      --muted: #6d5355;
+      --accent: #b3142a;
+      --accent-fill: #b3142a;
+      --accent-foreground: #ffffff;
+      --field-placeholder: #8d7476;
+      --border: #ead6d2;
+      --danger: #9a4a00;
+      --success: #1f7044;
+      --innocent: #75605f;
+      --split: #513b3d;
+      --plain-ink: #513b3d;
+      --gold: #b3142a;
+      --gold-fill: #b3142a;
+      --gold-ink: #ffffff;
+      --gold-deep: #f9d5da;
+      --violet: #5d4a24;
+      --violet-ink: #ffffff;
+      --violet-deep: #eee2c9;
+      --violet-mid: #f8f1e2;
+    }
+    @variant midnight-day {
+      --surface-foreground: #101a30;
+      --surface-secondary-foreground: #101a30;
+      --overlay: #ffffff;
+      --overlay-foreground: #101a30;
+      --default: #e2e9f4;
+      --default-foreground: #101a30;
+      --field-background: #ffffff;
+      --field-foreground: #101a30;
+      --segment: #d4deee;
+      --segment-foreground: #101a30;
+      --separator: #d3dced;
+      --rule: #d3dced;
+      --paper: #ffffff;
+      --plain: #e2e9f4;
+      --guilty: #24395f;
+      --danger-foreground: #ffffff;
+      --success-foreground: #ffffff;
+      --bronze: #8a5a2b;
+      --background: #eef2f9;
+      --foreground: #101a30;
+      --surface: #ffffff;
+      --surface-secondary: #e2e9f4;
+      --surface-tertiary: #d4deee;
+      --muted: #4f5d78;
+      --accent: #24395f;
+      --accent-fill: #24395f;
+      --accent-foreground: #ffffff;
+      --field-placeholder: #6f7c95;
+      --border: #d3dced;
+      --danger: #b3261e;
+      --success: #1f7044;
+      --innocent: #5c6a85;
+      --split: #3a4761;
+      --plain-ink: #3a4761;
+      --gold: #24395f;
+      --gold-fill: #24395f;
+      --gold-ink: #ffffff;
+      --gold-deep: #d5dff0;
+      --violet: #0a6396;
+      --violet-ink: #ffffff;
+      --violet-deep: #cfe7f6;
+      --violet-mid: #e6f3fb;
+    }
+    @variant soft-night {
+      --surface-foreground: #fff4f0;
+      --surface-secondary-foreground: #fff4f0;
+      --overlay: #271c1f;
+      --overlay-foreground: #fff4f0;
+      --default: #33262a;
+      --default-foreground: #fff4f0;
+      --field-background: #271c1f;
+      --field-foreground: #fff4f0;
+      --segment: #402f34;
+      --segment-foreground: #fff4f0;
+      --separator: #43323a;
+      --rule: #43323a;
+      --paper: #271c1f;
+      --plain: #33262a;
+      --guilty: #ff8fb1;
+      --danger-foreground: #1b1315;
+      --success-foreground: #1b1315;
+      --bronze: #c98a5a;
+      --background: #1b1315;
+      --foreground: #fff4f0;
+      --surface: #271c1f;
+      --surface-secondary: #33262a;
+      --surface-tertiary: #402f34;
+      --muted: #c3a9ac;
+      --accent: #ff8fb1;
+      --accent-fill: #ff8fb1;
+      --accent-foreground: #1b1315;
+      --field-placeholder: #8f777b;
+      --border: #43323a;
+      --danger: #ff8f7a;
+      --success: #6fd6a0;
+      --innocent: #a68d90;
+      --split: #e0cbcb;
+      --plain-ink: #e0cbcb;
+      --gold: #ff8fb1;
+      --gold-fill: #ff8fb1;
+      --gold-ink: #1b1315;
+      --gold-deep: #4d2433;
+      --violet: #7fd1c7;
+      --violet-ink: #10201e;
+      --violet-deep: #1d3f3b;
+      --violet-mid: #285650;
     }
     @variant tabloid {
       --surface-foreground: #111111;

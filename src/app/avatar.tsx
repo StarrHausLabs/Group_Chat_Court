@@ -84,7 +84,7 @@ export default function AvatarScreen() {
         <Button testID="avatar-save" size="lg" isDisabled={s.busy || !s.changed} onPress={() => (pressHaptic(), s.save())}>
           {s.busy ? 'Saving…' : s.changed || !s.hasSaved ? 'Save my juror' : 'Saved'}
         </Button>
-        <Text className="text-xs leading-4 text-muted">Every part is an original drawing. Your avatar shows next to your nickname on the leaderboard.</Text>
+        <Text className="text-xs leading-4 text-muted">Every part is an original drawing. Your avatar shows next to your username on the leaderboard.</Text>
       </Card>
     </ScrollView>
   );

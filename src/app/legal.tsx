@@ -25,7 +25,7 @@ const TERMS = [
 ];
 
 const PRIVACY = [
-  { title: 'What we collect', body: 'Your email, name and optional nickname; the cases, stories, evidence text, summons responses, votes, statements, reviews, reports (including ad reports) and blocks you make; and your purchases. We also count app usage, such as which screens open, to improve the app.' },
+  { title: 'What we collect', body: 'Your email and username; the cases, stories, evidence text, summons responses, votes, statements, reviews, reports (including ad reports) and blocks you make; and your purchases. We also count app usage, such as which screens open, to improve the app.' },
   { title: 'Why', body: 'To run your account and cases, show results and rankings, keep the court safe, restore purchases, and fix problems. We do not sell your personal information.' },
   { title: 'OpenAI', body: 'The case title, both sides’ stories, evidence text and vote count are sent to OpenAI to write the sentence. Cases, responses, statements, nicknames and reports are also sent to OpenAI to check them against the rules. Juror names and emails are not sent. You agree to this before your first case or summons response.' },
   { title: 'Google AdMob', body: 'When ads are on, Google AdMob may receive your device’s advertising ID, IP address and ad interactions to show and measure ads. If you decline tracking or ad consent, only non-personalized ads are shown. Your cases, stories and evidence are never sent to advertisers.' },

@@ -3,7 +3,6 @@ import { Button, useThemeColor } from 'heroui-native';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { Presets } from 'react-native-pulsar';
 
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
@@ -15,6 +14,7 @@ import type { CourtCase, Ruling } from '@/features/court/types/court';
 import { CLIP_FINAL, clipShots, sentenceLines } from '@/features/court/utils/clip';
 import { CARD_HEIGHT, CARD_WIDTH } from '@/features/style/components/look-frame';
 import { timing } from '@/lib/motion';
+import { buzz } from '@/lib/haptics';
 
 interface VerdictClipProps {
   courtCase: CourtCase;
@@ -45,7 +45,7 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
     if (reduced) {
       setBeat(final);
       setDone(true);
-      Presets.System.notificationSuccess();
+      buzz.success();
       return;
     }
     setDone(false);
@@ -61,13 +61,13 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
           setBeat({ ...shot.beat, shake: 0 });
           if (shot.beat.gavel === 'down' && !slammed) {
             slammed = true;
-            Presets.System.impactHeavy();
+            buzz.gavel();
             sound.gavel();
             jolt.set(withSequence(withTiming(1, timing.exit), withTiming(-0.6, timing.exit), withTiming(0, timing.enter)));
           }
           if (shot.beat.stamp !== 'none' && !stampedYet) {
             stampedYet = true;
-            Presets.System.impactHeavy();
+            buzz.heavy();
             sound.stamp();
             jolt.set(withSequence(withTiming(0.6, timing.exit), withTiming(0, timing.enter)));
           }

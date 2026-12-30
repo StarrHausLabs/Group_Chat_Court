@@ -9,9 +9,10 @@ import { Card } from '@/components/card';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
-import { JudgeNameCard } from '@/features/court/components/judge-name-card';
 import { SerifText } from '@/features/court/components/serif-text';
 import { AllAccessCard } from '@/features/purchases/components/all-access-card';
+import { CourtPassCard } from '@/features/rewards/components/court-pass-card';
+import { useCourtPass } from '@/features/rewards/hooks/use-court-pass';
 import { useJudges } from '@/features/court/hooks/use-judges';
 import type { Judge } from '@/features/court/types/court';
 import { JUDGES } from '@/features/court/utils/verdicts';
@@ -19,6 +20,7 @@ import { JUDGES } from '@/features/court/utils/verdicts';
 export default function JudgesScreen() {
   const Court = useCourtColors();
   const s = useJudges();
+  const pass = useCourtPass() > 0;
   const [picked, setPicked] = useState<Judge>('main');
 
   // Only judges whose store product is live and priced are offered for sale.
@@ -30,8 +32,7 @@ export default function JudgesScreen() {
   const pickedProduct = s.products.find((p) => p.judge === picked);
   const pickedPrice = pickedProduct ? s.price(pickedProduct.productId) : null;
   const canBuy = picked !== 'main' && !s.owned.includes(picked) && pickedProduct && pickedPrice;
-  const pickedName = JUDGES.find((j) => j.value === picked)?.name ?? 'The Judge';
-  const pickedOwned = picked === 'main' || s.owned.includes(picked);
+  const pickedName = JUDGES.find((j) => j.value === picked)?.name ?? 'Judge Moe Hill';
 
   return (
     <KeyboardAwareScrollView bottomOffset={160} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
@@ -53,19 +54,17 @@ export default function JudgesScreen() {
         {shown.map((j) => {
           const product = s.products.find((p) => p.judge === j.value);
           const price = product ? s.price(product.productId) : null;
-          const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? 'Yours' : (price ?? '');
+          const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? (pass ? 'Open' : 'Yours') : (price ?? '');
           const selected = picked === j.value;
-          const nick = s.nicknames[j.value];
-          const name = nick ? `${nick} (${j.name})` : j.name;
           return (
             <Pressable key={j.value} testID={`judge-${j.value}`} accessibilityState={{ selected }} onPress={() => setPicked(j.value)}>
               {selected ? (
                 <Card tone="violet-gold">
-                  <JudgeRow name={name} tag={tag} line={j.line} big />
+                  <JudgeRow name={j.name} blurb={j.blurb} tag={tag} line={j.line} big />
                 </Card>
               ) : (
                 <Card>
-                  <JudgeRow name={name} tag={tag} line={j.line} />
+                  <JudgeRow name={j.name} blurb={j.blurb} tag={tag} line={j.line} />
                 </Card>
               )}
             </Pressable>
@@ -73,22 +72,13 @@ export default function JudgesScreen() {
         })}
         {s.loading ? <ActivityIndicator color={Court.gold} /> : null}
         {!s.loading && shown.length === 1 ? (
-          <Text className="px-1 text-sm leading-5 text-muted">More judges are on their way. For now, The Judge hears every case.</Text>
+          <Text className="px-1 text-sm leading-5 text-muted">More judges are on their way. For now, Judge Moe Hill hears every case.</Text>
         ) : null}
       </View>
 
-      {s.loading ? null : <AllAccessCard shop={s.shop} />}
+      <CourtPassCard />
 
-      {pickedOwned && !s.loading ? (
-        <JudgeNameCard
-          key={picked}
-          judge={picked}
-          baseName={pickedName}
-          current={s.nicknames[picked]}
-          busy={s.busy === `name-${picked}`}
-          onSave={(name) => s.rename(picked, name)}
-        />
-      ) : null}
+      {s.loading ? null : <AllAccessCard shop={s.shop} />}
 
       {s.message ? <Text className="text-sm leading-5 text-foreground">{s.message}</Text> : null}
 
@@ -121,13 +111,14 @@ export default function JudgesScreen() {
   );
 }
 
-function JudgeRow({ name, tag, line, big }: { name: string; tag: string; line: string; big?: boolean }) {
+function JudgeRow({ name, blurb, tag, line, big }: { name: string; blurb: string; tag: string; line: string; big?: boolean }) {
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="text-lg font-bold text-foreground">{name}</Text>
-        <Text className={tag === 'Free' || tag === 'Yours' ? 'text-sm font-semibold text-muted' : 'text-base font-bold text-gold'}>{tag}</Text>
+        <Text className={tag === 'Free' || tag === 'Yours' || tag === 'Open' ? 'text-sm font-semibold text-muted' : 'text-base font-bold text-gold'}>{tag}</Text>
       </View>
+      <Text className="text-sm leading-5 text-muted">{blurb}</Text>
       <Text className={big ? 'text-xl leading-7 font-semibold text-foreground' : 'text-base leading-6 text-foreground'}>“{line}”</Text>
     </View>
   );

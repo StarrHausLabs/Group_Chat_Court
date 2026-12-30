@@ -21,6 +21,8 @@ interface DuelPanelsProps {
 function Panel({ name, quote, covered, pct, side }: { name: string; quote: string | null; covered: boolean; pct: number | null; side: 'a' | 'b' }) {
   const Court = useCourtColors();
   const gold = side === 'a';
+  // Keeps the story clear of the VS badge between the panels.
+  const inset = gold ? 'pr-3' : 'pl-3';
   return (
     <View className={cn('min-h-44 flex-1 gap-3 overflow-hidden rounded-xl border p-3', gold ? 'border-gold-deep' : 'border-violet-deep')}>
       <LinearGradient
@@ -31,14 +33,14 @@ function Panel({ name, quote, covered, pct, side }: { name: string; quote: strin
       />
       <View className="flex-row items-center gap-2">
         <InitialDisc name={name} tone={gold ? 'gold' : 'violet'} size="sm" />
-        <Text className="flex-1 text-sm leading-4 font-bold text-foreground" numberOfLines={2}>
+        <Text className="flex-1 text-sm leading-4 font-bold text-foreground" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {name}
         </Text>
       </View>
       {covered ? (
-        <Text className="text-sm leading-5 text-muted">Their side comes after your first vote.</Text>
+        <Text className={cn('text-sm leading-5 text-muted', inset)}>Their side comes after your first vote.</Text>
       ) : pct === null ? (
-        <Text className="text-sm leading-5 text-foreground" numberOfLines={5}>
+        <Text className={cn('text-sm leading-5 text-foreground', inset)} numberOfLines={5}>
           {quote ? `“${quote}”` : 'Hasn’t told their side yet.'}
         </Text>
       ) : (
@@ -56,12 +58,13 @@ export function DuelPanels({ sideA, sideB, quoteA, quoteB, covered = null, pctA,
   return (
     <View className="flex-row items-center gap-2">
       <Panel name={sideA} quote={quoteA} covered={covered === 'a'} pct={pctA} side="a" />
+      <Panel name={sideB} quote={quoteB} covered={covered === 'b'} pct={pctB} side="b" />
+      {/* After both panels, so neither one covers half of it. */}
       <View className="absolute left-0 right-0 items-center" pointerEvents="none">
-        <View className="size-10 items-center justify-center rounded-full border border-border bg-background">
-          <Text className="font-display text-base text-foreground">VS</Text>
+        <View className="size-11 items-center justify-center rounded-full border border-border bg-background">
+          <Text className="font-display px-1 text-base text-foreground">VS</Text>
         </View>
       </View>
-      <Panel name={sideB} quote={quoteB} covered={covered === 'b'} pct={pctB} side="b" />
     </View>
   );
 }

@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { Presets } from 'react-native-pulsar';
 
 import { useNow } from '@/features/court/hooks/use-now';
 import { shareText } from '@/features/court/hooks/use-share-case';
@@ -13,6 +12,7 @@ import { REPORT_REASONS, explainRefusal, withConsent } from '@/features/court/ut
 import { useNotifications } from '@/features/notifications/notification-context';
 import { ApiError } from '@/lib/api';
 import { chooseOne, confirmAction, confirmDelete, explain } from '@/lib/confirm';
+import { buzz } from '@/lib/haptics';
 
 function message(e: unknown, fallback: string) {
   if (e instanceof ApiError && e.code === 'paused') return 'This case is paused while the court reviews it.';
@@ -107,7 +107,7 @@ export function useCaseScreen(id: string) {
   const flipping = Boolean(courtCase && courtCase.flip && courtCase.role === 'juror' && !courtCase.myVote && !closed && !courtCase.paused);
 
   const castFirst = (choice: Choice) => {
-    Presets.System.impactHeavy();
+    buzz.heavy();
     setFirstVote(choice);
     setFlipStage('confirm');
   };

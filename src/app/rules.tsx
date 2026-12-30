@@ -31,6 +31,10 @@ const RULES = [
     body: 'If something involves abuse, danger or self-harm, the court won’t take the case and will show you where to get support. You’re never penalized for that.',
   },
   {
+    title: 'The weekly race',
+    body: 'Free to enter, no purchase needed. Points come only from voting on public cases. The week runs Monday to Monday, midnight UTC, and you need at least 5 counted cases. The top 3 get a 7-day Court Pass, which has no cash value. Extra accounts or trading votes gets you removed. Mountain v. Molehill runs the race. Apple and Google don’t sponsor it and have nothing to do with it.',
+  },
+  {
     title: 'Report and block',
     body: 'Report any case, statement or person that crosses a line, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Profile tab.',
   },

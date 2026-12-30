@@ -29,8 +29,6 @@ export function sentenceLabel(ruling: Ruling): string {
   return ruling === 'no_one' ? 'The judge’s peace order' : 'The judge’s sentence';
 }
 
-export const JUDGE_NICKNAME_MAX = 20;
-
 export const SCALE_LABEL: Record<Scale, string> = { mountain: 'Mountain', molehill: 'Molehill' };
 
 /** "71% say molehill" under the stamp. */
@@ -81,21 +79,22 @@ export function findingLine(ruling: Ruling, names: SideNames): string {
   return `${choiceLabel(ruling, names)}.`;
 }
 
+/** One name per judge, the same for everybody. */
 export const JUDGES: { value: Judge; name: string; blurb: string; line: string }[] = [
-  { value: 'main', name: 'The Judge', blurb: 'Firm but funny. Dry, blunt, unimpressed.', line: 'The court has heard enough. Apologize and replace the fries.' },
-  { value: 'sassy', name: 'Sassy', blurb: 'Quick, dramatic, playful side-eye.', line: 'Not you stealing leftovers with a whole job.' },
-  { value: 'rude', name: 'Rude', blurb: 'Harsh roasts of what you did, never who you are.', line: 'I’ve seen raccoons with more self-control.' },
-  { value: 'mom', name: 'Disappointed Mom', blurb: 'Guilt trips and sighs. Never yells.', line: 'I’m not mad. I just thought I raised you better than lid theft.' },
-  { value: 'grandma', name: 'Southern Grandma', blurb: 'Sweet on the surface, sharp underneath.', line: 'Well, bless your heart. You’re going to cook that child a casserole.' },
-  { value: 'hr', name: 'HR Manager', blurb: 'Passive-aggressive office language.', line: 'Per my last message, the leftovers were not a shared resource.' },
-  { value: 'reunion', name: 'Reality Reunion Host', blurb: 'Dramatic. Wants receipts.', line: 'Roll the footage. Now tell me that wasn’t your fork.' },
-  { value: 'king', name: 'Medieval King', blurb: 'Grand royal decrees.', line: 'By royal decree, thou shalt return the charger by sundown.' },
-  { value: 'sports', name: 'Sports Announcer', blurb: 'Play-by-play of the offense.', line: 'And he goes for the last slice. Unbelievable. Nobody saw it coming.' },
-  { value: 'therapist', name: 'Overly Calm Therapist', blurb: 'Soothing voice, brutal conclusions.', line: 'Let’s sit with that. You were wrong, and that’s okay to say out loud.' },
+  { value: 'main', name: 'Judge Moe Hill', blurb: 'Firm but funny. Dry, blunt, unimpressed.', line: 'The court has heard enough. Apologize and replace the fries.' },
+  { value: 'sassy', name: 'Judge Sassafras', blurb: 'Sassy. Quick, dramatic, playful side-eye.', line: 'Not you stealing leftovers with a whole job.' },
+  { value: 'rude', name: 'Judge Harsh Mellow', blurb: 'Rude. Harsh roasts of what you did, never who you are.', line: 'I’ve seen raccoons with more self-control.' },
+  { value: 'mom', name: 'Judge Ima Letdown', blurb: 'Disappointed mom. Guilt trips and sighs. Never yells.', line: 'I’m not mad. I just thought I raised you better than lid theft.' },
+  { value: 'grandma', name: 'Judge Honey Biscuit', blurb: 'Southern grandma. Sweet on the surface, sharp underneath.', line: 'Well, bless your heart. You’re going to cook that child a casserole.' },
+  { value: 'hr', name: 'Judge Memo Randum', blurb: 'HR manager. Passive-aggressive office language.', line: 'Per my last message, the leftovers were not a shared resource.' },
+  { value: 'reunion', name: 'Judge Dee Tails', blurb: 'Reality reunion host. Dramatic. Wants receipts.', line: 'Roll the footage. Now tell me that wasn’t your fork.' },
+  { value: 'king', name: 'Judge Rex Tantrum', blurb: 'Medieval king. Grand royal decrees.', line: 'By royal decree, thou shalt return the charger by sundown.' },
+  { value: 'sports', name: 'Judge Buzz Beater', blurb: 'Sports announcer. Play-by-play of the offense.', line: 'And he goes for the last slice. Unbelievable. Nobody saw it coming.' },
+  { value: 'therapist', name: 'Judge Calm Downe', blurb: 'Overly calm therapist. Soothing voice, brutal conclusions.', line: 'Let’s sit with that. You were wrong, and that’s okay to say out loud.' },
 ];
 
 export function judgeName(judge: Judge): string {
-  return JUDGES.find((j) => j.value === judge)?.name ?? 'The Judge';
+  return JUDGES.find((j) => j.value === judge)?.name ?? 'Judge Moe Hill';
 }
 
 export function share<T extends string>(counts: Record<T, number>, total: number, choice: T): number {

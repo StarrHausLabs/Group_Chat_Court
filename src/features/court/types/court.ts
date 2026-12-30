@@ -43,6 +43,7 @@ export interface HotCase {
   excerpt: string;
   closesAt: string;
   sides: Sides;
+  byCourt: boolean;
   /** Null until this person has voted. */
   total: number | null;
   stamp: Scale | null;
@@ -69,14 +70,14 @@ export interface CourtCase {
   judge: Judge;
   ruling: Ruling | null;
   verdict: Verdict | null;
-  /** The filer's nickname for the judge, if they gave one. */
-  judgeName: string | null;
   /** Closed cases only. */
   stamp: Stamp | null;
   /** This juror still owes the mountain-or-molehill call; results stay sealed until then. */
   needsScale: boolean;
   judgeDue: boolean;
   isDaily: boolean;
+  /** Written by the court, not filed by a person. */
+  byCourt: boolean;
   isPublic: boolean;
   canShare: boolean;
   /** A picture of the case may be made: public ones, or a private verdict both sides approved. */
@@ -221,9 +222,11 @@ export interface NewCaseInput {
   story: string;
   evidence: string;
   category: string;
-  sideA: string;
+  /** A made-up name for the other side. The filer goes by their username. */
   sideB: string;
   twoSided: boolean;
+  /** The Flip: jurors hear one side at a time. */
+  flip: boolean;
   isPublic: boolean;
   votingHours: number | null;
   judge: Judge;

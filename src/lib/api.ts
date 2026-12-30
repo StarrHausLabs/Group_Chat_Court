@@ -6,6 +6,7 @@ export interface ApiErrorBody {
   field?: string | null;
   support?: boolean;
   provider?: string;
+  suggestions?: string[];
 }
 
 export class ApiError extends Error {

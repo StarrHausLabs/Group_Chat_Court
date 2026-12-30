@@ -12,7 +12,7 @@ export default function Support() {
         <h1 className="headline text-6xl sm:text-7xl">Support</h1>
         <p className="mt-6">
           Need help, found a bug, or want to report a case or a person? Email{" "}
-          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. We answer within 48 hours.
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Reports of abuse are reviewed within 24 hours.
         </p>
 
         <h2>Joining a case</h2>
@@ -22,7 +22,7 @@ export default function Support() {
 
         <h2>Reporting and blocking</h2>
         <p>
-          Open the case and tap <strong>Report this case</strong> to send it for review. Every report is checked automatically right away, and anything that breaks the rules is hidden. A person reviews it within 48 hours.</p>
+          Open the case and tap <strong>Report this case</strong> to send it for review. Every report is checked automatically right away, and anything that breaks the rules is hidden. A person reviews it within 24 hours.</p>
         <p>
           Tap <strong>Block whoever filed this</strong> (or <strong>Block the other side</strong> on your own case) to stop seeing the other person’s cases; they can’t see or join yours either.
         </p>

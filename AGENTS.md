@@ -28,4 +28,4 @@
 - Android ads stay empty until the owner's Android ad units go in `ANDROID_UNITS` (`admob.ts`) and her Android app ID replaces the test one in `app.json`.
 - Google Play links to `/delete-account` and `/child-safety` on the website. Keep both pages up.
 - Store listing words and form answers are in `metadata/google-play/`. Update them when what the app collects or does changes.
-- The website and terms promise that a report which breaks the rules is hidden at once and a person looks within 48 hours. `court/reports.ts` does the hiding, so don't loosen it: Apple wants action within 24 hours.
+- The website and terms promise that a report which breaks the rules is hidden at once and a person looks within 24 hours. `court/reports.ts` does the hiding, so don't loosen it: Apple wants action within 24 hours.

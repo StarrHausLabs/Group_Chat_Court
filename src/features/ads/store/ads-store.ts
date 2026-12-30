@@ -26,7 +26,7 @@ export const useAdsStore = create<AdsState>()(
       bannerUp: false,
       setBannerUp: (bannerUp) => set({ bannerUp }),
       load: async () => {
-        const config = { ...(await apiGet<AdsConfig>('/ads/config')), enabled: true, removeAds: false }; // TEMPORARY-ADS-ON-TEST
+        const config = await apiGet<AdsConfig>('/ads/config');
         set({ config });
         return config;
       },

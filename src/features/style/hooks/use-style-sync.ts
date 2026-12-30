@@ -2,10 +2,18 @@ import { useEffect } from 'react';
 import Purchases from 'react-native-purchases';
 import { Uniwind } from 'uniwind';
 
+import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { useAuth } from '@/features/auth/auth-context';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { CARD_LOOKS, THEMES, UNIWIND_THEME, isOwned } from '@/features/style/utils/catalog';
-import { linkPurchasesAccount, ownedStyles, purchasesReady } from '@/lib/purchases';
+import { hasAdFree, linkPurchasesAccount, ownedStyles, purchasesReady } from '@/lib/purchases';
+
+type Info = Parameters<typeof ownedStyles>[0];
+
+function applyPurchases(info: Info) {
+  useStyleStore.getState().setOwned(ownedStyles(info));
+  useAdFreeStore.getState().setActive(hasAdFree(info));
+}
 
 /** Mounted once at the root: ties purchases to the account and paints the chosen theme. */
 export function useStyleSync() {
@@ -17,10 +25,9 @@ export function useStyleSync() {
 
   useEffect(() => {
     if (!purchasesReady()) return;
-    const update = (info: Parameters<typeof ownedStyles>[0]) => useStyleStore.getState().setOwned(ownedStyles(info));
-    Purchases.addCustomerInfoUpdateListener(update);
+    Purchases.addCustomerInfoUpdateListener(applyPurchases);
     return () => {
-      Purchases.removeCustomerInfoUpdateListener(update);
+      Purchases.removeCustomerInfoUpdateListener(applyPurchases);
     };
   }, []);
 
@@ -28,11 +35,14 @@ export function useStyleSync() {
     let live = true;
     linkPurchasesAccount(userID)
       .then((info) => {
-        if (live && info) useStyleStore.getState().setOwned(ownedStyles(info));
+        if (live && info) applyPurchases(info);
       })
       .catch(() => {
         // Offline: the last known purchases stay in place until the store answers.
       });
+    useAdFreeStore.getState().loadProduct().catch(() => {
+      // No answer from the store: Ad-Free stays hidden.
+    });
     return () => {
       live = false;
     };

@@ -7,7 +7,6 @@ import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
-import { useScrollToPurchases } from '@/features/ads/hooks/use-scroll-to-purchases';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
 import { useCourtStore } from '@/features/court/store/court-store';
@@ -15,6 +14,7 @@ import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { TallyBars } from '@/features/court/components/tally-bars';
 import { useRemoveAds } from '@/features/ads/hooks/use-remove-ads';
+import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { useStyleShop } from '@/features/style/hooks/use-style-shop';
 import { useRecordScreen } from '@/features/court/hooks/use-record-screen';
 import { NICKNAME_MAX, RANKED_VOTES, choiceLabel, juryPersonality } from '@/features/court/utils/verdicts';
@@ -22,12 +22,12 @@ import { StatusBarScrim } from '@/components/status-bar-scrim';
 
 export default function RecordScreen() {
   const padding = useTabPadding();
-  const purchases = useScrollToPurchases();
   const s = useRecordScreen();
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
   const setSoundOn = useCourtStore((st) => st.setSoundOn);
   const ads = useRemoveAds();
+  const adFree = useAdFreeStore();
   const styles = useStyleShop();
   const restoreAll = async () => {
     await Promise.all([ads.restore(), styles.restore()]);
@@ -48,7 +48,6 @@ export default function RecordScreen() {
   return (
     <View className="flex-1 bg-background">
     <ScrollView
-      ref={purchases.scrollRef}
       className="flex-1 bg-background"
       contentContainerClassName={padding}
       keyboardShouldPersistTaps="handled"
@@ -204,28 +203,23 @@ export default function RecordScreen() {
         </View>
       ) : null}
 
-      <View onLayout={purchases.onLayout}>
       <Section title="Purchases">
         <Card list>
           <ListRow testID="style-shop" title="Style Shop" subtitle="App themes and share card styles" onPress={() => router.push('/style-shop')} />
-          {ads.owned ? (
-            <ListRow title="Ads removed" subtitle="Thanks for supporting the court" />
-          ) : ads.price ? (
+          {ads.owned ? <ListRow title="Ads removed" subtitle="Thanks for supporting the court" /> : null}
+          {adFree.active || (adFree.product && !ads.owned) ? (
             <ListRow
-              testID="remove-ads"
-              title={ads.busy === 'buy' ? 'Opening the store…' : 'Remove ads'}
-              subtitle={`${ads.price}, one time. Banner and feed ads go for good.`}
-              onPress={ads.busy ? undefined : ads.buy}
+              testID="ad-free"
+              title="Ad-Free"
+              subtitle={adFree.active ? 'On. Banner and feed ads are gone' : `${adFree.product?.priceString} per month. No banner or feed ads`}
+              onPress={() => router.push('/ad-free')}
             />
-          ) : (
-            <ListRow title="Remove ads" subtitle="Not available in the store yet" />
-          )}
-          <ListRow testID="restore-all" title={ads.busy === 'restore' || styles.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle="Judges, Remove Ads and styles" onPress={ads.busy || styles.busy ? undefined : restoreAll} />
+          ) : null}
+          <ListRow testID="restore-all" title={ads.busy || styles.busy === 'restore' ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || adFree.product ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={ads.busy || styles.busy ? undefined : restoreAll} />
         </Card>
         {ads.message ? <Text className="text-sm text-muted">{ads.message}</Text> : null}
         {styles.message ? <Text className="text-sm text-muted">{styles.message}</Text> : null}
       </Section>
-      </View>
 
       <Section title="Help">
         <Card list>

@@ -1,43 +1,127 @@
+import { TIKTOK } from "@/components/site/contact";
 import { Shell } from "@/components/site/shell";
+import { cn } from "@/lib/utils";
 
-const STEPS = [
-  { n: "01", title: "File your case", body: "Tell the court what happened: who ate the leftovers, who forgot the anniversary, whose turn it is to do the dishes." },
-  { n: "02", title: "Seat a jury", body: "Send friends a six-letter case code. They vote anonymously: guilty, not guilty, both wrong, or need proof." },
-  { n: "03", title: "The jury decides", body: "The jury’s verdict comes only from your friends’ votes. Then the AI judge writes what the guilty owe. It never picks who’s guilty." },
+const VOTES = [
+  { title: "Side A is guilty", body: "The person who filed the case is in the wrong.", tone: "text-gold" },
+  { title: "Side B is guilty", body: "The person they’re arguing with is in the wrong.", tone: "text-violet" },
+  { title: "Both are guilty", body: "They’re as bad as each other.", tone: "text-foreground" },
+  { title: "No one is guilty", body: "It was a misunderstanding.", tone: "text-foreground" },
 ];
+
+const FLIP = [
+  { title: "Hear one side", body: "You read one story and lock in a first vote." },
+  { title: "Then the other", body: "The second story appears once your first vote is in." },
+  { title: "Keep it or flip it", body: "Stand by your vote or change it. Only the final vote counts." },
+];
+
+function Side({ name, quote, tone }: { name: string; quote: string; tone: "gold" | "violet" }) {
+  return (
+    <div className={cn("flex min-h-52 flex-col gap-3 rounded-2xl p-5 sm:min-h-60", tone === "gold" ? "side-gold" : "side-violet")}>
+      <p className={cn("headline text-3xl", tone === "gold" ? "text-gold" : "text-violet")}>{name}</p>
+      <p className="leading-7">“{quote}”</p>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
     <Shell>
-      <section className="relative py-16">
-        <p className="animate-rise font-mono text-xs uppercase tracking-[0.3em] text-accent">Order in the chat</p>
-        <h1 className="animate-rise mt-4 font-display text-5xl font-bold leading-[1.05] sm:text-7xl" style={{ animationDelay: "0.08s" }}>
-          Your friends decide who’s guilty.<br />The judge decides what they owe.
-        </h1>
-        <p className="animate-rise mt-8 max-w-xl text-lg leading-8 text-foreground/80" style={{ animationDelay: "0.16s" }}>
-          Mountain v. Molehill settles everyday arguments between friends, couples, roommates and family. Your people vote as an anonymous jury and decide who’s guilty. Then the judge hands down the sentence.
+      <section className="grid items-center gap-12 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+        <div>
+          <h1 className="animate-rise headline text-7xl sm:text-8xl lg:text-9xl">
+            Petty drama. <span className="text-gold">You’re the jury.</span>
+          </h1>
+          <p className="animate-rise mt-7 max-w-md text-lg leading-8 text-foreground/80" style={{ animationDelay: "0.08s" }}>
+            Bring the small arguments that won’t die. Both people can tell their side, then a jury votes on who’s guilty.
+          </p>
+          <div className="animate-rise mt-8 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ animationDelay: "0.16s" }}>
+            <span className="headline text-3xl">Coming soon.</span>
+            <a href={TIKTOK} className="rounded-full bg-gold px-6 py-3 font-bold text-primary-foreground transition-opacity hover:opacity-85">
+              Follow on TikTok
+            </a>
+          </div>
+        </div>
+        <figure className="animate-rise rounded-3xl border bg-card p-4 sm:p-5" style={{ animationDelay: "0.24s" }}>
+          <h2 className="headline px-1 pb-4 text-3xl">Who gets the last slice of pizza?</h2>
+          <div className="relative grid grid-cols-2 gap-3">
+            <Side tone="gold" name="Jordan" quote="I ordered it. I paid for it. I was saving it." />
+            <Side tone="violet" name="Sam" quote="It sat there for two hours. That’s abandoned pizza." />
+            <span aria-hidden className="headline absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-xl">VS</span>
+          </div>
+          <figcaption className="px-1 pt-4 text-sm text-muted-foreground">An example case.</figcaption>
+        </figure>
+      </section>
+
+      <section className="border-t py-16">
+        <h2 className="headline text-5xl sm:text-6xl">Four ways to vote</h2>
+        <dl className="mt-8 grid gap-x-12 sm:grid-cols-2">
+          {VOTES.map((v) => (
+            <div key={v.title} className="border-t py-5">
+              <dt className={cn("headline text-3xl", v.tone)}>{v.title}</dt>
+              <dd className="mt-1 leading-7 text-foreground/80">{v.body}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 max-w-2xl leading-7 text-foreground/80">
+          The jury alone decides the verdict. An AI judge then writes a playful sentence for the outcome. It never picks who’s guilty.
         </p>
-        <div className="animate-rise absolute right-0 top-20 hidden sm:block" style={{ animationDelay: "0.4s" }}>
-          <div className="stamp px-5 py-2 font-mono text-2xl font-bold text-accent">GUILTY</div>
+      </section>
+
+      <section className="grid gap-10 border-t py-16 lg:grid-cols-2 lg:items-center">
+        <div>
+          <h2 className="headline text-5xl sm:text-6xl">Then: mountain or molehill?</h2>
+          <p className="mt-5 max-w-lg text-lg leading-8 text-foreground/80">
+            After a guilty vote, you make one more call. Was it a big deal, or a whole lot of fuss about nothing? If you voted that no one is guilty, you skip this one.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 text-center">
+          <div className="side-gold rounded-2xl px-3 pb-5 pt-8">
+            <svg viewBox="0 0 120 72" className="mx-auto h-24 text-gold" fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+              <path d="M6 68 46 8l22 34 12-16 34 42Z" />
+              <path d="m33 28 13 9 11-11" />
+            </svg>
+            <p className="headline mt-5 text-3xl">Mountain</p>
+          </div>
+          <div className="side-violet rounded-2xl px-3 pb-5 pt-8">
+            <svg viewBox="0 0 120 72" className="mx-auto h-24 text-violet" fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+              <path d="M30 68c6-22 18-30 30-30s24 8 30 30" />
+              <path d="M14 68h92" />
+            </svg>
+            <p className="headline mt-5 text-3xl">Molehill</p>
+          </div>
         </div>
       </section>
 
-      <section className="grid gap-10 pb-16">
-        {STEPS.map((s) => (
-          <div key={s.n} className="grid grid-cols-[3.5rem_1fr] gap-4">
-            <span className="font-mono text-sm text-accent">{s.n}</span>
-            <div>
-              <h2 className="font-display text-2xl font-semibold">{s.title}</h2>
-              <p className="mt-1 leading-8 text-foreground/80">{s.body}</p>
-            </div>
-          </div>
-        ))}
+      <section className="border-t py-16">
+        <h2 className="headline text-5xl sm:text-6xl">Two sides to every story</h2>
+        <p className="mt-5 max-w-2xl text-lg leading-8 text-foreground/80">
+          Invite the other person to tell their side. When both are in, jurors hear them one at a time. If the other side doesn’t answer, the case can go ahead marked “One Side Only.”
+        </p>
+        <ol className="mt-8 grid gap-8 sm:grid-cols-3">
+          {FLIP.map((f, i) => (
+            <li key={f.title} className="border-t pt-5">
+              <h3 className="headline text-3xl"><span className="text-gold">{i + 1}.</span> {f.title}</h3>
+              <p className="mt-2 leading-7 text-foreground/80">{f.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section className="mb-16 rounded-2xl border-2 border-foreground/80 bg-card p-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">Courtroom rules</p>
-        <p className="mt-2 leading-8">
-          The court is for petty, everyday arguments. Keep a case private to the people you invite, or make it public for anyone in the app to judge. No abuse, no harassment, and never targeting real people publicly. Anyone can report a case or block another person, and serious matters are dismissed with a pointer to real help.
+      <section className="border-t py-16">
+        <h2 className="headline text-5xl sm:text-6xl">Who gets to see it</h2>
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-12">
+          <div>
+            <h3 className="headline text-3xl text-gold">Private</h3>
+            <p className="mt-2 leading-7 text-foreground/80">Only the two sides and the people invited to the jury can open the case. Whoever filed it sends the jury invites.</p>
+          </div>
+          <div>
+            <h3 className="headline text-3xl text-violet">Public</h3>
+            <p className="mt-2 leading-7 text-foreground/80">Anyone in the app can read the case and vote. Jurors stay anonymous to other users.</p>
+          </div>
+        </div>
+        <p className="mt-10 max-w-2xl leading-7 text-muted-foreground">
+          The court is for petty, everyday arguments between adults 18 and older. No harassment, no naming people in full, no serious matters. Anyone can report a case or block a person.
         </p>
       </section>
     </Shell>

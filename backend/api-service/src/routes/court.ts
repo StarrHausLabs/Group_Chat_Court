@@ -4,6 +4,7 @@ import type { HonoEnv } from '../env'
 import {
   bothSidesIn,
   caseStamps,
+  firstSideFor,
   isShareable,
   isSide,
   isTemplate,
@@ -241,7 +242,8 @@ courtRoutes.get('/court/hot', async (c) => {
         title: r.title,
         category: r.category,
         stamp: stamps.get(r.id)?.scale ?? null,
-        excerpt: r.story.slice(0, 140),
+        // The Flip: the preview never gives away the side this juror hears second.
+        excerpt: ((sidesLabel(r) === 'both' && firstSideFor(r.id, userId) === 'b' ? r.defense : r.story) ?? '').slice(0, 140),
         closesAt: r.closes_at,
         sides: sidesLabel(r),
         total: tally ? totalOf(tally) : null,

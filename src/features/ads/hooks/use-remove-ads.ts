@@ -24,78 +24,24 @@ export async function confirmRemoveAds(purchase: Purchase): Promise<void> {
   await storeModule()?.finishTransaction({ purchase, isConsumable: false });
 }
 
+/** The earlier one-time Remove Ads isn't sold any more. Anyone who has it keeps it, and can restore it. */
 export function useRemoveAds() {
   const config = useAdsStore((s) => s.config);
-  const [price, setPrice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const store = storeModule();
-    let live = true;
-    let subs: { remove: () => void }[] = [];
-    const start = async () => {
-      try {
-        const reply = await useAdsStore.getState().load();
-        // Offered only when the server can confirm the purchase afterwards.
-        if (!store || !reply.ready[STORE] || !live) return;
-        await store.initConnection();
-        if (!live) return;
-        subs = [
-          store.purchaseUpdatedListener(async (purchase) => {
-            if (purchase.productId !== REMOVE_ADS) return;
-            if (purchase.purchaseState === 'pending') {
-              setBusy(null);
-              return setMessage('Your purchase is waiting for approval. Ads go once it goes through.');
-            }
-            try {
-              await confirmRemoveAds(purchase);
-              setMessage('Banner and feed ads are gone for good.');
-            } catch (e) {
-              setMessage(text(e, 'We couldn’t confirm the purchase. Tap Restore Purchases to try again.'));
-            } finally {
-              setBusy(null);
-            }
-          }),
-          store.purchaseErrorListener((e) => {
-            setBusy(null);
-            if (e.code !== store.ErrorCode.UserCancelled) setMessage(e.message || 'The purchase didn’t go through. You weren’t charged.');
-          }),
-        ];
-        const found = await store.fetchProducts({ skus: [REMOVE_ADS], type: 'in-app' });
-        const product = (found ?? []).find((p) => p.id === REMOVE_ADS);
-        if (live && product) setPrice(product.displayPrice);
-      } catch {
-        // No price means no button; the rest of the screen works.
-      }
-    };
-    start();
-    return () => {
-      live = false;
-      for (const s of subs) s.remove();
-      if (subs.length) store?.endConnection().catch(() => {});
-    };
+    useAdsStore.getState().load().catch(() => {
+      // Offline: the last known answer stays on screen.
+    });
   }, []);
-
-  const buy = async () => {
-    const store = storeModule();
-    if (!store) return;
-    setMessage(null);
-    setBusy('buy');
-    try {
-      await store.requestPurchase({ request: { apple: { sku: REMOVE_ADS }, google: { skus: [REMOVE_ADS] } }, type: 'in-app' });
-    } catch (e) {
-      setBusy(null);
-      if ((e as { code?: unknown }).code !== store.ErrorCode.UserCancelled) setMessage(text(e, 'The purchase didn’t go through.'));
-    }
-  };
 
   /** Restores Remove Ads and every judge bought on this store account. */
   const restore = async () => {
     const store = storeModule();
     if (!store) return setMessage('Purchases can be restored in the app on your phone.');
     setMessage(null);
-    setBusy('restore');
+    setBusy(true);
     try {
       await store.initConnection();
       await store.restorePurchases();
@@ -122,9 +68,9 @@ export function useRemoveAds() {
     } catch (e) {
       setMessage(text(e, 'Your purchases couldn’t be restored. Try again.'));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
-  return { owned: config?.removeAds === true, price, busy, message, buy, restore };
+  return { owned: config?.removeAds === true, busy, message, restore };
 }

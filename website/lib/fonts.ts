@@ -6,6 +6,8 @@ import {
   Manrope,
   JetBrains_Mono,
   Inter_Tight,
+  Barlow_Condensed,
+  Plus_Jakarta_Sans,
 } from "next/font/google";
 
 // Display fonts -- pick one per project. Each option is intentionally
@@ -45,6 +47,20 @@ const interTight = Inter_Tight({
   variable: "--font-body",
 });
 
+// The app's own pairing.
+const barlow = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: "800",
+  style: "italic",
+  display: "swap",
+  variable: "--font-display",
+});
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-body",
+});
+
 // Always available for stats / numerals / code-ish accents.
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -53,6 +69,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export type FontDNA =
+  | "court"          // Barlow Condensed + Plus Jakarta Sans (same as the app)
   | "editorial"      // Instrument Serif + Manrope        (refined / Apple-ish)
   | "bold"           // Bricolage Grotesque + Inter Tight (bold launch / playful)
   | "expressive"     // Fraunces + Manrope                (variable serif / characterful)
@@ -69,6 +86,8 @@ export type FontDNA =
 export function pairFor(dna: FontDNA): string {
   const mono = jetbrainsMono.variable;
   switch (dna) {
+    case "court":
+      return `${barlow.variable} ${jakarta.variable} ${mono}`;
     case "editorial":
       return `${instrumentSerif.variable} ${manrope.variable} ${mono}`;
     case "bold":

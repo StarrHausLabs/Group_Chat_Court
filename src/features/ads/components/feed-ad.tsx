@@ -5,7 +5,8 @@ import type { NativeAd } from 'react-native-google-mobile-ads';
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useAdsStore } from '@/features/ads/store/ads-store';
-import { openRemoveAds } from '@/features/ads/utils/open-remove-ads';
+import { RemoveAdsLink } from '@/features/ads/components/remove-ads-link';
+import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { AD_REPORT_REASONS } from '@/features/ads/utils/ad-reasons';
 import { adsModule, prepareAds, requestOptions, unitID } from '@/features/ads/utils/admob';
 import { chooseOne, explain } from '@/lib/confirm';
@@ -13,7 +14,8 @@ import { chooseOne, explain } from '@/lib/confirm';
 /** One native ad row in a case list, styled like the cases around it and labeled "Ad". */
 export function FeedAd() {
   const config = useAdsStore((s) => s.config);
-  const show = config?.enabled === true && !config.removeAds;
+  const adFree = useAdFreeStore((s) => s.active);
+  const show = config?.enabled === true && !config.removeAds && !adFree;
   const [ad, setAd] = useState<NativeAd | null>(null);
 
   useEffect(() => {
@@ -93,9 +95,7 @@ export function FeedAd() {
         </View>
       </NativeAdView>
       <View className="flex-row gap-4">
-        <Pressable testID="remove-ads-link" accessibilityRole="link" onPress={openRemoveAds}>
-          <Text className="text-xs font-semibold text-muted underline">Remove ads</Text>
-        </Pressable>
+        <RemoveAdsLink testID="remove-ads-link" />
         <Pressable testID="report-ad" accessibilityRole="button" onPress={report}>
           <Text className="text-xs font-semibold text-muted underline">Report ad</Text>
         </Pressable>

@@ -11,9 +11,6 @@ interface AdsState {
   /** True while the banner is on screen, so tab screens leave room for it. */
   bannerUp: boolean;
   setBannerUp: (up: boolean) => void;
-  /** When someone last tapped a "Remove ads" link; Profile scrolls to its purchases. */
-  removeAskedAt: number;
-  askRemove: () => void;
   load: () => Promise<AdsConfig>;
   setConfig: (config: AdsConfig) => void;
   loadUnlocks: (caseID: string) => Promise<void>;
@@ -28,8 +25,6 @@ export const useAdsStore = create<AdsState>()(
       unlocks: {},
       bannerUp: false,
       setBannerUp: (bannerUp) => set({ bannerUp }),
-      removeAskedAt: 0,
-      askRemove: () => set({ removeAskedAt: Date.now() }),
       load: async () => {
         const config = await apiGet<AdsConfig>('/ads/config');
         set({ config });

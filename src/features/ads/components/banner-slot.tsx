@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { useAdsStore } from '@/features/ads/store/ads-store';
-import { openRemoveAds } from '@/features/ads/utils/open-remove-ads';
+import { RemoveAdsLink } from '@/features/ads/components/remove-ads-link';
+import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { AD_REPORT_REASONS } from '@/features/ads/utils/ad-reasons';
 import { adsModule, prepareAds, requestOptions, unitID } from '@/features/ads/utils/admob';
 import { chooseOne, explain } from '@/lib/confirm';
@@ -13,7 +14,8 @@ import { chooseOne, explain } from '@/lib/confirm';
 export function BannerSlot() {
   const config = useAdsStore((s) => s.config);
   const up = useAdsStore((s) => s.bannerUp);
-  const show = config?.enabled === true && !config.removeAds;
+  const adFree = useAdFreeStore((s) => s.active);
+  const show = config?.enabled === true && !config.removeAds && !adFree;
   const [request, setRequest] = useState<ReturnType<typeof requestOptions> | null>(null);
   const [id, setID] = useState<string | null>(null);
   const [responseID, setResponseID] = useState<string | null>(null);
@@ -58,9 +60,7 @@ export function BannerSlot() {
           <Text className="text-xs font-bold text-gold-ink">Ad</Text>
         </View>
         <View className="flex-1" />
-        <Pressable testID="banner-remove-ads" accessibilityRole="link" hitSlop={8} onPress={openRemoveAds}>
-          <Text className="text-xs font-semibold text-muted underline">Remove ads</Text>
-        </Pressable>
+        <RemoveAdsLink testID="banner-remove-ads" />
         <Pressable testID="banner-report-ad" accessibilityRole="button" hitSlop={8} onPress={report}>
           <Text className="text-xs font-semibold text-muted underline">Report ad</Text>
         </Pressable>

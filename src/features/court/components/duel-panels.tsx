@@ -11,12 +11,14 @@ interface DuelPanelsProps {
   sideB: string;
   quoteA: string;
   quoteB: string | null;
+  /** The Flip: this side stays covered until the first vote. */
+  covered?: 'a' | 'b' | null;
   /** Shown in place of the quotes once this person has voted. */
   pctA: number | null;
   pctB: number | null;
 }
 
-function Panel({ name, quote, pct, side }: { name: string; quote: string | null; pct: number | null; side: 'a' | 'b' }) {
+function Panel({ name, quote, covered, pct, side }: { name: string; quote: string | null; covered: boolean; pct: number | null; side: 'a' | 'b' }) {
   const Court = useCourtColors();
   const gold = side === 'a';
   return (
@@ -33,7 +35,9 @@ function Panel({ name, quote, pct, side }: { name: string; quote: string | null;
           {name}
         </Text>
       </View>
-      {pct === null ? (
+      {covered ? (
+        <Text className="text-sm leading-5 text-muted">Their side comes after your first vote.</Text>
+      ) : pct === null ? (
         <Text className="text-sm leading-5 text-foreground" numberOfLines={5}>
           {quote ? `“${quote}”` : 'Hasn’t told their side yet.'}
         </Text>
@@ -48,16 +52,16 @@ function Panel({ name, quote, pct, side }: { name: string; quote: string | null;
 }
 
 /** Side A on gold, side B on violet, always. */
-export function DuelPanels({ sideA, sideB, quoteA, quoteB, pctA, pctB }: DuelPanelsProps) {
+export function DuelPanels({ sideA, sideB, quoteA, quoteB, covered = null, pctA, pctB }: DuelPanelsProps) {
   return (
     <View className="flex-row items-center gap-2">
-      <Panel name={sideA} quote={quoteA} pct={pctA} side="a" />
+      <Panel name={sideA} quote={quoteA} covered={covered === 'a'} pct={pctA} side="a" />
       <View className="absolute left-0 right-0 items-center" pointerEvents="none">
         <View className="size-10 items-center justify-center rounded-full border border-border bg-background">
           <Text className="font-display text-base text-foreground">VS</Text>
         </View>
       </View>
-      <Panel name={sideB} quote={quoteB} pct={pctB} side="b" />
+      <Panel name={sideB} quote={quoteB} covered={covered === 'b'} pct={pctB} side="b" />
     </View>
   );
 }

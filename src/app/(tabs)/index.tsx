@@ -41,6 +41,8 @@ export default function CourtScreen() {
   const { send: shareCase } = useShareCase(daily);
 
   const canVote = daily ? !daily.myVote && !daily.closed && daily.role === 'juror' : false;
+  // Two-sided cases are voted on in the case itself, so the second side can wait for the first vote.
+  const flipping = canVote && daily?.flip === true;
   const tallied = daily?.counts && daily.total !== null ? { counts: daily.counts, total: daily.total } : null;
 
   return (
@@ -102,10 +104,16 @@ export default function CourtScreen() {
               sideB={daily.sideB}
               quoteA={daily.story}
               quoteB={daily.defense}
+              covered={flipping ? (daily.firstSide === 'a' ? 'b' : 'a') : null}
               pctA={tallied ? share(tallied.counts, tallied.total, 'side_a') : null}
               pctB={tallied ? share(tallied.counts, tallied.total, 'side_b') : null}
             />
-            {canVote ? <VoteGrid key={daily.id} names={daily} onVote={castVote} busy={voting} /> : null}
+            {flipping ? (
+              <Button testID="daily-flip" size="lg" onPress={() => (pressHaptic(), router.push(`/case/${daily.id}`))}>
+                Hear one side and vote
+              </Button>
+            ) : null}
+            {canVote && !flipping ? <VoteGrid key={daily.id} names={daily} onVote={castVote} busy={voting} /> : null}
             {tallied ? (
               <Text className="text-sm text-muted">
                 {`Both guilty ${share(tallied.counts, tallied.total, 'both')}% · Misunderstanding ${share(tallied.counts, tallied.total, 'no_one')}%`}

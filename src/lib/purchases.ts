@@ -8,9 +8,13 @@ import type { StyleProductID } from '@/features/style/types/style';
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
 const KEY = Platform.select({ ios: extra.revenueCatApiKeyIos, android: extra.revenueCatApiKeyAndroid });
 
+/** The monthly Ad-Free subscription and what it unlocks. */
+export const AD_FREE_PRODUCT = 'ad_free_monthly';
+const AD_FREE = 'ad_free';
+
 let configured = false;
 
-// The styles aren't in App Store Connect or Google Play yet. The Style Shop already says so, so
+// The styles and Ad-Free aren't in App Store Connect or Google Play yet. The app already handles that, so
 // RevenueCat's own message about it is logged quietly instead of covering the app in development.
 const STORE_NOT_SET_UP = /None of the products registered in the RevenueCat dashboard|no products registered in the RevenueCat dashboard/i;
 
@@ -45,4 +49,8 @@ export async function linkPurchasesAccount(userID: string | null): Promise<Custo
 export function ownedStyles(info: CustomerInfo): StyleProductID[] {
   const bought = new Set(info.allPurchasedProductIdentifiers);
   return STYLE_PRODUCT_IDS.filter((id) => info.entitlements.active[id] !== undefined || bought.has(id));
+}
+
+export function hasAdFree(info: CustomerInfo): boolean {
+  return info.entitlements.active[AD_FREE] !== undefined;
 }

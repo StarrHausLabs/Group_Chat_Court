@@ -35,3 +35,5 @@ GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built
 **Why:** the user's feature brief. **How to apply:** keep these rules when touching voting, sentences or sharing.
 
 Ads: feed ads, optional reward videos, and (2026-12-29, user asked) one 320x50 banner above the tab bar on the tab screens only, never on case, filing or sign-in screens. Remove Ads hides the banner and feed ads. Google test ads until the user approves launch; the ads switch on the moderation screen starts off. AdMob needs Banner, Native advanced and Rewarded units for each platform.
+
+AdMob iPhone IDs (user, 2026-12-30): saved in app.json (app ID, Release builds only, through plugins/with-ios-admob-app-id.js) and src/features/ads/utils/admob.ts (units). Real units are used only in a copy from the public App Store; preview and TestFlight stay on Google's test ads. Android IDs are still to come from the user: keep Google's test IDs there until then. The ads switch stays OFF.

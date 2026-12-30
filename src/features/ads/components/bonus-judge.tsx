@@ -42,13 +42,13 @@ export function BonusJudge({ courtCase }: { courtCase: CourtCase }) {
   const watch = async () => {
     pressHaptic();
     const ads = adsModule();
-    const id = unitID('rewarded');
     if (!chosen) return;
-    if (!ads || !id) return setMessage('Bonus judges need the latest version of the app.');
+    if (!ads) return setMessage('Bonus judges need the latest version of the app.');
     setMessage(null);
     setBusy(true);
     const prepared = await prepareAds();
-    if (!prepared.canRequest) {
+    const id = unitID('rewarded', prepared.realAds);
+    if (!prepared.canRequest || !id) {
       setBusy(false);
       return setMessage('Ads can’t play on this device right now.');
     }

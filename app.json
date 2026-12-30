@@ -50,10 +50,17 @@
       [
         "react-native-google-mobile-ads",
         {
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "iosAppId": "$(ADMOB_IOS_APP_ID)",
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "Lets Mountain v. Molehill show ads that fit you better. Your cases and evidence are never shared with advertisers."
+        }
+      ],
+      [
+        "./plugins/with-ios-admob-app-id",
+        {
+          "debug": "ca-app-pub-3940256099942544~1458002511",
+          "release": "ca-app-pub-1274403342761278~6341893398"
         }
       ],
       [

@@ -19,15 +19,15 @@ export function FeedAd() {
   useEffect(() => {
     if (!show) return;
     const ads = adsModule();
-    const id = unitID('native');
-    if (!ads || !id) return;
+    if (!ads) return;
     let live = true;
     let loaded: NativeAd | null = null;
     // Frees the ad's native memory; nothing of the user's is touched.
     const release = (a: NativeAd | null) => a?.['destroy']();
     prepareAds()
       .then(async (p) => {
-        if (!p.canRequest || !live) return;
+        const id = unitID('native', p.realAds);
+        if (!p.canRequest || !live || !id) return;
         loaded = await ads.NativeAd.createForAdRequest(id, requestOptions(p.personalized));
         if (live) setAd(loaded);
         else release(loaded);

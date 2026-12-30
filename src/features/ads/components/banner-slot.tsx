@@ -15,6 +15,7 @@ export function BannerSlot() {
   const up = useAdsStore((s) => s.bannerUp);
   const show = config?.enabled === true && !config.removeAds;
   const [request, setRequest] = useState<ReturnType<typeof requestOptions> | null>(null);
+  const [id, setID] = useState<string | null>(null);
   const [responseID, setResponseID] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,7 +26,9 @@ export function BannerSlot() {
     if (!show) return;
     let live = true;
     prepareAds().then((p) => {
-      if (live && p.canRequest) setRequest(requestOptions(p.personalized));
+      if (!live || !p.canRequest) return;
+      setID(unitID('banner', p.realAds));
+      setRequest(requestOptions(p.personalized));
     });
     return () => {
       live = false;
@@ -34,7 +37,6 @@ export function BannerSlot() {
   }, [show]);
 
   const ads = adsModule();
-  const id = unitID('banner');
   if (!show || !request || !ads || !id) return null;
   const { BannerAd, BannerAdSize } = ads;
 

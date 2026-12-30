@@ -139,15 +139,15 @@ export default function Home() {
       </section>
 
       <section className="border-t py-16">
-        <h2 className="headline text-5xl sm:text-6xl">Who gets to see it</h2>
+        <h2 className="headline text-5xl sm:text-6xl">Your case, your audience</h2>
         <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-12">
           <div>
-            <h3 className="headline text-3xl text-gold">Private</h3>
-            <p className="mt-2 leading-7 text-foreground/80">Only the two sides and the people invited to the jury can open the case. Whoever filed it sends the jury invites.</p>
+            <h3 className="headline text-3xl text-gold">Friends only</h3>
+            <p className="mt-2 leading-7 text-foreground/80">Only the two sides and people with the case code or link can see it and vote. It never shows up in the public lists.</p>
           </div>
           <div>
-            <h3 className="headline text-3xl text-violet">Public</h3>
-            <p className="mt-2 leading-7 text-foreground/80">Anyone in the app can read the case and vote. Jurors stay anonymous to other users.</p>
+            <h3 className="headline text-3xl text-violet">Friends and the public</h3>
+            <p className="mt-2 leading-7 text-foreground/80">Your friends can vote, and so can anyone in the app. Anyone can find the case and share it. Jurors stay anonymous to other users.</p>
           </div>
         </div>
         <p className="mt-10 max-w-2xl leading-7 text-muted-foreground">

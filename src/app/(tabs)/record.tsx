@@ -226,6 +226,7 @@ export default function RecordScreen() {
 
       <Section title="Help">
         <Card list>
+          <ListRow testID="open-how-it-works" title="How it works" subtitle="Who sees your case, and how votes count" onPress={() => router.push('/how-it-works')} />
           <ListRow testID="support-email" title="Contact support" subtitle="misslilamist@gmail.com" onPress={() => Linking.openURL('mailto:misslilamist@gmail.com?subject=Mountain%20v.%20Molehill')} />
           <ListRow title="Terms of use" onPress={() => router.push('/legal?doc=terms')} />
           <ListRow title="Privacy policy" onPress={() => router.push('/legal?doc=privacy')} />

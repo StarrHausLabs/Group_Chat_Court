@@ -31,6 +31,7 @@ import generatedAnalytics from '@/lib/newly-analytics.json';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { uniwindTheme } from '@/features/style/utils/catalog';
 import { useUsernameStore } from '@/features/username/store/username-store';
+import { useWelcomeStore } from '@/features/welcome/store/welcome-store';
 import { StyleRoot } from '@/features/style/components/style-root';
 
 type NewlyAnalyticsExtra = {
@@ -142,19 +143,26 @@ function RootStack() {
 }
 
 function Screens({ signedIn }: { signedIn: boolean }) {
-  usePendingLink(signedIn);
   const status = useUsernameStore((s) => s.status);
   useEffect(() => {
     // Unreachable: they carry on, and it's checked again next time.
     if (signedIn) useUsernameStore.getState().load().catch(() => {});
   }, [signedIn]);
-  const needsName = signedIn && status === 'needed';
+  const welcomed = useWelcomeStore((s) => s.seen);
+  const needsWelcome = signedIn && !welcomed;
+  const needsName = signedIn && welcomed && status === 'needed';
+  const ready = signedIn && !needsWelcome && !needsName;
+  // A friend's link waits until they have a seat and a name.
+  usePendingLink(ready);
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={needsWelcome}>
+        <Stack.Screen name="welcome" />
+      </Stack.Protected>
       <Stack.Protected guard={needsName}>
         <Stack.Screen name="username" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !needsName}>
+      <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="case/[id]" />
         <Stack.Screen name="file-case" options={{ presentation: 'modal' }} />
@@ -172,6 +180,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="forgot-password" />
       </Stack.Protected>
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="how-it-works" options={{ presentation: 'modal' }} />
       <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
       <Stack.Screen name="support" options={{ presentation: 'modal' }} />
       <Stack.Screen name="legal" options={{ presentation: 'modal' }} />

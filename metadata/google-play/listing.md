@@ -18,6 +18,9 @@ HOW IT WORKS
 • Mountain or molehill? The jury calls how big a deal it really is.
 • The judge writes the sentence. Usually it involves snacks.
 
+FRIENDS ONLY, OR FRIENDS AND THE PUBLIC
+You choose for every case. Friends only: just the people with your code or link can see it and vote. Friends and the public: your friends can vote, and so can anyone in the app.
+
 THE FLIP
 Hear one side and vote. Then hear the other side. Keep your vote or flip it, and see how many people changed their minds.
 

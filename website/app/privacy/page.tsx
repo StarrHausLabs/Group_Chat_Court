@@ -59,7 +59,7 @@ export default function Privacy() {
         <h2>Age</h2>
         <p>Mountain v. Molehill is for adults 18 and older. It is not directed at children, and we don’t knowingly collect data from them.</p>
 
-        <h2>Terms of use</h2>
+        <h2 id="terms">Terms of use</h2>
         <ul>
           <li><strong>Who can use it:</strong> you must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.</li>
           <li><strong>Petty stuff only:</strong> the court is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and accusations naming someone in full are not allowed and are removed. Never use it to shame, expose or target anyone.</li>

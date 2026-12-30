@@ -104,7 +104,7 @@ function StatementBody({ statement: st, courtCase, busy, onAgree, onMore, onDele
   const vote = st.choice ? choiceLabel(st.choice, courtCase) : null;
   return (
     <View className="gap-2">
-      {st.hidden ? <Text className="text-xs font-semibold text-danger">Hidden from others while it’s reviewed. You can appeal from your Record tab.</Text> : null}
+      {st.hidden ? <Text className="text-xs font-semibold text-danger">Hidden from others while it’s reviewed. You can appeal from your Profile tab.</Text> : null}
       <Text className="text-base leading-6 text-foreground">“{st.body}”</Text>
       <Text className="text-xs text-muted">
         {st.mine ? 'You' : 'A juror'}

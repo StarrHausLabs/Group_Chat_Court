@@ -29,7 +29,7 @@ export default function Support() {
 
         <h2>Deleting your account</h2>
         <p>
-          In the app, open the <strong>Record</strong> tab, tap <strong>Delete account</strong> and confirm with your password. Your account, the cases you filed, your votes and your seat on other cases are deleted.
+          In the app, open the <strong>Profile</strong> tab, tap <strong>Delete account</strong> and confirm with your password. Your account, the cases you filed, your votes and your seat on other cases are deleted.
         </p>
       </article>
     </Shell>

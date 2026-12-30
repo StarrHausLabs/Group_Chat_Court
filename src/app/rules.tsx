@@ -32,7 +32,7 @@ const RULES = [
   },
   {
     title: 'Report and block',
-    body: 'Report any case, statement or person that crosses a line, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Record tab.',
+    body: 'Report any case, statement or person that crosses a line, and block anyone you don’t want to hear from. Reported people are never told who reported them. Hidden content can be appealed from your Profile tab.',
   },
 ];
 

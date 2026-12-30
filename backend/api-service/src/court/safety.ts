@@ -58,7 +58,7 @@ export interface Refusal {
 const MOLEHILL = 'This one sounds bigger than a molehill. This app is just for petty stuff, so we can’t take this case.'
 const SUPPORT =
   'This sounds like it might be more than a petty disagreement, and we want you to be okay. The court can’t take this one, but people are ready to help right now.'
-export const HELD = 'Thanks! This needs a quick look from our team before it appears. We’ll let you know in your Record tab.'
+export const HELD = 'Thanks! This needs a quick look from our team before it appears. We’ll let you know in your Profile tab.'
 
 const EDIT: Partial<Record<Category, string>> = {
   profanity: 'Strong language isn’t allowed. Mild words like “damn” are fine.',
@@ -315,7 +315,7 @@ export async function strike(c: Context<HonoEnv>, db: DB, userID: string, catego
     .onConflictDoUpdate({ target: accountStatus.user_id, set: { paused_until: until, reason, updated_at: new Date() } })
   await log(db, { itemID, actor: 'ai', action: 'pause_account', userID, note: reason })
   await alertOwner(c.env, 'Account paused for 24 hours', `${reason}.\n\nReview it, and ban if needed, on the Moderation screen in the app.`)
-  return 'Your account is paused for 24 hours. You can appeal from your Record tab.'
+  return 'Your account is paused for 24 hours. You can appeal from your Profile tab.'
 }
 
 export interface ScreenInput {
@@ -380,10 +380,10 @@ export function refusalBody(r: Refusal) {
 export async function accountHold(db: DB, userID: string): Promise<Refusal | null> {
   const [row] = await db.select().from(accountStatus).where(eq(accountStatus.user_id, userID))
   if (!row) return null
-  if (row.banned) return { error: 'account_paused', message: 'Your account has been banned from posting. You can appeal from your Record tab.', field: null, support: false }
+  if (row.banned) return { error: 'account_paused', message: 'Your account has been banned from posting. You can appeal from your Profile tab.', field: null, support: false }
   if (row.paused_until && row.paused_until > new Date()) {
     const hours = Math.max(1, Math.ceil((row.paused_until.getTime() - Date.now()) / 3_600_000))
-    return { error: 'account_paused', message: `Your account is paused for about ${hours} more hour${hours === 1 ? '' : 's'}. You can appeal from your Record tab.`, field: null, support: false }
+    return { error: 'account_paused', message: `Your account is paused for about ${hours} more hour${hours === 1 ? '' : 's'}. You can appeal from your Profile tab.`, field: null, support: false }
   }
   return null
 }

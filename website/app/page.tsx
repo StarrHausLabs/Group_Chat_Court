@@ -37,7 +37,7 @@ export default function Home() {
       <section className="mb-16 rounded-2xl border-2 border-foreground/80 bg-card p-6">
         <p className="font-mono text-xs uppercase tracking-widest text-accent">Courtroom rules</p>
         <p className="mt-2 leading-8">
-          The court is for arguments within your own circle. No abuse, no harassment, and never targeting real people publicly. Anyone can report a case or block another person, and serious matters are dismissed with a pointer to real help.
+          The court is for petty, everyday arguments. Keep a case private to the people you invite, or make it public for anyone in the app to judge. No abuse, no harassment, and never targeting real people publicly. Anyone can report a case or block another person, and serious matters are dismissed with a pointer to real help.
         </p>
       </section>
     </Shell>

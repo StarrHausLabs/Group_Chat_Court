@@ -42,7 +42,10 @@ export default function RecordScreen() {
   const badges = useRewardsStore((st) => st.rewards?.badges);
   const setSoundOn = useCourtStore((st) => st.setSoundOn);
   const adsRemoved = useAdsStore((st) => st.config?.removeAds === true);
+  const adsOn = useAdsStore((st) => st.config?.enabled === true);
   const adFree = useAdFreeStore();
+  // Nothing to remove while ads are off, so Ad-Free isn't offered until the owner turns them on.
+  const offerAdFree = adsOn && !adsRemoved && adFree.product !== null;
   const shop = usePurchases();
   const n = s.notices;
   const r = s.record;
@@ -208,7 +211,7 @@ export default function RecordScreen() {
         <Card list>
           <ListRow testID="style-shop" title="Style Shop" subtitle="App themes and share card styles" onPress={() => router.push('/style-shop')} />
           {adsRemoved ? <ListRow title="Ads removed" subtitle="Thanks for supporting the court" /> : null}
-          {adFree.active || (adFree.product && !adsRemoved) ? (
+          {adFree.active || offerAdFree ? (
             <ListRow
               testID="ad-free"
               title="Ad-Free"
@@ -216,7 +219,7 @@ export default function RecordScreen() {
               onPress={() => router.push('/ad-free')}
             />
           ) : null}
-          <ListRow testID="restore-all" title={shop.busy ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || adFree.product ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={shop.busy ? undefined : shop.restore} />
+          <ListRow testID="restore-all" title={shop.busy ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || offerAdFree ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={shop.busy ? undefined : shop.restore} />
         </Card>
         {shop.message ? <Text className="text-sm text-muted">{shop.message}</Text> : null}
       </Section>

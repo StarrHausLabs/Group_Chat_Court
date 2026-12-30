@@ -7,7 +7,9 @@ To review:
 2. Home > File a case: choose a category, write the question and story, add nicknames for each side and pick a judge, then submit.
 3. Case screen: after hearing both sides, jurors see "Still sure?" and can keep or flip their vote once. Fewer than 3 votes or a tie is a hung jury, so a full verdict needs 3 accounts.
 4. Ranks and My cases tabs: rankings and your own cases.
-5. Profile: your record, Style Shop, Restore purchases, Sign out and Delete account (removes the account and its data).
+5. Profile: your record, Court hours (light or dark look), Notifications, Style Shop, Restore purchases, Sign out and Delete account (removes the account and its data).
+
+Notifications: permission is never requested at launch. The app asks only after the user votes or files a case, or taps Turn on in Profile > Notifications.
 
 Safety: users agree to the rules at sign-up; text is filtered; cases can be reported from the case screen; users can be blocked; serious cases get no sentence and are hidden for review by the developer.
 

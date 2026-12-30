@@ -30,6 +30,11 @@ export default function Support() {
           Judges and styles are one-time purchases. On a new phone, sign in to the same account, open <strong>Profile</strong> and tap <strong>Restore purchases</strong>.
         </p>
 
+        <h2>Notifications and the app’s look</h2>
+        <p>
+          In <strong>Profile</strong>, open <strong>Notifications</strong> to choose what you hear about: verdicts, the other side’s answer, and a summons about to expire. <strong>Court hours</strong>, also in Profile, switches the free look between Day Session and Night Session, or follows your phone.
+        </p>
+
         <h2 id="ad-free">Canceling Ad-Free</h2>
         <p>
           Ad-Free is a monthly subscription that removes the banner and the ads in the case feed. It isn’t on sale yet. When it is offered in the app, it costs $2.99 per month in the US and renews until canceled. Apple or Google handles the subscription, so you cancel it with them:

@@ -21,7 +21,7 @@ export function CourtHoursPicker() {
   return (
     <>
       <Segmented values={HOURS} labels={['Auto', 'Day', 'Night']} value={hours} onChange={setHours} />
-      <Text testID="court-hours-note" className="text-sm leading-5 text-muted">
+      <Text testID="court-hours-note" className="min-h-10 text-sm leading-5 text-muted">
         {paid ? `${paid} looks the same day and night. Court hours works with the free look.` : NOTE[hours]}
       </Text>
     </>

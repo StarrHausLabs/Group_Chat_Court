@@ -1,6 +1,7 @@
-import { Button, Switch } from 'heroui-native';
+import { Button } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';

@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Button, Switch } from 'heroui-native';
+import { Button } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useNotificationSettings } from '@/features/notifications/hooks/use-notification-settings';

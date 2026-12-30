@@ -36,7 +36,8 @@ export default function Privacy() {
         <ul>
           <li><strong>Newly</strong> hosts the app’s accounts and data, and receives usage information through its analytics service.</li>
           <li><strong>OpenAI</strong>, through Newly’s AI service, receives the case title, category, both sides’ stories, evidence text and the jury’s result to write the judge’s sentence. Cases, replies, statements, nicknames and reports are also sent to check them against the rules. Juror names and emails are not sent. You agree to this before your first case or summons reply. The AI never decides who is guilty.</li>
-          <li><strong>Apple and Google</strong> process purchases. <strong>RevenueCat</strong> keeps track of Style Shop purchases, and of the Ad-Free subscription once it is offered in the app, using your account’s ID, so they come back on a new phone.</li>
+          <li><strong>Apple and Google</strong> process purchases. <strong>RevenueCat</strong> keeps track of judge and style purchases, and of All Access and the Ad-Free subscription once they are offered in the app, using your account’s ID, so they come back on a new phone.</li>
+          <li><strong>OneSignal</strong> delivers notifications if you turn them on. It receives your account’s ID, your device’s notification token and basic device details. Notifications can show a case title. You choose which ones you get in the app (Profile, Notifications).</li>
           <li><strong>Google AdMob</strong> receives the ad information described above, only when ads are on.</li>
         </ul>
 

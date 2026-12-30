@@ -8,7 +8,7 @@ export const STAMP_ART: Record<Scale, number> = {
 };
 
 /** Widths of the mountain stamp. The molehill stamp is always drawn smaller. */
-const WIDTH = { lg: 260, md: 200, sm: 150, xs: 58 } as const;
+const WIDTH = { lg: 260, md: 200, sm: 150, tile: 116, xs: 58 } as const;
 export const MOLEHILL_SHRINK = 0.74;
 
 export function stampWidth(scale: Scale, size: keyof typeof WIDTH): number {

@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Section } from '@/components/section';
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Text } from '@/components/text';
 import { BackLink } from '@/features/court/components/back-link';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -20,117 +21,120 @@ export default function StyleShopScreen() {
   const s = useStyleShopScreen();
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
-      <View className="gap-2">
-        <BackLink />
-        <Text testID="style-shop-title" className="text-3xl font-bold text-foreground">
-          Style Shop
-        </Text>
-        <Text className="text-base leading-6 text-muted">One-time purchases. Try any theme free across the whole app before you buy.</Text>
-      </View>
+    <View className="flex-1 bg-background">
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
+        <View className="gap-2">
+          <BackLink />
+          <Text testID="style-shop-title" className="text-3xl font-bold text-foreground">
+            Style Shop
+          </Text>
+          <Text className="text-base leading-6 text-muted">One-time purchases. Try any theme free across the whole app before you buy.</Text>
+        </View>
 
-      <AllAccessCard shop={s.shop} />
+        <AllAccessCard shop={s.shop} />
 
-      <Section title="App themes">
-        <Card>
-          <View className="flex-row flex-wrap gap-3">
-            <ThemeSwatch theme="light" />
-            <ThemeSwatch theme="dark" />
-          </View>
-          <View className="gap-1">
-            <SerifText className="text-xl text-foreground">Day Session and Night Session</SerifText>
-            <Text className="text-sm leading-5 text-muted">Cream and gold by day, black and gold at night. Always free.</Text>
-          </View>
-          <CourtHoursPicker />
-          {s.theme !== 'classic' || s.preview ? (
-            <Button testID="theme-use-classic" size="sm" onPress={() => s.useTheme('classic')}>
-              Use the free look
-            </Button>
-          ) : null}
-        </Card>
-        {PAID_THEMES.map((t) => {
-          const owned = s.owns(t);
-          const inUse = s.theme === t.id && s.preview === null;
-          const trying = s.preview === t.id;
-          return (
-            <Card key={t.id}>
-              <View className="flex-row items-center gap-4">
-                <ThemeSwatch theme={t.id} />
-                <View className="flex-1 gap-1">
-                  <SerifText className="text-xl text-foreground">{t.name}</SerifText>
-                  <Text className="text-sm leading-5 text-muted">{t.blurb}</Text>
+        <Section title="App themes">
+          <Card>
+            <View className="flex-row flex-wrap gap-3">
+              <ThemeSwatch theme="light" />
+              <ThemeSwatch theme="dark" />
+            </View>
+            <View className="gap-1">
+              <SerifText className="text-xl text-foreground">Day Session and Night Session</SerifText>
+              <Text className="text-sm leading-5 text-muted">Cream and gold by day, black and gold at night. Always free.</Text>
+            </View>
+            <CourtHoursPicker />
+            {s.theme !== 'classic' || s.preview ? (
+              <Button testID="theme-use-classic" size="sm" onPress={() => s.useTheme('classic')}>
+                Use the free look
+              </Button>
+            ) : null}
+          </Card>
+          {PAID_THEMES.map((t) => {
+            const owned = s.owns(t);
+            const inUse = s.theme === t.id && s.preview === null;
+            const trying = s.preview === t.id;
+            return (
+              <Card key={t.id}>
+                <View className="flex-row items-center gap-4">
+                  <ThemeSwatch theme={t.id} />
+                  <View className="flex-1 gap-1">
+                    <SerifText className="text-xl text-foreground">{t.name}</SerifText>
+                    <Text className="text-sm leading-5 text-muted">{t.blurb}</Text>
+                  </View>
                 </View>
-              </View>
-              <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-sm font-semibold text-foreground">{owned && t.productID ? 'Owned' : s.priceLabel(t)}</Text>
-                <View className="flex-row gap-2">
+                <View className="flex-row items-center justify-between gap-3">
+                  <Text className="text-sm font-semibold text-foreground">{owned && t.productID ? 'Owned' : s.priceLabel(t)}</Text>
+                  <View className="flex-row gap-2">
+                    {owned ? (
+                      <Button testID={`theme-use-${t.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useTheme(t.id)}>
+                        {inUse ? 'In use' : 'Use'}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button testID={`theme-try-${t.id}`} size="sm" variant="secondary" isDisabled={trying} onPress={() => s.tryTheme(t.id)}>
+                          {trying ? 'Trying now' : 'Try it free'}
+                        </Button>
+                        <Button
+                          testID={`theme-buy-${t.id}`}
+                          size="sm"
+                          isDisabled={!t.productID || !s.shop.price(t.productID) || s.shop.busy !== null}
+                          onPress={() => s.buyTheme(t)}>
+                          {s.shop.busy === t.productID ? 'Buying…' : 'Buy'}
+                        </Button>
+                      </>
+                    )}
+                  </View>
+                </View>
+              </Card>
+            );
+          })}
+        </Section>
+
+        <Section title="Card styles">
+          <Text className="text-sm leading-5 text-muted">The picture you share from a case. Sharing is always free with the Classic card.</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerClassName="gap-4 px-5">
+            {CARD_LOOKS.map((l) => {
+              const owned = s.owns(l);
+              const inUse = s.cardLook === l.id;
+              return (
+                <View key={l.id} className="w-48 gap-2">
+                  <CardPreview courtCase={SAMPLE_CASE} now={NOW} look={l.id} scale={0.5} testID={`look-preview-${l.id}`} />
+                  <SerifText className="text-lg text-foreground">{l.name}</SerifText>
+                  <Text className="text-xs leading-4 text-muted" numberOfLines={2}>
+                    {l.blurb}
+                  </Text>
+                  <Text className="text-sm font-semibold text-foreground">{owned && l.productID ? 'Owned' : s.priceLabel(l)}</Text>
                   {owned ? (
-                    <Button testID={`theme-use-${t.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useTheme(t.id)}>
+                    <Button testID={`look-use-${l.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useLook(l.id)}>
                       {inUse ? 'In use' : 'Use'}
                     </Button>
                   ) : (
-                    <>
-                      <Button testID={`theme-try-${t.id}`} size="sm" variant="secondary" isDisabled={trying} onPress={() => s.tryTheme(t.id)}>
-                        {trying ? 'Trying now' : 'Try it free'}
-                      </Button>
-                      <Button
-                        testID={`theme-buy-${t.id}`}
-                        size="sm"
-                        isDisabled={!t.productID || !s.shop.price(t.productID) || s.shop.busy !== null}
-                        onPress={() => s.buyTheme(t)}>
-                        {s.shop.busy === t.productID ? 'Buying…' : 'Buy'}
-                      </Button>
-                    </>
+                    <Button
+                      testID={`look-buy-${l.id}`}
+                      size="sm"
+                      isDisabled={!l.productID || !s.shop.price(l.productID) || s.shop.busy !== null}
+                      onPress={() => s.buyLook(l)}>
+                      {s.shop.busy === l.productID ? 'Buying…' : 'Buy'}
+                    </Button>
                   )}
                 </View>
-              </View>
-            </Card>
-          );
-        })}
-      </Section>
+              );
+            })}
+          </ScrollView>
+        </Section>
 
-      <Section title="Card styles">
-        <Text className="text-sm leading-5 text-muted">The picture you share from a case. Sharing is always free with the Classic card.</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerClassName="gap-4 px-5">
-          {CARD_LOOKS.map((l) => {
-            const owned = s.owns(l);
-            const inUse = s.cardLook === l.id;
-            return (
-              <View key={l.id} className="w-48 gap-2">
-                <CardPreview courtCase={SAMPLE_CASE} now={NOW} look={l.id} scale={0.5} testID={`look-preview-${l.id}`} />
-                <SerifText className="text-lg text-foreground">{l.name}</SerifText>
-                <Text className="text-xs leading-4 text-muted" numberOfLines={2}>
-                  {l.blurb}
-                </Text>
-                <Text className="text-sm font-semibold text-foreground">{owned && l.productID ? 'Owned' : s.priceLabel(l)}</Text>
-                {owned ? (
-                  <Button testID={`look-use-${l.id}`} size="sm" variant={inUse ? 'secondary' : 'primary'} isDisabled={inUse} onPress={() => s.useLook(l.id)}>
-                    {inUse ? 'In use' : 'Use'}
-                  </Button>
-                ) : (
-                  <Button
-                    testID={`look-buy-${l.id}`}
-                    size="sm"
-                    isDisabled={!l.productID || !s.shop.price(l.productID) || s.shop.busy !== null}
-                    onPress={() => s.buyLook(l)}>
-                    {s.shop.busy === l.productID ? 'Buying…' : 'Buy'}
-                  </Button>
-                )}
-              </View>
-            );
-          })}
-        </ScrollView>
-      </Section>
-
-      <Section title="Already bought?">
-        <Card>
-          <Text className="text-sm leading-5 text-muted">Purchases belong to your account. Sign in on a new phone and they come back on their own, or restore them here.</Text>
-          <Button testID="style-restore" variant="secondary" isDisabled={s.shop.busy !== null} onPress={s.restore}>
-            {s.shop.busy === 'restore' ? 'Restoring…' : 'Restore purchases'}
-          </Button>
-        </Card>
-        {s.shop.message ? <Text className="text-sm text-muted">{s.shop.message}</Text> : null}
-      </Section>
-    </ScrollView>
+        <Section title="Already bought?">
+          <Card>
+            <Text className="text-sm leading-5 text-muted">Purchases belong to your account. Sign in on a new phone and they come back on their own, or restore them here.</Text>
+            <Button testID="style-restore" variant="secondary" isDisabled={s.shop.busy !== null} onPress={s.restore}>
+              {s.shop.busy === 'restore' ? 'Restoring…' : 'Restore purchases'}
+            </Button>
+          </Card>
+          {s.shop.message ? <Text className="text-sm text-muted">{s.shop.message}</Text> : null}
+        </Section>
+      </ScrollView>
+      <StatusBarScrim />
+    </View>
   );
 }

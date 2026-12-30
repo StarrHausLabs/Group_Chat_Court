@@ -8,7 +8,7 @@
 
 ## Three directions
 1. **Mahogany & brass:** dark wood brown, brass gold, engraved serif. Lost: reads as a law firm, too solemn for fries.
-2. **Night court neon:** black, hot coral, condensed caps. Lost: generic "Gen-Z app" look, no courtroom in it.
+2. **Night Session neon:** black, hot coral, condensed caps. Lost: generic "Gen-Z app" look, no courtroom in it.
 3. **Legal pad & rubber stamp (chosen):** canary legal-pad paper with blue ruled lines, navy ink, and the verdict as an inked rubber stamp. It is the actual stationery of a courtroom, it is funny, and a verdict card screenshot is unmistakable.
 
 ## Palette (tokens in src/global.css)

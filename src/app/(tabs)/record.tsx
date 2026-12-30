@@ -1,6 +1,7 @@
-import { Button, Input, Switch } from 'heroui-native';
+import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
+import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
@@ -236,7 +237,7 @@ export default function RecordScreen() {
         <Card list>
           <ListRow
             title="Gavel and stamp sounds"
-            subtitle="Vibration stays on. Your phone’s silent switch always wins"
+            subtitle="Your phone’s silent switch wins"
             right={<Switch testID="sound-switch" accessibilityLabel="Gavel and stamp sounds" isSelected={soundOn} onSelectedChange={setSoundOn} />}
           />
           <ListRow testID="open-notifications" title="Notifications" subtitle="Verdicts, answers and summonses" onPress={() => router.push('/notifications')} />

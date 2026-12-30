@@ -22,7 +22,6 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
 import { OptionSheet } from '@/components/option-sheet';
-import { TempBar, TempThrower } from '@/features/crash/components/temp-test';
 import { CrashGate } from '@/features/crash/components/crash-gate';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
@@ -102,12 +101,9 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
 // native module set is fixed up front and screen work hot-reloads without a native rebuild.
 export default function RootLayout() {
   return (
-    <TempBar>
-      <CrashGate>
-        <TempThrower />
-        <App />
-      </CrashGate>
-    </TempBar>
+    <CrashGate>
+      <App />
+    </CrashGate>
   );
 }
 

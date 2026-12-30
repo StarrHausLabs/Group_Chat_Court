@@ -54,7 +54,7 @@ export const appInvites = apiSchema.table('app_invites', {
   role: text('role').notNull(),
   // Null when Newly sent it (an admin invite the owner asked for).
   created_by: text('created_by'),
-  // Who it was emailed to, for display only: access never matches on email.
+  // Who it was emailed to. An admin invite only works for an account with this address, confirmed.
   email: text('email'),
   expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
   max_uses: integer('max_uses').notNull().default(1),

@@ -13,7 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 let nextUserId: string | null = 'user_1'
 let memberRole: string | null = null
 let statementRows: unknown[] = []
-const execute = vi.fn(async () => ({ rows: statementRows }))
+// Answers for statements run one after another; after them, statementRows.
+let queued: unknown[][] = []
+const execute = vi.fn(async (_query?: unknown) => ({ rows: queued.shift() ?? statementRows }))
 const roleReads = vi.fn()
 let inserted: Record<string, unknown>[] = []
 
@@ -105,6 +107,7 @@ beforeEach(() => {
   nextUserId = 'user_1'
   memberRole = null
   statementRows = []
+  queued = []
   inserted = []
   execute.mockClear()
   roleReads.mockClear()
@@ -222,6 +225,72 @@ describe('POST /access/invites', () => {
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ error: 'invite_email_unavailable' })
     expect(inserted).toEqual([])
+  })
+})
+
+describe('admin only goes to a confirmed email', () => {
+  const refused = { role: 'admin', expired: false, used: false, own: false, current: null, rightAddress: true, confirmed: true }
+  const redeem = () => post('/access/invites/redeem', { token: 'ninv_x' })
+  const statement = (call: number) => new PgDialect().sqlToQuery(execute.mock.calls[call][0] as SQL).sql
+
+  it('refuses an admin invite with no email, and never lets one be used twice', async () => {
+    memberRole = 'admin'
+    const res = await post('/access/invites', { role: 'admin' })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ error: 'admin_invite_needs_email' })
+    expect(inserted).toEqual([])
+    await post('/access/invites', { role: 'admin', email: 'owner@example.com', maxUses: 50 })
+    expect(inserted).toEqual([expect.objectContaining({ role: 'admin', max_uses: 1 })])
+  })
+
+  it('checks the confirmed address in the same statement that spends the invite', async () => {
+    queued = [[{ role: 'admin' }]]
+    expect(await (await redeem()).json()).toEqual({ role: 'admin' })
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(statement(0)).toContain('u."emailVerified" AND lower(u.email) = lower(i.email)')
+  })
+
+  it.each([
+    [{ rightAddress: false }, 403, 'wrong_account'],
+    [{ confirmed: false }, 403, 'email_not_confirmed'],
+    [{ own: true }, 403, 'own_invite'],
+    [{ used: true }, 410, 'invite_used'],
+    [{ expired: true }, 410, 'invite_expired'],
+    [{ current: 'admin' }, 409, 'already_member'],
+  ])('says why it refused: %o', async (why, status, error) => {
+    queued = [[], [{ ...refused, ...why }]]
+    const res = await redeem()
+    expect(res.status).toBe(status)
+    expect(await res.json()).toMatchObject({ error, message: expect.any(String) })
+  })
+
+  it('answers 404 for a token nobody made', async () => {
+    expect((await redeem()).status).toBe(404)
+  })
+
+  it('refuses to promote or approve someone unconfirmed as an admin', async () => {
+    memberRole = 'admin'
+    const promoted = await app().request(
+      '/access/members/user_2',
+      { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) },
+      BINDINGS,
+    )
+    expect(promoted.status).toBe(403)
+    expect(await promoted.json()).toMatchObject({ error: 'email_not_confirmed' })
+    expect(statement(0)).toContain('u."emailVerified"')
+    await post('/access/requests/req_1/approve', { role: 'admin' })
+    expect(statement(1)).toContain('u."emailVerified"')
+  })
+
+  it('refuses someone promoting themselves', async () => {
+    memberRole = 'staff'
+    const res = await app().request(
+      '/access/members/user_1',
+      { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) },
+      BINDINGS,
+    )
+    expect(res.status).toBe(403)
+    expect(execute).not.toHaveBeenCalled()
   })
 })
 

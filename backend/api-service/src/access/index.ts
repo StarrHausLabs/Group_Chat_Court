@@ -11,8 +11,9 @@ import { sha256Hex, verifyPlatformSignature } from './code'
 import { sendInviteEmail } from './inviteEmail'
 
 // Members, roles, invites (by link or email) and join requests.
-// Invites are bearer tokens: email sign-up is unverified, so access never matches on email.
-// An emailed invite's token goes only to that inbox, which is what makes it safe for an admin role.
+// Admin is stricter than every other role, because the owner said so: it only ever goes to an account
+// with a confirmed email. An admin invite also only works for the address it was sent to, once, and
+// never for the admin who made it. Other roles are bearer invites.
 export const ADMIN_ROLE = 'admin'
 const INVITE_PREFIX = 'ninv_'
 const PLATFORM_INVITE_HOURS = 168
@@ -87,6 +88,13 @@ export function requireRole(...roles: string[]): MiddlewareHandler<HonoEnv> {
 
 const requireAdmin = requireRole(ADMIN_ROLE)
 
+/** SQL: this account has confirmed its email. */
+const confirmedEmail = (userId: SQL) =>
+  sql`EXISTS (SELECT 1 FROM "auth"."user" u WHERE u.id = ${userId} AND u."emailVerified")`
+
+const needsConfirmedEmail = (c: Context<HonoEnv>) =>
+  c.json({ error: 'email_not_confirmed', message: 'They need to confirm their email before they can be an admin.' }, 403)
+
 export const accessRoutes = new Hono<HonoEnv>()
 
 // Public: the platform reads it to flag a backend nobody can administer.
@@ -138,6 +146,9 @@ accessRoutes.post('/access/platform/invites', async (c) => {
 accessRoutes.post('/access/invites', authMiddleware, requireAdmin, async (c) => {
   const input = await readJson(c, createInviteBody)
   if (!input) return invalidRequest(c)
+  if (input.role === ADMIN_ROLE && !input.email) {
+    return c.json({ error: 'admin_invite_needs_email', message: 'An admin invite has to go to one email address.' }, 400)
+  }
   if (input.email && !c.env.NEWLY_SITE_HOST) return c.json({ error: 'invite_email_unavailable' }, 503)
   const token = newInviteToken()
   const expiresAt = new Date(Date.now() + input.expiresInHours * 3_600_000)
@@ -150,7 +161,7 @@ accessRoutes.post('/access/invites', authMiddleware, requireAdmin, async (c) => 
       created_by: c.get('userId'),
       email: input.email ?? null,
       expires_at: expiresAt,
-      max_uses: input.maxUses,
+      max_uses: input.role === ADMIN_ROLE ? 1 : input.maxUses,
     })
   if (input.email) return emailInvite(c, input.email, { token, role: input.role, expiresAt })
   return c.json({ token, expiresAt: expiresAt.toISOString() })
@@ -161,34 +172,73 @@ accessRoutes.post('/access/invites/redeem', authMiddleware, async (c) => {
   if (!input) return invalidRequest(c)
   const tokenHash = await sha256Hex(input.token.trim())
   const database = db(c)
+  const userId = c.get('userId')
 
-  // One statement: the use is counted only if the membership is written, and never past max_uses.
-  // A member opening an invite neither uses it up nor changes role: roles change on the team screen.
+  // One statement: the use is counted only if the membership is written, and never past max_uses, so
+  // an attempt from the wrong or an unconfirmed account leaves the invite for the right one.
+  // A member opening an invite neither uses it up nor changes role, unless it makes them an admin.
   const [redeemed] = await rows<{ role: string }>(
     database,
     sql`WITH invite AS (
-          UPDATE ${appInvites} SET uses = uses + 1
-          WHERE token_hash = ${tokenHash} AND uses < max_uses AND expires_at > now()
-            AND NOT EXISTS (SELECT 1 FROM ${appMembers} WHERE user_id = ${c.get('userId')})
-          RETURNING role, created_by
+          UPDATE ${appInvites} AS i SET uses = i.uses + 1
+          WHERE i.token_hash = ${tokenHash} AND i.uses < i.max_uses AND i.expires_at > now()
+            AND NOT EXISTS (
+              SELECT 1 FROM ${appMembers} me
+              WHERE me.user_id = ${userId} AND (me.role = ${ADMIN_ROLE} OR i.role <> ${ADMIN_ROLE})
+            )
+            AND (i.role <> ${ADMIN_ROLE} OR (
+              i.uses = 0
+              AND i.created_by IS DISTINCT FROM ${userId}
+              AND EXISTS (
+                SELECT 1 FROM "auth"."user" u
+                WHERE u.id = ${userId} AND u."emailVerified" AND lower(u.email) = lower(i.email)
+              )
+            ))
+          RETURNING i.role, i.created_by
         )
         INSERT INTO ${appMembers} AS m (user_id, role, added_by)
-        SELECT ${c.get('userId')}, role, created_by FROM invite
-        ON CONFLICT (user_id) DO NOTHING
+        SELECT ${userId}, role, created_by FROM invite
+        ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role, added_by = EXCLUDED.added_by
+          WHERE EXCLUDED.role = ${ADMIN_ROLE}
         RETURNING m.role`,
   )
   if (redeemed) return c.json({ role: redeemed.role })
 
-  const [invite] = await database
-    .select({ expiresAt: appInvites.expires_at })
-    .from(appInvites)
-    .where(eq(appInvites.token_hash, tokenHash))
-    .limit(1)
-  if (!invite) return c.json({ error: 'invite_not_found' }, 404)
-  const current = await roleOf(database, c.get('userId'))
-  if (current) return c.json({ error: 'already_member', role: current }, 409)
-  return c.json({ error: invite.expiresAt <= new Date() ? 'invite_expired' : 'invite_used' }, 410)
+  const [invite] = await rows<RefusedInvite>(
+    database,
+    sql`SELECT i.role, i.expires_at <= now() AS expired, i.uses >= i.max_uses AS used,
+               i.created_by IS NOT DISTINCT FROM ${userId} AS own,
+               (SELECT role FROM ${appMembers} WHERE user_id = ${userId}) AS "current",
+               COALESCE((SELECT lower(u.email) = lower(i.email) FROM "auth"."user" u WHERE u.id = ${userId}), false) AS "rightAddress",
+               ${confirmedEmail(sql`${userId}`)} AS confirmed
+        FROM ${appInvites} i WHERE i.token_hash = ${tokenHash}`,
+  )
+  return refuseInvite(c, invite)
 })
+
+interface RefusedInvite {
+  role: string
+  expired: boolean
+  used: boolean
+  own: boolean
+  current: string | null
+  rightAddress: boolean
+  confirmed: boolean
+}
+
+function refuseInvite(c: Context<HonoEnv>, invite: RefusedInvite | undefined) {
+  if (!invite) return c.json({ error: 'invite_not_found', message: 'That invite isn’t one of ours. Copy the whole link from the email and try again.' }, 404)
+  if (invite.current === ADMIN_ROLE || (invite.current && invite.role !== ADMIN_ROLE)) {
+    return c.json({ error: 'already_member', role: invite.current, message: 'You already have this access.' }, 409)
+  }
+  if (invite.used) return c.json({ error: 'invite_used', message: 'This invite has already been used. Ask for a new one.' }, 410)
+  if (invite.expired) return c.json({ error: 'invite_expired', message: 'This invite has expired. Ask for a new one.' }, 410)
+  if (invite.own) return c.json({ error: 'own_invite', message: 'You can’t accept an invite you made yourself.' }, 403)
+  // Not which address: the invite may have been forwarded to a stranger.
+  if (!invite.rightAddress) return c.json({ error: 'wrong_account', message: 'This invite was sent to a different email address. Sign in with that address, then open the link again.' }, 403)
+  if (!invite.confirmed) return c.json({ error: 'email_not_confirmed', message: 'Confirm your email first, then accept the invite.' }, 403)
+  return c.json({ error: 'invite_not_accepted', message: 'That didn’t go through. Try again.' }, 409)
+}
 
 // Name and email come from the sign-in service's user table, for display only.
 accessRoutes.get('/access/members', authMiddleware, requireAdmin, async (c) => {
@@ -207,19 +257,20 @@ accessRoutes.patch('/access/members/:userId', authMiddleware, requireAdmin, asyn
   if (!input) return invalidRequest(c)
   const userId = c.req.param('userId')
   const database = db(c)
-  const keepsAnAdmin =
-    input.role === ADMIN_ROLE ? sql`` : sql`AND (role <> ${ADMIN_ROLE} OR (SELECT count(*) FROM admins) > 1)`
+  const allowed =
+    input.role === ADMIN_ROLE
+      ? sql`AND ${confirmedEmail(sql`${userId}`)}`
+      : sql`AND (role <> ${ADMIN_ROLE} OR (SELECT count(*) FROM admins) > 1)`
   const [updated] = await rows<{ role: string }>(
     database,
     sql`WITH admins AS (SELECT user_id FROM ${appMembers} WHERE role = ${ADMIN_ROLE} FOR UPDATE)
         UPDATE ${appMembers} SET role = ${input.role}
-        WHERE user_id = ${userId} ${keepsAnAdmin}
+        WHERE user_id = ${userId} ${allowed}
         RETURNING role`,
   )
   if (updated) return c.json({ userId, role: updated.role })
-  return (await roleOf(database, userId)) === null
-    ? c.json({ error: 'member_not_found' }, 404)
-    : c.json({ error: 'last_admin' }, 409)
+  if ((await roleOf(database, userId)) === null) return c.json({ error: 'member_not_found' }, 404)
+  return input.role === ADMIN_ROLE ? needsConfirmedEmail(c) : c.json({ error: 'last_admin' }, 409)
 })
 
 accessRoutes.delete('/access/members/:userId', authMiddleware, requireAdmin, async (c) => {
@@ -278,8 +329,9 @@ accessRoutes.get('/access/requests', authMiddleware, requireAdmin, async (c) => 
   return c.json({ requests })
 })
 
-async function requestNotDecided(c: Context<HonoEnv>, database: DB, id: string) {
-  const [request] = await database.select({ id: appJoinRequests.id }).from(appJoinRequests).where(eq(appJoinRequests.id, id)).limit(1)
+async function requestNotDecided(c: Context<HonoEnv>, database: DB, id: string, asAdmin = false) {
+  const [request] = await database.select({ status: appJoinRequests.status }).from(appJoinRequests).where(eq(appJoinRequests.id, id)).limit(1)
+  if (asAdmin && request?.status === 'pending') return needsConfirmedEmail(c)
   return request ? c.json({ error: 'request_not_pending' }, 409) : c.json({ error: 'request_not_found' }, 404)
 }
 
@@ -289,13 +341,15 @@ accessRoutes.post('/access/requests/:id/approve', authMiddleware, requireAdmin, 
   const id = c.req.param('id')
   const adminId = c.get('userId')
   const database = db(c)
+  const asAdmin = input.role === ADMIN_ROLE
+  const allowed = asAdmin ? sql`AND ${confirmedEmail(sql`r.user_id`)}` : sql``
   const [approved] = await rows<{ user_id: string; role: string }>(
     database,
     sql`WITH request AS (
-          UPDATE ${appJoinRequests}
+          UPDATE ${appJoinRequests} AS r
           SET status = 'approved', role = ${input.role}, decided_by = ${adminId}, decided_at = now()
-          WHERE id = ${id} AND status = 'pending'
-          RETURNING user_id
+          WHERE r.id = ${id} AND r.status = 'pending' ${allowed}
+          RETURNING r.user_id
         )
         INSERT INTO ${appMembers} AS m (user_id, role, added_by)
         SELECT user_id, ${input.role}, ${adminId} FROM request
@@ -304,7 +358,7 @@ accessRoutes.post('/access/requests/:id/approve', authMiddleware, requireAdmin, 
         RETURNING m.user_id, m.role`,
   )
   if (approved) return c.json({ userId: approved.user_id, role: approved.role })
-  return requestNotDecided(c, database, id)
+  return requestNotDecided(c, database, id, asAdmin)
 })
 
 accessRoutes.post('/access/requests/:id/decline', authMiddleware, requireAdmin, async (c) => {

@@ -2,14 +2,20 @@ import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-/** The case, invite or summons a link points to, in this app's own paths. */
+import { inviteTokenIn } from '@/features/access/utils/invite-token';
+
+/** The case, invite, summons or admin invite a link points to, in this app's own paths. */
 function targetOf(url: string): Href | null {
-  const { hostname, path, scheme } = Linking.parse(url);
+  const { hostname, path, scheme, queryParams } = Linking.parse(url);
   const full = /^https?$/.test(scheme ?? '') ? path : [hostname, path].filter(Boolean).join('/');
+  if (full === 'access/invite') {
+    const token = inviteTokenIn(String(queryParams?.token ?? ''));
+    return token ? { pathname: '/access/invite', params: { token } } : '/access/invite';
+  }
   return /^(case|join|claim)\/[\w-]+$/.test(full ?? '') ? (`/${full}` as Href) : null;
 }
 
-/** Someone who opens a link while signed out lands on the case once they've signed in. */
+/** Someone who opens a link while signed out lands where it goes once they've signed in. */
 export function usePendingLink(signedIn: boolean) {
   const url = Linking.useLinkingURL();
   const waiting = useRef<string | null>(null);

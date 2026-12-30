@@ -8,6 +8,7 @@ export interface ApiErrorBody {
   support?: boolean;
   provider?: string;
   suggestions?: string[];
+  role?: string;
 }
 
 export class ApiError extends Error {

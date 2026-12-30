@@ -33,3 +33,4 @@
 - The website and terms promise that a report which breaks the rules is hidden at once and a person looks within 24 hours. `court/reports.ts` does the hiding, so don't loosen it: Apple wants action within 24 hours.
 - The app never asks for location. `plugins/with-onesignal-no-location.js` keeps OneSignal's location code out of both builds; keep it.
 - Ad-Free is only offered while the Ads switch is on. The first App Store version goes out with ads off and without `ad_free_monthly`; both come in a later update.
+- Admin only goes to an account with a confirmed email. An admin invite works once, for the address it was sent to; promoting someone needs their confirmed email too, and nobody can make themselves an admin. `backend/api-service/src/access/index.ts` enforces it; the app only shows the answer.

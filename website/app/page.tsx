@@ -15,10 +15,18 @@ const FLIP = [
   { title: "Keep it or flip it", body: "Stand by your vote or change it. Only the final vote counts." },
 ];
 
+/** The judges on sale at launch, each announcing the same verdict. Same words as the app's Judges screen. */
+const JUDGES = [
+  { name: "Judge Moe Hill", style: "Standard. Free for everyone.", line: "The jury finds FridgeRaider guilty. Replace the leftovers." },
+  { name: "Judge Sassafras", style: "Sassy", line: "FridgeRaider, please take a seat. The audacity has been documented." },
+  { name: "Judge Chuck Elles", style: "Comedian", line: "FridgeRaider has officially entered their villain era. The weapon was a fork." },
+  { name: "Judge Harsh Mellow", style: "Harsh", line: "You read the label, FridgeRaider. You ate it anyway. Go buy LabelMaker lunch." },
+];
+
 function Side({ name, quote, tone }: { name: string; quote: string; tone: "gold" | "violet" }) {
   return (
     <div className={cn("flex min-h-52 flex-col gap-3 rounded-2xl p-5 sm:min-h-60", tone === "gold" ? "side-gold" : "side-violet")}>
-      <p className={cn("headline text-3xl", tone === "gold" ? "text-gold" : "text-violet")}>{name}</p>
+      <p className={cn("headline text-2xl sm:text-3xl", tone === "gold" ? "text-gold" : "text-violet")}>{name}</p>
       <p className="leading-7">“{quote}”</p>
     </div>
   );
@@ -45,8 +53,8 @@ export default function Home() {
         <figure className="animate-rise rounded-3xl border bg-card p-4 sm:p-5" style={{ animationDelay: "0.24s" }}>
           <h2 className="headline px-1 pb-4 text-3xl">Who gets the last slice of pizza?</h2>
           <div className="relative grid grid-cols-2 gap-3">
-            <Side tone="gold" name="Jordan" quote="I ordered it. I paid for it. I was saving it." />
-            <Side tone="violet" name="Sam" quote="It sat there for two hours. That’s abandoned pizza." />
+            <Side tone="gold" name="SliceSaver" quote="I ordered it. I paid for it. I was saving it." />
+            <Side tone="violet" name="TwoHourRule" quote="It sat there for two hours. That’s abandoned pizza." />
             <span aria-hidden className="headline absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-xl">VS</span>
           </div>
           <figcaption className="px-1 pt-4 text-sm text-muted-foreground">An example case.</figcaption>
@@ -94,6 +102,25 @@ export default function Home() {
       </section>
 
       <section className="border-t py-16">
+        <h2 className="headline text-5xl sm:text-6xl">Meet the judges</h2>
+        <p className="mt-5 max-w-2xl text-lg leading-8 text-foreground/80">
+          Same case, very different attitude. Here’s how each one announces the same verdict: FridgeRaider ate the labeled leftovers.
+        </p>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+          {JUDGES.map((j) => (
+            <li key={j.name} className="rounded-2xl border bg-card p-5">
+              <h3 className="headline text-3xl text-gold">{j.name}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{j.style}</p>
+              <p className="mt-3 leading-7">“{j.line}”</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 max-w-2xl leading-7 text-foreground/80">
+          Judge Moe Hill is free. The others are optional one-time purchases in the app. AI writes each sentence, and no judge can change what the jury decided.
+        </p>
+      </section>
+
+      <section className="border-t py-16">
         <h2 className="headline text-5xl sm:text-6xl">Two sides to every story</h2>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-foreground/80">
           Invite the other person to tell their side. When both are in, jurors hear them one at a time. If the other side doesn’t answer, the case can go ahead marked “One Side Only.”
@@ -121,7 +148,7 @@ export default function Home() {
           </div>
         </div>
         <p className="mt-10 max-w-2xl leading-7 text-muted-foreground">
-          The court is for petty, everyday arguments between adults 18 and older. No harassment, no naming people in full, no serious matters. Anyone can report a case or block a person.
+          The court is for petty, everyday arguments between adults 18 and older. No harassment, no real names, no serious matters. Anyone can report a case or block a person.
         </p>
       </section>
     </Shell>

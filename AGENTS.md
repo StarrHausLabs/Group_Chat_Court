@@ -20,7 +20,7 @@
 - "I think this is made up" (`story_flags`) moves a case out of public view and nothing more: the filer keeps it and friends can join. Once the owner restores it, flags can't hide it again.
 - Anonymous cases show "Anonymous" to everyone. Only the owner can look up the account.
 - Swearing is allowed in juror comments, never aimed at a person. Hate, abuse and harassment never.
-- Launch judges: Standard (free), Sassy, Comedian, Brutally Honest at $1.99 each, or `judge_trio` for $3.99. The rest stay switched off in Admin until the owner turns them on.
+- Launch judges: Standard (free), Sassy, Comedian, Harsh at $1.99 each, or `judge_trio` for $3.99. The rest stay switched off in Admin until the owner turns them on. The harsh judge is "Harsh" everywhere people can see it, never "Rude". Its internal key and product ID stay `rude` and `judge_rude`, because store IDs can't be renamed.
 - Every closed case names the jury's mood (`jury-mood.ts`): The Jury Has Spoken, Case Closed, Divided Court, Hung Jury. "Hung Jury" is only a tie or under 3 votes.
 - Later, not now: a permanent favorite judge, and a pop-up ad after 10 votes.
 - Android matters as much as iPhone. Android's own dialogs hold 3 buttons at most, so pick lists go through `chooseOne()` (`src/lib/confirm.ts`), which opens `OptionSheet` there.
@@ -28,3 +28,5 @@
 - Android ads stay empty until the owner's Android ad units go in `ANDROID_UNITS` (`admob.ts`) and her Android app ID replaces the test one in `app.json`.
 - Google Play links to `/delete-account` and `/child-safety` on the website. Keep both pages up.
 - Store listing words and form answers are in `metadata/google-play/`. Update them when what the app collects or does changes.
+- The website and terms promise that a report which breaks the rules is hidden at once and a person looks within 24 hours. `court/reports.ts` does the hiding, so don't loosen it: Apple wants action within 24 hours.
+- The app never asks for location. `plugins/with-onesignal-no-location.js` keeps OneSignal's location code out of both builds; keep it.

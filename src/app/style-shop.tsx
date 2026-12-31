@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Section } from '@/components/section';
-import { StatusBarScrim } from '@/components/status-bar-scrim';
+import { PageHeader } from '@/components/page-header';
 import { Text } from '@/components/text';
 import { BackLink } from '@/features/court/components/back-link';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -25,9 +25,11 @@ export default function StyleShopScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
+      <PageHeader>
+        <BackLink />
+      </PageHeader>
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
         <View className="gap-2">
-          <BackLink />
           <Text testID="style-shop-title" className="text-3xl font-bold text-foreground">
             Style Shop
           </Text>
@@ -140,7 +142,6 @@ export default function StyleShopScreen() {
           {s.shop.message ? <Text className="text-sm text-muted">{s.shop.message}</Text> : null}
         </Section>
       </ScrollView>
-      <StatusBarScrim />
     </View>
   );
 }

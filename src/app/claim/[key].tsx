@@ -25,7 +25,7 @@ export default function ClaimScreen() {
     <View className="flex-1 bg-background px-5 pt-safe-offset-12 pb-safe-offset-4 gap-6">
       <SerifText className="text-3xl font-bold text-foreground">Opening your case…</SerifText>
       <Card>{error ? <Text className="text-base text-foreground">{error}</Text> : <ActivityIndicator />}</Card>
-      {error ? <Button onPress={() => router.replace('/(tabs)/docket')}>Go to my docket</Button> : null}
+      {error ? <Button onPress={() => router.replace('/(tabs)/docket')}>Go to My cases</Button> : null}
     </View>
   );
 }

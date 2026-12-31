@@ -76,7 +76,7 @@ export default function RecordScreen() {
       refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} />}>
       <View className="flex-row items-center gap-4">
         <View className="flex-1 gap-1">
-          <Text className="text-3xl font-bold text-foreground">Record</Text>
+          <Text className="text-3xl font-bold text-foreground">Profile</Text>
           <Text className="text-sm text-muted">{username ?? s.user?.email}</Text>
         </View>
         {avatar ? (

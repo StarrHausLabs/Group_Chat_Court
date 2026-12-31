@@ -6,6 +6,7 @@ import { Text } from '@/components/text';
 
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
+import { PageHeader } from '@/components/page-header';
 import { BackLink } from '@/features/court/components/back-link';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
@@ -106,10 +107,11 @@ export default function ModerationScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
-      <View className="flex-row">
+    <View className="flex-1 bg-background">
+      <PageHeader>
         <BackLink />
-      </View>
+      </PageHeader>
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
       <Text className="text-3xl font-bold text-foreground">Admin</Text>
       {error ? <Text className="text-sm text-danger">{error}</Text> : null}
 
@@ -228,5 +230,6 @@ export default function ModerationScreen() {
         </View>
       ) : null}
     </ScrollView>
+    </View>
   );
 }

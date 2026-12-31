@@ -6,6 +6,7 @@ import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { Text } from '@/components/text';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
+import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/card';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { InitialDisc } from '@/features/court/components/initial-disc';
@@ -16,6 +17,7 @@ import { StillSure } from '@/features/court/components/still-sure';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
+import { JURIES } from '@/features/court/utils/juries';
 import { BackLink } from '@/features/court/components/back-link';
 import { MonoText } from '@/features/court/components/mono-text';
 import { BonusJudge } from '@/features/ads/components/bonus-judge';
@@ -57,6 +59,8 @@ export default function CaseScreen() {
     if (c) markClipSeen(c.id);
   };
 
+  const audience = JURIES[c?.isPublic ? 1 : 0];
+
   const sideA = c ? (
               <Section title={`${c.sideA}’s side`}>
                 <Card>
@@ -93,16 +97,16 @@ export default function CaseScreen() {
   ) : null;
 
   return (
-    <KeyboardAwareScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6"
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} tintColor={Court.gold} />}>
-      <View className="flex-row items-center justify-between">
+    <View className="flex-1 bg-background">
+      <PageHeader>
         <BackLink />
         {c?.code ? <MonoText className="text-xs tracking-widest text-muted">CODE {c.code}</MonoText> : null}
-      </View>
-
+      </PageHeader>
+    <KeyboardAwareScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6"
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.onRefresh} tintColor={Court.gold} />}>
       {c ? (
         <View className="gap-6">
           <View className="gap-3">
@@ -119,12 +123,13 @@ export default function CaseScreen() {
               <Chip size="sm" variant="secondary">
                 {c.category}
               </Chip>
-              {c.isPublic ? (
-                <Chip size="sm" variant="secondary">
-                  Public
-                </Chip>
-              ) : null}
             </View>
+            {c.byCourt ? null : (
+              <View testID="case-audience" className="flex-row items-center gap-1">
+                <Ionicons name={audience.icon} size={14} color={Court.gold} />
+                <Text className="text-xs font-semibold text-muted">{audience.label}</Text>
+              </View>
+            )}
             <SerifText className="text-4xl leading-10 text-foreground">{c.title}</SerifText>
             {c.closesAt ? (
               <View className="gap-1">
@@ -368,6 +373,7 @@ export default function CaseScreen() {
       ) : null}
       {c?.ruling && clipReady ? <VerdictClip courtCase={c} ruling={c.ruling} visible={showClip} onClose={closeClip} /> : null}
     </KeyboardAwareScrollView>
+    </View>
   );
 }
 

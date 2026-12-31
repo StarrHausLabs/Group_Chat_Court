@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { Button } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
 
+import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
@@ -26,11 +27,14 @@ export default function NotificationsScreen() {
   const off = !s.loading && !s.hasPermission;
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
-      <View className="gap-3">
+    <View className="flex-1 bg-background">
+      <PageHeader>
         <Pressable testID="notifications-back" accessibilityLabel="Back" onPress={() => router.back()} className="size-11 items-center justify-center rounded-full bg-surface">
           <SymbolView name="chevron.left" size={18} tintColor={Court.fg} fallback={<Text className="text-lg text-foreground">‹</Text>} />
         </Pressable>
+      </PageHeader>
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
+      <View className="gap-3">
         <SerifText className="text-4xl text-foreground">Notifications</SerifText>
       </View>
 
@@ -75,5 +79,6 @@ export default function NotificationsScreen() {
         ) : null}
       </Section>
     </ScrollView>
+    </View>
   );
 }

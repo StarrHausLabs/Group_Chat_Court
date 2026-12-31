@@ -26,7 +26,7 @@ export default function JoinScreen() {
       <Card>
         {error ? <Text className="text-base text-foreground">{error}</Text> : <ActivityIndicator />}
       </Card>
-      {error ? <Button onPress={() => router.replace('/(tabs)/docket')}>Go to my docket</Button> : null}
+      {error ? <Button onPress={() => router.replace('/(tabs)/docket')}>Go to My cases</Button> : null}
     </View>
   );
 }

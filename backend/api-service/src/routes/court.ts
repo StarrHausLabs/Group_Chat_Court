@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono'
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import {
   bothSidesIn,
@@ -1097,6 +1097,7 @@ const OUTCOME_TEXT: Record<string, string> = {
 }
 
 // What of theirs is hidden or waiting, why, and how to appeal. Never who reported it.
+// A 'person' item is a note to the owner about a possible bot. Nothing of theirs is hidden or held by it, so it isn't shown.
 courtRoutes.get('/court/notices', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
@@ -1104,7 +1105,7 @@ courtRoutes.get('/court/notices', async (c) => {
     db
       .select()
       .from(modItems)
-      .where(and(eq(modItems.author_id, userId), inArray(modItems.outcome, ['held', 'hidden']), sql`not (${modItems.kind} = 'nickname' and ${modItems.status} in ('dismissed', 'approved'))`, gt(modItems.created_at, new Date(Date.now() - 30 * DAY_MS))))
+      .where(and(eq(modItems.author_id, userId), inArray(modItems.outcome, ['held', 'hidden']), ne(modItems.kind, 'person'), sql`not (${modItems.kind} = 'nickname' and ${modItems.status} in ('dismissed', 'approved'))`, gt(modItems.created_at, new Date(Date.now() - 30 * DAY_MS))))
       .orderBy(desc(modItems.created_at))
       .limit(20),
     db.select().from(modAppeals).where(eq(modAppeals.user_id, userId)),

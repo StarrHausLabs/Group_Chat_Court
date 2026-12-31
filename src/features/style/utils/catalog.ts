@@ -2,9 +2,9 @@ import type { AppTheme, CardLook, CourtHours, StyleItem, StyleProductID } from '
 
 export const THEMES: StyleItem<AppTheme>[] = [
   { id: 'classic', name: 'Night Session', blurb: 'Black and gold after dark, cream and gold by day. Always free.', productID: null, listPrice: 'Free' },
-  { id: 'drama', name: 'Courtroom Drama', blurb: 'Deep red, for the big objections.', productID: 'theme_drama', listPrice: '$1.99' },
-  { id: 'midnight', name: 'Midnight', blurb: 'Navy and silver, calm after the verdict.', productID: 'theme_midnight', listPrice: '$1.99' },
-  { id: 'soft', name: 'Soft Launch', blurb: 'Rose and cream, gentle on the eyes.', productID: 'theme_soft', listPrice: '$1.99' },
+  { id: 'drama', name: 'Courtroom Drama', blurb: 'Deep red, for the big objections.', productID: 'theme_drama', listPrice: '$0.99' },
+  { id: 'midnight', name: 'Midnight', blurb: 'Navy and silver, calm after the verdict.', productID: 'theme_midnight', listPrice: '$0.99' },
+  { id: 'soft', name: 'Soft Launch', blurb: 'Rose and cream, gentle on the eyes.', productID: 'theme_soft', listPrice: '$0.99' },
 ];
 
 /** The Style Shop shows the free look as its own card. */

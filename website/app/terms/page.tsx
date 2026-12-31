@@ -31,7 +31,7 @@ export default function Terms() {
 
         <h2>One-time purchases</h2>
         <p>Judges and styles are one-time purchases through the App Store or Google Play and are tied to your account. Restore Purchases brings them back on a new phone. Refunds are handled by the store.</p>
-        <p>All Access isn’t on sale yet. When it is offered in the app, it is a one-time purchase, $9.99 in the US, that unlocks every judge, theme and card style. It does not remove ads.</p>
+        <p>All Access isn’t on sale yet. When it is offered in the app, it is a one-time purchase, $7.99 in the US, that unlocks every judge, theme and card style. It does not remove ads.</p>
 
         <h2 id="ad-free">Ad-Free subscription</h2>
         <p>Ad-Free isn’t on sale yet. When it is offered in the app, these terms apply:</p>

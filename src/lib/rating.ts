@@ -3,7 +3,7 @@ import * as StoreReview from 'expo-store-review';
 import { storage } from '@/lib/storage';
 
 const VOTES_KEY = 'rating.finished-votes';
-const ASK_AT = 1;
+const ASK_AT = 5;
 /** Lets the result land on screen first. */
 const PAUSE_MS = 1500;
 

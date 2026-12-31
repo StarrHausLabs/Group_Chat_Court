@@ -23,12 +23,15 @@ function message(e: unknown, fallback: string) {
 /** The Flip: first vote on one story, the other side revealed, then keep or flip. */
 type FlipStage = 'first' | 'confirm' | 'repick';
 
+/** Forms that show their own message beside their button. Every other message goes at the foot of the case. */
+const FORMS = ['defense', 'rebuttal', 'add-info', 'statement'];
+
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
   const seatedCelebrated = useCourtStore((s) => s.seatedCelebrated);
   const { offerOnce } = useNotifications();
   const store = useCourtStore.getState();
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ text: string; at: string | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [justRuled, setJustRuled] = useState(false);
   const [seated, setSeated] = useState(false);
@@ -39,6 +42,9 @@ export function useCaseScreen(id: string) {
   const [refreshing, setRefreshing] = useState(false);
   const [firstVote, setFirstVote] = useState<Choice | null>(null);
   const [flipStage, setFlipStage] = useState<FlipStage>('first');
+
+  const setError = (text: string | null, at: string | null = null) => setProblem(text ? { text, at } : null);
+  const formError = (form: string) => (problem?.at === form ? problem.text : null);
 
   const refresh = async () => {
     try {
@@ -59,7 +65,7 @@ export function useCaseScreen(id: string) {
       await fn();
       return true;
     } catch (e) {
-      setError(message(e, fallback));
+      setError(message(e, fallback), key);
       return false;
     } finally {
       setBusy(null);
@@ -188,12 +194,12 @@ export function useCaseScreen(id: string) {
     });
 
   const sendDefense = async () => {
-    if (draft.trim().length < 20) return setError('Give the court at least a couple of sentences.');
+    if (draft.trim().length < 20) return setError('Give the court at least a couple of sentences.', 'defense');
     if (await run('defense', () => withConsent(() => store.submitDefense(id, draft.trim())), 'Your side didn’t send.')) setDraft('');
   };
 
   const sendRebuttal = async () => {
-    if (!draft.trim()) return setError('Write your rebuttal first.');
+    if (!draft.trim()) return setError('Write your rebuttal first.', 'rebuttal');
     if (await run('rebuttal', () => withConsent(() => store.sendRebuttal(id, draft.trim())), 'Your rebuttal didn’t send.')) setDraft('');
   };
 
@@ -212,7 +218,7 @@ export function useCaseScreen(id: string) {
     });
 
   const addInfo = async () => {
-    if (!infoDraft.trim()) return setError('Write the missing details first.');
+    if (!infoDraft.trim()) return setError('Write the missing details first.', 'add-info');
     if (await run('add-info', () => withConsent(() => store.addInfo(id, infoDraft.trim())), 'Your details didn’t send.')) setInfoDraft('');
   };
 
@@ -332,7 +338,8 @@ export function useCaseScreen(id: string) {
     courtCase,
     now,
     closed,
-    error,
+    error: problem && !FORMS.includes(problem.at ?? '') ? problem.text : null,
+    formError,
     busy,
     justRuled,
     seated,

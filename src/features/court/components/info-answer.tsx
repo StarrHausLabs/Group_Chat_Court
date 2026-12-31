@@ -5,6 +5,7 @@ import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { Text } from '@/components/text';
+import { FormError } from '@/features/court/components/form-error';
 import type { CaseInfo } from '@/features/court/types/court';
 import { DETAIL_MAX, NEEDS, NEED_LABELS, totalAsks } from '@/features/court/utils/needs';
 
@@ -12,11 +13,12 @@ interface InfoAnswerProps {
   info: CaseInfo;
   draft: string;
   busy: boolean;
+  error: string | null;
   onChange: (text: string) => void;
   onSend: () => void;
 }
 
-export function InfoAnswer({ info, draft, busy, onChange, onSend }: InfoAnswerProps) {
+export function InfoAnswer({ info, draft, busy, error, onChange, onSend }: InfoAnswerProps) {
   const total = totalAsks(info);
   return (
     <Section title="Something’s missing">
@@ -37,6 +39,7 @@ export function InfoAnswer({ info, draft, busy, onChange, onSend }: InfoAnswerPr
             <Text className="text-sm text-muted">
               {DETAIL_MAX - draft.length} characters left · You can add {info.left} more
             </Text>
+            <FormError text={error} />
             <Button testID="send-info" variant="secondary" onPress={() => (pressHaptic(), onSend())} isDisabled={busy}>
               Add to the case
             </Button>

@@ -8,6 +8,7 @@ import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { Text } from '@/components/text';
 import { MonoText } from '@/features/court/components/mono-text';
+import { FormError } from '@/features/court/components/form-error';
 import type { CourtCase, Statement } from '@/features/court/types/court';
 import { choiceLabel } from '@/features/court/utils/verdicts';
 import { cn } from '@/lib/cn';
@@ -19,6 +20,7 @@ const EXPLAINED = 40;
 interface JurorStatementsProps {
   courtCase: CourtCase;
   busy: string | null;
+  error: string | null;
   onSend: (text: string) => Promise<boolean>;
   onDelete: () => void;
   onAgree: (key: string) => void;
@@ -27,7 +29,7 @@ interface JurorStatementsProps {
 }
 
 /** One optional, short statement per juror, shown only to people who've cast a final vote. */
-export function JurorStatements({ courtCase: c, busy, onSend, onDelete, onAgree, onMore, onToggle }: JurorStatementsProps) {
+export function JurorStatements({ courtCase: c, busy, error, onSend, onDelete, onAgree, onMore, onToggle }: JurorStatementsProps) {
   const [text, setText] = useState('');
   const others = c.statements.filter((st) => st.key !== c.jurorOfTheCase?.key);
 
@@ -57,6 +59,7 @@ export function JurorStatements({ courtCase: c, busy, onSend, onDelete, onAgree,
             maxLength={STATEMENT_MAX}
           />
           <Text className="text-xs text-muted">{STATEMENT_MAX - text.length} characters left</Text>
+          <FormError text={error} />
           <Button testID="send-statement" variant="secondary" isDisabled={busy === 'statement' || text.trim().length < 2} onPress={() => (pressHaptic(), send())}>
             {busy === 'statement' ? 'Checking…' : 'Add my comment'}
           </Button>

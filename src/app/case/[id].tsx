@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/card';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { AddedDetails } from '@/features/court/components/added-details';
+import { FormError } from '@/features/court/components/form-error';
 import { InfoAnswer } from '@/features/court/components/info-answer';
 import { InfoAsk } from '@/features/court/components/info-ask';
 import { InitialDisc } from '@/features/court/components/initial-disc';
@@ -95,6 +96,7 @@ export default function CaseScreen() {
                         Are you {c.sideB}? Tell your side before you vote. Leave out real names, phone numbers, addresses and workplaces.
                       </Text>
                       <TextArea placeholder="Here’s what actually happened…" value={s.draft} onChangeText={s.setDraft} />
+                      <FormError text={s.formError('defense')} />
                       <Button variant="secondary" onPress={() => (pressHaptic(), s.sendDefense())} isDisabled={s.busy === 'defense'}>
                         Submit my side
                       </Button>
@@ -211,6 +213,7 @@ export default function CaseScreen() {
                     <Text className="text-sm text-muted">
                       {REBUTTAL_MAX - s.draft.length} characters left · {duration(c.rebuttalEndsAt, s.now)} to send it
                     </Text>
+                    <FormError text={s.formError('rebuttal')} />
                     <Button variant="secondary" onPress={() => (pressHaptic(), s.sendRebuttal())} isDisabled={s.busy === 'rebuttal'}>
                       Send my rebuttal
                     </Button>
@@ -236,7 +239,7 @@ export default function CaseScreen() {
               {c.info?.details.length && !oneSideOnly ? <AddedDetails details={c.info.details} sideA={c.sideA} sideB={c.sideB} /> : null}
 
               {c.info && isParty && !s.closed && !c.paused && totalAsks(c.info) > 0 ? (
-                <InfoAnswer info={c.info} draft={s.infoDraft} busy={s.busy === 'add-info'} onChange={s.setInfoDraft} onSend={s.addInfo} />
+                <InfoAnswer info={c.info} draft={s.infoDraft} busy={s.busy === 'add-info'} error={s.formError('add-info')} onChange={s.setInfoDraft} onSend={s.addInfo} />
               ) : null}
 
               {c.judgeDue || (s.closed && !c.ruling) ? (
@@ -312,6 +315,7 @@ export default function CaseScreen() {
               <JurorStatements
                 courtCase={c}
                 busy={s.busy}
+                error={s.formError('statement')}
                 onSend={s.sendStatement}
                 onDelete={s.deleteStatement}
                 onAgree={s.agreeStatement}

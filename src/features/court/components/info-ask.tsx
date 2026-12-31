@@ -18,7 +18,7 @@ export function InfoAsk({ asked, busy, onAsk }: InfoAskProps) {
     );
   }
   return (
-    <Button testID="ask-info" variant="ghost" onPress={() => (pressHaptic(), onAsk())} isDisabled={busy}>
+    <Button testID="ask-info" variant="secondary" onPress={() => (pressHaptic(), onAsk())} isDisabled={busy}>
       Something’s missing: need more info
     </Button>
   );

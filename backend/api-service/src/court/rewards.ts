@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm'
 import { jurorAvatars, courtPasses, jurorProfiles } from '../db/schema'
 import type { DB } from '../db/client'
-import { DAY_MS, HOUR_MS } from './rules'
+import { DAY_MS } from './rules'
 
 // The weekly race, badges, streaks and Court Passes. Everything here is counted from real votes on the
 // server, so nothing the phone sends can move a ranking.
@@ -24,7 +24,6 @@ export const WINNERS = 3
 export const AD_PASS_MS = 30 * 60_000
 export const AD_PASSES_PER_DAY = 2
 export const STREAK_EVERY = 7
-export const STREAK_PASS_MS = DAY_MS
 export const WEEK_PASS_MS = WEEK_MS
 
 /** Monday, midnight UTC: the same clock Case of the Day runs on. */
@@ -228,7 +227,7 @@ export async function passUntil(db: DB, userId: string): Promise<Date | null> {
 }
 
 /** Adds time on top of a pass that's still running. False when `ref` already paid out. */
-export async function grantPass(db: DB, userId: string, source: 'ad' | 'streak' | 'week', ref: string, ms: number): Promise<boolean> {
+export async function grantPass(db: DB, userId: string, source: 'ad' | 'week', ref: string, ms: number): Promise<boolean> {
   const running = await passUntil(db, userId)
   const from = Math.max(Date.now(), running?.getTime() ?? 0)
   const done = await db
@@ -265,5 +264,3 @@ export async function usernameOf(db: DB, userId: string): Promise<{ nickname: st
     .where(eq(jurorProfiles.user_id, userId))
   return row ?? null
 }
-
-export const STREAK_HOURS = STREAK_PASS_MS / HOUR_MS

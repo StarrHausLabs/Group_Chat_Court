@@ -25,7 +25,7 @@ export const useRewardsStore = create<RewardsState>()(
         const before = get().rewards?.passUntil ?? null;
         const rewards = await apiGet<Rewards>('/jurors/rewards');
         set({ rewards });
-        // A streak or a top-3 week just opened every judge.
+        // A top-3 week just opened every judge.
         if (rewards.passUntil !== before) await refreshJudges().catch(() => {});
       },
       loadWeek: async () => {

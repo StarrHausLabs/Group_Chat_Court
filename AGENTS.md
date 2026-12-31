@@ -11,7 +11,7 @@
 - Judges have fixed names (`JUDGES` in `verdicts.ts`). People pick which judge, never what it's called.
 - The Flip is explained when filing and can be turned off (`cases.flip_on`).
 - Jury Score (`court/rewards.ts`): voting, explaining a vote and showing up. Never points for agreeing with the majority. It decides ranks and the weekly race: public cases only, top 3 win a 7-day Court Pass. Keep the official rules in `rules.tsx`, including that the store's owner isn't a sponsor (Apple on iPhone, Google on Android). Never cash prizes.
-- Court Pass (`court_passes`) opens every judge, theme and card style. It never removes ads. Sources: one rewarded ad (30 minutes, 2 a day), a 7-day streak (24 hours), a top-3 week.
+- Court Pass (`court_passes`) opens every judge, theme and card style. It never removes ads. Sources: one rewarded ad (30 minutes, 2 a day), a top-3 week. A streak earns a badge, never a pass.
 - All vibration goes through `src/lib/haptics.ts` so the one Vibration switch covers it.
 - Every theme has a day and a night version, picked by Court hours.
 - Cases with no `author_id` are written by the court and labeled that way. Never add fake votes.

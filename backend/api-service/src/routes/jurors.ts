@@ -7,14 +7,12 @@ import {
   MIN_WEEK_VOTES,
   allTime,
   STREAK_EVERY,
-  STREAK_PASS_MS,
   WEEK_MS,
   payLastWeek,
   adPassesUsed,
   avatarsOf,
   badgeCounts,
   badgesFor,
-  grantPass,
   longestStreak,
   passUntil,
   standings,
@@ -81,16 +79,14 @@ jurorRoutes.get('/jurors/week', async (c) => {
   return c.json({ endsAt: end.toISOString(), minVotes: MIN_WEEK_VOTES, ...(await board(db, now, userId)), lastWinners: winners.map(show(new Map(), userId)) })
 })
 
-// Streak, badges and the Court Pass. Home opens this, so a 7-day streak and a top-3 week pay out here.
+// Streak, badges and the Court Pass. Home opens this, so a top-3 week pays out here. A streak earns a badge, never a pass.
 jurorRoutes.get('/jurors/rewards', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   await settle(db)
   await payLastWeek(db, userId)
   const [days, counts] = await Promise.all([votedDays(db, userId), badgeCounts(db, userId)])
-  const { streak, votedToday, startedOn } = streakOf(days, Math.floor(Date.now() / DAY_MS))
-  const full = Math.floor(streak / STREAK_EVERY)
-  if (full > 0) await grantPass(db, userId, 'streak', `streak-${startedOn}-${full}`, STREAK_PASS_MS)
+  const { streak, votedToday } = streakOf(days, Math.floor(Date.now() / DAY_MS))
   const [until, used] = await Promise.all([passUntil(db, userId), adPassesUsed(db, userId)])
   return c.json({
     streak,

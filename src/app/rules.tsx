@@ -61,7 +61,7 @@ const TRUTH = [
   { title: 'A verified account isn’t a verified story', body: '“Verified account” means that person confirmed their email. The court doesn’t fact-check stories.' },
   { title: 'Think it’s made up?', body: 'Vote on the case, then tap “I think this is made up.” It opens after 5 votes and 3 days on the jury, 3 times a day.' },
   { title: 'What happens then', body: 'If at least 5 people and a quarter of the jury flag it, the case leaves public view. The filer is told why, keeps it, and can still share it with friends.' },
-  { title: 'It’s not a dislike button', body: 'The owner reviews every hidden story and can put it back for good. People whose flags keep getting overturned lose the button.' },
+  { title: 'False flags cost the flagger', body: 'Don’t flag a case just because you disagree with it. We review every case that jurors flag out of public view, and only we can put it back. If it was flagged unfairly, nothing happens to the person who filed it. Jurors who flag unfairly 3 times lose the flag button.' },
 ];
 
 function RuleList({ title, items }: { title: string; items: { title: string; body: string }[] }) {

@@ -321,7 +321,7 @@ export const caseDetails = apiSchema.table(
   (t) => ({ caseIdx: index('case_details_case_idx').on(t.case_id), userIdx: index('case_details_user_idx').on(t.user_id) }),
 );
 
-// A Court Pass opens every judge, theme and card style for a while: from an ad, a streak or a top-3 week.
+// A Court Pass opens every judge, theme and card style for a while: from an ad or a top-3 week.
 // `ref` names what earned it, so the same thing never pays out twice.
 export const courtPasses = apiSchema.table(
   'court_passes',

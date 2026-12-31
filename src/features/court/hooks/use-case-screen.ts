@@ -14,6 +14,7 @@ import { useNotifications } from '@/features/notifications/notification-context'
 import { ApiError } from '@/lib/api';
 import { chooseOne, confirmAction, confirmDelete, explain } from '@/lib/confirm';
 import { buzz } from '@/lib/haptics';
+import { countFinishedVote } from '@/lib/rating';
 
 function message(e: unknown, fallback: string) {
   if (e instanceof ApiError && e.code === 'paused') return 'This case is paused while the court reviews it.';
@@ -107,7 +108,10 @@ export function useCaseScreen(id: string) {
   /** Sends a vote or a scale call, then offers notifications once nothing is left to decide. */
   const decide = async (key: string, fn: () => Promise<unknown>, fallback: string) => {
     const ok = await run(key, fn, fallback);
-    if (ok && !useCourtStore.getState().cases[id]?.needsScale) offerOnce();
+    if (ok && !useCourtStore.getState().cases[id]?.needsScale) {
+      offerOnce();
+      countFinishedVote();
+    }
     return ok;
   };
 

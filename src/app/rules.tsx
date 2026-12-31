@@ -8,6 +8,7 @@ import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
+import { STORE_OWNER } from '@/lib/store-name';
 
 const RULES = [
   {
@@ -32,7 +33,7 @@ const RULES = [
   },
   {
     title: 'The weekly race',
-    body: 'Free to enter, no purchase needed. The highest Jury Score wins: 5 points a vote (up to 10 votes a day), 5 for a comment of 40 characters or more that explains your vote (up to 3 a day), and 10 for each day you vote. Only public cases count, and voting with the majority earns nothing extra. A tie goes to whoever voted on more days. The week runs Monday to Monday, midnight UTC, and you need at least 5 votes. The top 3 get a 7-day Court Pass, which has no cash value. Extra accounts or trading votes gets you removed. Mountain v. Molehill runs the race. Apple and Google don’t sponsor it and have nothing to do with it.',
+    body: `Free to enter, no purchase needed. The highest Jury Score wins: 5 points a vote (up to 10 votes a day), 5 for a comment of 40 characters or more that explains your vote (up to 3 a day), and 10 for each day you vote. Only public cases count, and voting with the majority earns nothing extra. A tie goes to whoever voted on more days. The week runs Monday to Monday, midnight UTC, and you need at least 5 votes. The top 3 get a 7-day Court Pass, which has no cash value. Extra accounts or trading votes gets you removed. Mountain v. Molehill runs the race. ${STORE_OWNER} doesn’t sponsor it and has nothing to do with it.`,
   },
   {
     title: 'Report and block',

@@ -55,6 +55,7 @@ export function UsernameForm({ cta, onSaved }: UsernameFormProps) {
   };
 
   const note = () => {
+    if (busy) return { text: 'Saving…', tone: 'text-muted' };
     if (checking) return { text: 'Checking…', tone: 'text-muted' };
     if (!answer) return { text: 'Letters, numbers and _ only. Not your real name.', tone: 'text-muted' };
     return { text: answer.message, tone: answer.ok ? 'font-semibold text-success' : 'text-danger' };

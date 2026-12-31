@@ -1061,7 +1061,7 @@ courtRoutes.get('/court/notices', async (c) => {
     db
       .select()
       .from(modItems)
-      .where(and(eq(modItems.author_id, userId), inArray(modItems.outcome, ['held', 'hidden']), gt(modItems.created_at, new Date(Date.now() - 30 * DAY_MS))))
+      .where(and(eq(modItems.author_id, userId), inArray(modItems.outcome, ['held', 'hidden']), sql`not (${modItems.kind} = 'nickname' and ${modItems.status} in ('dismissed', 'approved'))`, gt(modItems.created_at, new Date(Date.now() - 30 * DAY_MS))))
       .orderBy(desc(modItems.created_at))
       .limit(20),
     db.select().from(modAppeals).where(eq(modAppeals.user_id, userId)),

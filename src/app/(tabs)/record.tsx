@@ -104,11 +104,11 @@ export default function RecordScreen() {
       ) : null}
 
       {n && n.notices.length > 0 ? (
-        <Section title="Hidden by moderation">
+        <Section title={n.notices.every((x) => x.status.startsWith('Waiting')) ? 'Waiting for review' : 'Reviews'}>
           <Card list>
             {n.notices.map((x) => (
               <View key={x.id} className="gap-2 py-3">
-                <Text className="text-base font-semibold text-foreground">{`Your ${x.kind}: ${x.status.toLowerCase()}`}</Text>
+                <Text className="text-base font-semibold text-foreground">{`Your ${x.kind === 'nickname' ? 'username' : x.kind}: ${x.status.toLowerCase()}`}</Text>
                 <Text className="text-sm leading-5 text-muted">{x.reason}</Text>
                 {x.appeal ? (
                   <Text className="text-sm text-muted">Appeal {x.appeal === 'open' ? 'sent. The owner will review it.' : x.appeal}.</Text>

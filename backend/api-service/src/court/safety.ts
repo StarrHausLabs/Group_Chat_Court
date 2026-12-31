@@ -1,11 +1,11 @@
-import { and, count, eq, gt, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, sql } from 'drizzle-orm'
 import { dropPushes } from './push'
 import type { Context } from 'hono'
 import { sha256Hex } from '../access/code'
 import type { DB } from '../db/client'
-import { accountStatus, appSettings, cases, modItems, modLog, strikes } from '../db/schema'
+import { accountStatus, appSettings, cases, jurorProfiles, modItems, modLog, strikes } from '../db/schema'
 import type { HonoEnv } from '../env'
-import { newlyAi } from '../platform/ai'
+import { NewlyAiError, newlyAi } from '../platform/ai'
 import { NewlyEmailError, sendEmail } from '../platform/email'
 import { DAY_MS, OWNER_EMAIL, hasContactInfo } from './rules'
 
@@ -44,6 +44,8 @@ export interface Check {
   field: string | null
   reason: string
   priority: Priority
+  /** The AI's error code, when it didn't answer. For the owner only. */
+  down?: string
 }
 
 /** What the person sees when their text isn't posted. Never quotes it back. */
@@ -233,6 +235,9 @@ function parseCheck(text: string, labels: string[]): Check | null {
   }
 }
 
+/** The reason on anything held only because the AI didn't answer. */
+export const CHECK_DOWN = 'The automatic check was unavailable'
+
 /** The word list first, then the AI. A failed or unclear AI read comes back unsure, which holds the text. */
 export async function checkContent(env: HonoEnv['Bindings'], subject: string, kind: Kind, fields: Field[]): Promise<Check> {
   const present = fields.filter((f) => f.text && f.text.trim())
@@ -241,7 +246,7 @@ export async function checkContent(env: HonoEnv['Bindings'], subject: string, ki
   if (listed) return listed
   const prompt = moderationPrompt(kind, present)
   const base = `mod-${kind}-${(await sha256Hex(prompt)).slice(0, 40)}-${crypto.randomUUID().slice(0, 8)}`
-  let failed: Check = { category: 'unsure', field: null, reason: 'The automatic check was unavailable', priority: 'normal' }
+  let failed: Check = { category: 'unsure', field: null, reason: CHECK_DOWN, priority: 'normal', down: 'unknown' }
   // A fresh key per attempt: a replayed key would replay a passing failure too.
   for (const attempt of [1, 2]) {
     try {
@@ -251,7 +256,8 @@ export async function checkContent(env: HonoEnv['Bindings'], subject: string, ki
       if (parsed) return parsed
       failed = { category: 'unsure', field: null, reason: 'The AI reply could not be read', priority: 'normal' }
     } catch (err) {
-      console.warn('moderation check failed', err instanceof Error ? err.message : err)
+      failed = { category: 'unsure', field: null, reason: CHECK_DOWN, priority: 'normal', down: err instanceof NewlyAiError ? `${err.code} ${err.status}` : 'connection' }
+      console.warn('moderation check failed', failed.down)
     }
   }
   return failed
@@ -372,7 +378,8 @@ export async function screen(c: Context<HonoEnv>, db: DB, userID: string, input:
     // A block needs nothing more from the owner unless it's urgent.
     status: held || check.priority === 'urgent' ? 'open' : 'dismissed',
   })
-  await log(db, { itemID, actor: 'ai', action: held ? 'hold' : 'block', userID, caseID: input.caseID, note: `${input.kind}: ${check.category} · ${check.reason}` })
+  await log(db, { itemID, actor: 'ai', action: held ? 'hold' : 'block', userID, caseID: input.caseID, note: `${input.kind}: ${check.category} · ${check.reason}${check.down ? ` (${check.down})` : ''}` })
+  if (check.down) await alertCheckDown(c.env, db, check.down)
   if (check.priority === 'urgent') {
     await alertOwner(
       c.env,
@@ -400,6 +407,60 @@ export async function accountHold(db: DB, userID: string): Promise<Refusal | nul
     return { error: 'account_paused', message: `Your account is paused for about ${hours} more hour${hours === 1 ? '' : 's'}. You can appeal from your Profile tab.`, field: null, support: false }
   }
   return null
+}
+
+const DOWN_ALERT_MS = 6 * 3_600_000
+
+/** Tells the owner the AI check isn't answering, at most every six hours. Everything new is being held meanwhile. */
+async function alertCheckDown(env: HonoEnv['Bindings'], db: DB, code: string): Promise<void> {
+  const claimed = await db
+    .insert(appSettings)
+    .values({ key: 'check_down_alert', enabled: true, updated_at: new Date() })
+    .onConflictDoUpdate({ target: appSettings.key, set: { updated_at: new Date() }, where: sql`${appSettings.updated_at} < ${new Date(Date.now() - DOWN_ALERT_MS)}` })
+    .returning({ key: appSettings.key })
+  if (!claimed.length) return
+  await alertOwner(
+    env,
+    'The automatic check is down',
+    `The AI that checks new posts isn’t answering, so new cases, comments and usernames are being held for you.\n\nBackend: ${env.NEWLY_ENV}\nError: ${code}\n\nAsk Newly to check App AI for this backend: that it’s enabled, and that the credits and daily limits haven’t run out.`,
+  )
+}
+
+const RECHECK_MS = 10 * 60_000
+
+/** A username held only because the AI was down is checked again later, so nobody has to approve it by hand. */
+export async function recheckNickname(env: HonoEnv['Bindings'], db: DB, userID: string, nickname: string): Promise<void> {
+  const [item] = await db
+    .select()
+    .from(modItems)
+    .where(and(eq(modItems.author_id, userID), eq(modItems.kind, 'nickname'), eq(modItems.status, 'open'), eq(modItems.reason, CHECK_DOWN)))
+    .orderBy(desc(modItems.created_at))
+    .limit(1)
+  if (!item) return
+  const soon = new Date(Date.now() - RECHECK_MS)
+  const [tried] = await db
+    .select({ id: modLog.id })
+    .from(modLog)
+    .where(and(eq(modLog.item_id, item.id), eq(modLog.action, 'recheck'), gt(modLog.created_at, soon)))
+    .limit(1)
+  if (tried) return
+  await log(db, { itemID: item.id, actor: 'system', action: 'recheck', userID })
+  const check = await checkContent(env, userID, 'nickname', [{ label: 'username', text: nickname }])
+  if (check.category === 'unsure') return
+  if (check.category !== 'ok') {
+    // Still held. The owner sees why now.
+    await db.update(modItems).set({ category: check.category, reason: check.reason || check.category, priority: check.priority }).where(eq(modItems.id, item.id))
+    return
+  }
+  // Only the name that was read is released: they may have picked another one meanwhile.
+  const freed = await db
+    .update(jurorProfiles)
+    .set({ held: false })
+    .where(and(eq(jurorProfiles.user_id, userID), eq(jurorProfiles.nickname, nickname)))
+    .returning({ id: jurorProfiles.user_id })
+  if (!freed.length) return
+  await db.update(modItems).set({ status: 'approved', resolved_at: new Date() }).where(eq(modItems.id, item.id))
+  await log(db, { itemID: item.id, actor: 'ai', action: 'approve', userID, note: 'nickname: passed a later check' })
 }
 
 /** Sends the owner a summary once a day, on the first moderation activity after the last one. */

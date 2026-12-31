@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { settle } from '../court/cases'
 import {
   AD_PASSES_PER_DAY,
@@ -25,10 +25,10 @@ import {
   type Standing,
 } from '../court/rewards'
 import { DAY_MS, hasContactInfo, rankFor } from '../court/rules'
-import { HELD, accountHold, nicknameRefusal, refusalBody, screen } from '../court/safety'
+import { HELD, accountHold, nicknameRefusal, recheckNickname, refusalBody, screen } from '../court/safety'
 import { isFirstName, similarUsernames, usernameProblem } from '../court/usernames'
 import { createDb, type DB } from '../db/client'
-import { jurorAvatars, jurorProfiles } from '../db/schema'
+import { jurorAvatars, jurorProfiles, modItems } from '../db/schema'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 
@@ -115,7 +115,10 @@ async function freeNames(db: DB, wanted: string): Promise<string[]> {
 }
 
 jurorRoutes.get('/jurors/me', async (c) => {
-  const row = await usernameOf(createDb(c.env.DATABASE_URL), c.get('userId'))
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await usernameOf(db, userId)
+  if (row?.held) c.executionCtx.waitUntil(recheckNickname(c.env, db, userId, row.nickname).catch(() => console.warn('nickname recheck failed')))
   return c.json({ nickname: row?.nickname ?? null, listed: row?.listed ?? true, held: row?.held ?? false })
 })
 
@@ -166,6 +169,11 @@ jurorRoutes.post('/jurors/me', async (c) => {
     if ((err as { code?: unknown } | null)?.code !== '23505') throw err
     return c.json({ error: 'taken', message: TAKEN, suggestions: await freeNames(db, nickname) }, 409)
   }
+  // An earlier name's review is moot: approving or removing it would change this name instead.
+  await db
+    .update(modItems)
+    .set({ status: 'dismissed', resolved_at: new Date() })
+    .where(and(eq(modItems.author_id, userId), eq(modItems.kind, 'nickname'), eq(modItems.status, 'open'), eq(modItems.outcome, 'held'), ne(modItems.id, checked.itemID ?? '')))
   const row = await usernameOf(db, userId)
   return c.json({ nickname, listed: row?.listed ?? true, held: held ? HELD : null })
 })

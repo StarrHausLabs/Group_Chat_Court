@@ -7,6 +7,7 @@ import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 import { CARD_FOOTER } from '@/features/court/utils/links';
 import type { CardLook } from '@/features/style/types/style';
+import { FitBox } from '@/features/style/components/fit-box';
 import { CARD_THEME } from '@/features/style/utils/catalog';
 
 export const CARD_WIDTH = 360;
@@ -45,12 +46,12 @@ interface PartProps {
 
 function Classic({ label, children }: PartProps) {
   return (
-    <View className="flex-1 justify-between p-8">
+    <View className="flex-1 gap-4 p-8">
       <View className="items-center gap-2">
         <SerifText className="text-2xl text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         {label ? <MonoText className="text-sm tracking-widest text-muted">{label}</MonoText> : null}
       </View>
-      <View className="shrink gap-5 overflow-hidden">{children}</View>
+      <FitBox>{children}</FitBox>
       <View className="items-center gap-1 border-t border-border pt-3">
         <SerifText className="text-lg text-gold">MOUNTAIN V. MOLEHILL</SerifText>
         <Text className="text-xs font-semibold text-muted">{CARD_FOOTER} · Just for fun</Text>
@@ -79,7 +80,7 @@ function Tabloid({ label, children }: PartProps) {
             <Text className="text-sm font-black uppercase tracking-widest text-background">{label}</Text>
           </View>
         ) : null}
-        <View className="shrink gap-5 overflow-hidden">{children}</View>
+        <FitBox>{children}</FitBox>
         <View className="items-center gap-1 border-t-4 border-foreground pt-3">
           <Text className="font-black text-lg uppercase text-foreground">Read all about it in the app</Text>
           <Text className="text-xs font-semibold text-foreground">{CARD_FOOTER} · Just for fun</Text>
@@ -112,7 +113,7 @@ function News({ label, children }: PartProps) {
       <View className="h-1 bg-accent" />
       <View className="flex-1 justify-between gap-4 p-6">
         {label ? <MonoText className="text-sm uppercase tracking-widest text-accent">{label}</MonoText> : null}
-        <View className="shrink gap-5 overflow-hidden">{children}</View>
+        <FitBox>{children}</FitBox>
         <View className="gap-0">
           <View className="self-start bg-danger px-3 py-1">
             <Text className="text-xs font-black uppercase tracking-widest text-danger-foreground">Developing story</Text>
@@ -146,7 +147,7 @@ function Movie({ label, children }: PartProps) {
               <View className="h-px w-10 bg-foreground" />
             </View>
           </View>
-          <View className="shrink gap-5 overflow-hidden">{children}</View>
+          <FitBox>{children}</FitBox>
           <View className="items-center gap-1 border-t border-foreground pt-3">
             <SerifText className="text-base text-foreground" numberOfLines={1} adjustsFontSizeToFit>
               Coming soon to a group chat near you

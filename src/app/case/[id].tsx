@@ -59,6 +59,8 @@ export default function CaseScreen() {
     if (c) markClipSeen(c.id);
   };
 
+  // The court's own daily case has nothing to report, block or delete until its verdict.
+  const hasOptions = c ? c.role === 'plaintiff' || !c.isDaily || Boolean(c.verdict) || (!c.byCourt && c.isPublic) : false;
   const audience = JURIES[c?.isPublic ? 1 : 0];
 
   const sideA = c ? (
@@ -329,7 +331,7 @@ export default function CaseScreen() {
 
           {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}
 
-          {waiting ? null : (
+          {waiting || !hasOptions ? null : (
             <Card list>
               {c.role === 'plaintiff' && c.isPublic ? <ListRow title="Make this case private" onPress={s.takePrivate} /> : null}
               {c.role === 'plaintiff' && c.verdict ? <ListRow title="Report the judge’s sentence" onPress={s.reportSentence} /> : null}

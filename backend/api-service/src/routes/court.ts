@@ -366,7 +366,8 @@ courtRoutes.get('/court/cases', async (c) => {
     .select()
     .from(cases)
     .where(or(mine, and(or(joined, judged), isNotNull(cases.opened_at), eq(cases.paused, false), notBlocked(userId))))
-    .orderBy(desc(cases.created_at))
+    // Their own first, so a busy juror's votes never push their cases past the limit.
+    .orderBy(sql`coalesce(${mine}, false) desc`, desc(cases.created_at))
     .limit(60)
   const waiting = rows.filter((r) => !r.opened_at).map((r) => r.id)
   const [tallies, out, stamps] = await Promise.all([

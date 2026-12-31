@@ -47,7 +47,7 @@ export const PAGES: Page[] = [
         points: [
           { icon: 'add-circle-outline', title: 'Tap the gold plus button', body: 'Tell your side, and give the other person a silly name.' },
           { icon: 'chatbubbles-outline', title: 'Get their side', body: 'Send them a private link. They have 48 hours to answer, no app needed. Or file with just your side.' },
-          { icon: 'folder-outline', title: 'Check My cases', body: 'Invite friends, follow the vote and read the verdict. Got a friend’s case code? Type it in there.' },
+          { icon: 'folder-outline', title: 'Check My cases', body: 'Your cases and the ones you voted on, with every verdict. Got a friend’s case code? Type it in there.' },
         ],
       },
       {

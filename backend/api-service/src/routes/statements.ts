@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { and, eq, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { isSide, loadVisible, present } from '../court/cases'
+import { CONSENT_NEEDED, ensureConsent } from '../court/consent'
 import { clean, readBody, refused, SEALED } from '../court/http'
 import { needsEmail } from '../court/integrity'
 import { reviewReport } from '../court/reports'
@@ -46,11 +47,13 @@ statementRoutes.post('/court/cases/:id/statements', async (c) => {
   if (hold) return c.json(refusalBody(hold), 403)
   const email = await needsEmail(db, userId)
   if (email) return c.json(email.body, email.status)
-  const text = clean((await readBody(c)).text, STATEMENT_MAX + 1).replace(/\s+/g, ' ')
+  const body = await readBody(c)
+  const text = clean(body.text, STATEMENT_MAX + 1).replace(/\s+/g, ' ')
   if (!text) return c.json({ error: 'invalid', message: 'Write your statement first.' }, 400)
   if (text.length > STATEMENT_MAX) return c.json({ error: 'invalid', message: 'Keep it to 120 characters.' }, 400)
   if (LINK.test(text)) return c.json({ error: 'invalid', field: 'statement', message: 'Statements can’t include links.' }, 400)
   if (TAG.test(text)) return c.json({ error: 'invalid', field: 'statement', message: 'Statements can’t tag people.' }, 400)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
   const checked = await screen(c, db, userId, { kind: 'statement', caseID: row.id, fields: [{ label: 'statement', text }] })
   if (checked.outcome === 'block') return c.json(refusalBody(checked.refusal!), 400)
   try {

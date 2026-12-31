@@ -129,7 +129,7 @@ export function useCaseScreen(id: string) {
     const ok = await run(
       'statement',
       async () => {
-        held = await store.makeStatement(id, text);
+        held = await withConsent(() => store.makeStatement(id, text));
       },
       'Your comment didn’t send.',
     );
@@ -194,7 +194,7 @@ export function useCaseScreen(id: string) {
 
   const sendRebuttal = async () => {
     if (!draft.trim()) return setError('Write your rebuttal first.');
-    if (await run('rebuttal', () => store.sendRebuttal(id, draft.trim()), 'Your rebuttal didn’t send.')) setDraft('');
+    if (await run('rebuttal', () => withConsent(() => store.sendRebuttal(id, draft.trim())), 'Your rebuttal didn’t send.')) setDraft('');
   };
 
   const askInfo = () =>

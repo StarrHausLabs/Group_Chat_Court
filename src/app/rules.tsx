@@ -105,8 +105,9 @@ export default function RulesScreen() {
           <Text className="text-sm leading-5 text-muted">
             The jury’s verdict comes only from counting jurors’ final votes. A tie, or fewer than 3 votes, is a hung jury with no
             sentence. The judge never picks, changes or questions the verdict. Sentences are written by an AI model from OpenAI. The case title, both sides’ stories, any evidence and the vote count
-            are sent to OpenAI to write the sentence and to check posts against these rules. Juror names are never sent, and nothing
-            you write is shared with advertisers. Sentences are for fun and are not advice.
+            are sent to OpenAI to write the sentence and to check posts against these rules. The names on the case go with it, and
+            usernames and comments are sent to be checked too. Emails and who voted which way are never sent. You agree first, and
+            can turn it off in Profile. Nothing you write is shared with advertisers. Sentences are for fun and are not advice.
           </Text>
         </Card>
       </Section>

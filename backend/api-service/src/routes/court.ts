@@ -22,6 +22,7 @@ import {
 } from '../court/cases'
 import { StoreError, ownedJudges } from '../court/purchases'
 import { STORE_DOWN } from './judges'
+import { CONSENT_NEEDED, ensureConsent, giveConsent, hasConsent, withdrawConsent } from '../court/consent'
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
 import { canFlagStory, canVote, deviceOf, flagCount, flagsNeeded, needsEmail, rememberDevice, suspect } from '../court/integrity'
@@ -81,27 +82,8 @@ export const courtRoutes = new Hono<HonoEnv>()
 courtRoutes.use('/court/*', authMiddleware)
 
 const CATEGORIES = ['Food', 'Roommates', 'Friends', 'Family', 'Couples', 'Work', 'Pets', 'Other']
-const CONSENT_NEEDED = {
-  error: 'ai_consent',
-  provider: AI_PROVIDER,
-  message: `Your case text is sent to ${AI_PROVIDER} so the AI judge can write the sentence and check it follows the rules. Agree to continue.`,
-}
 /** Three cases about the same nickname from one filer in 30 days is repeat targeting. */
 const REPEAT_TARGET = 3
-
-async function hasConsent(db: DB, userId: string): Promise<boolean> {
-  const [row] = await db.select({ id: aiConsents.user_id }).from(aiConsents).where(eq(aiConsents.user_id, userId))
-  return Boolean(row)
-}
-
-/** Records the agreement when this request carries it; false when they still need to agree. */
-async function ensureConsent(db: DB, userId: string, body: Record<string, unknown>): Promise<boolean> {
-  if (body.aiConsent === true) {
-    await db.insert(aiConsents).values({ user_id: userId, provider: AI_PROVIDER }).onConflictDoNothing()
-    return true
-  }
-  return hasConsent(db, userId)
-}
 const CONTACT_INFO = { error: 'contact_info', message: 'Public cases can’t include emails, phone numbers or addresses. Take them out and try again.' }
 const SEALED = { error: 'not_found', message: 'This case is sealed or has been removed.' }
 const PAUSED = { error: 'paused', message: 'This case is paused while we take a look. Voting is on hold.' }
@@ -688,10 +670,12 @@ courtRoutes.post('/court/cases/:id/rebuttal', async (c) => {
   const userId = c.get('userId')
   const row = await loadVisible(db, c.req.param('id'), userId)
   if (!row || !isSide(row, userId)) return c.json(SEALED, 404)
-  const text = clean((await readBody(c)).text, REBUTTAL_MAX)
+  const body = await readBody(c)
+  const text = clean(body.text, REBUTTAL_MAX)
   if (!text) return c.json({ error: 'invalid', message: 'Write your rebuttal first.' }, 400)
   const hold = await accountHold(db, userId)
   if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
   const checked = await screen(c, db, userId, { kind: 'rebuttal', caseID: row.id, fields: [{ label: 'rebuttal', text }] })
   if (checked.outcome === 'block') {
     if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, checked.check.reason, true)
@@ -1172,6 +1156,12 @@ courtRoutes.post('/court/appeals', async (c) => {
 
 courtRoutes.post('/court/consent', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
-  await db.insert(aiConsents).values({ user_id: c.get('userId'), provider: AI_PROVIDER }).onConflictDoNothing()
+  await giveConsent(db, c.get('userId'))
   return c.json({ ok: true, provider: AI_PROVIDER })
+})
+
+// Taking it back. Nothing new they write is sent until they agree again.
+courtRoutes.delete('/court/consent', async (c) => {
+  await withdrawConsent(createDb(c.env.DATABASE_URL), c.get('userId'))
+  return c.json({ ok: true })
 })

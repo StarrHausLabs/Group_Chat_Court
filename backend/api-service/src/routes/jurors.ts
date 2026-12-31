@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { settle } from '../court/cases'
+import { CONSENT_NEEDED, ensureConsent, hasConsent } from '../court/consent'
 import {
   AD_PASSES_PER_DAY,
   MIN_WEEK_VOTES,
@@ -119,7 +120,8 @@ jurorRoutes.get('/jurors/me', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   const row = await usernameOf(db, userId)
-  if (row?.held) c.executionCtx.waitUntil(recheckNickname(c.env, db, userId, row.nickname).catch(() => console.warn('nickname recheck failed')))
+  // Checking it again sends it to the AI, so not once they've taken their agreement back.
+  if (row?.held && (await hasConsent(db, userId))) c.executionCtx.waitUntil(recheckNickname(c.env, db, userId, row.nickname).catch(() => console.warn('nickname recheck failed')))
   return c.json({ nickname: row?.nickname ?? null, listed: row?.listed ?? true, held: row?.held ?? false })
 })
 
@@ -143,7 +145,7 @@ jurorRoutes.get('/jurors/username', async (c) => {
 jurorRoutes.post('/jurors/me', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
-  const body = (await c.req.json().catch(() => ({}))) as { nickname?: unknown; listed?: unknown }
+  const body = (await c.req.json().catch(() => ({}))) as { nickname?: unknown; listed?: unknown; aiConsent?: unknown }
   if (typeof body.nickname !== 'string') {
     if (typeof body.listed !== 'boolean') return c.json({ error: 'invalid', message: 'Pick a username.' }, 400)
     await db.update(jurorProfiles).set({ listed: body.listed }).where(eq(jurorProfiles.user_id, userId))
@@ -156,6 +158,7 @@ jurorRoutes.post('/jurors/me', async (c) => {
   if (hasContactInfo(nickname)) return c.json({ error: 'contact_info', message: 'Pick a username without contact details.' }, 400)
   const hold = await accountHold(db, userId)
   if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
   const checked = await screen(c, db, userId, { kind: 'nickname', fields: [{ label: 'username', text: nickname }] })
   if (checked.outcome === 'block') return c.json(refusalBody(checked.refusal!), 400)
   // A held username is saved but stays off the leaderboard until it's approved.

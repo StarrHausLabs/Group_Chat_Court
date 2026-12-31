@@ -4,7 +4,7 @@ import type { HtmlEscapedString } from 'hono/utils/html'
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { sha256Hex } from '../access/code'
 import { isShareable, settle, sidesLabel, type CaseRow, type Verdict } from '../court/cases'
-import { APP_STORE_URL, PLAY_STORE_URL, appLink, newToken } from '../court/links'
+import { APP_STORE_URL, PLAY_STORE_URL, appLink, newToken, siteLink } from '../court/links'
 import { tellFiler } from '../court/notify'
 import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
 import { DISCLAIMER, NICKNAME_MAX, REBUTTAL_MAX, REBUTTAL_MS, hasContactInfo, isClosed, teaser, type Ruling } from '../court/rules'
@@ -31,7 +31,7 @@ h1{font:600 30px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}h2{font:600 
 .tag{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--gray);color:var(--gray-ink);justify-self:start}
 .tag.both{background:var(--gold);color:var(--gold-ink)}
 .stamp{justify-self:center;border:4px solid;border-radius:8px;padding:6px 18px;font-size:26px;font-weight:900;letter-spacing:.1em;transform:rotate(-5deg);color:var(--red);text-align:center}
-form{display:grid;gap:12px;margin:0}label{display:grid;gap:6px;font-weight:600}input,textarea{font:inherit;font-weight:400;width:100%;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.check{font-weight:400}.check a{color:inherit}form{display:grid;gap:12px;margin:0}label{display:grid;gap:6px;font-weight:600}input,textarea{font:inherit;font-weight:400;width:100%;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 input[type=checkbox]{width:auto;margin-right:6px}textarea{min-height:120px;resize:vertical}button,.btn{font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px 20px;background:var(--ink);color:var(--paper);text-align:center;text-decoration:none;cursor:pointer;display:block;width:100%}
 .quiet{background:transparent;color:var(--ink);border:1px solid var(--ink)}.err{color:var(--red);font-weight:600}summary{cursor:pointer;color:var(--muted);font-size:14px}details form{margin-top:12px}`
 
@@ -207,7 +207,9 @@ ${error ? html`<p class="err" role="alert">${error}</p>` : ''}
 <label>What happened?<textarea name="story" required minlength="20" maxlength="2000">${answer?.story ?? ''}</textarea></label>
 <label>Evidence (optional)<textarea name="evidence" maxlength="1200" placeholder="Quote a message, a receipt, a promise…">${answer?.evidence ?? ''}</textarea></label>
 <p class="muted">Keep it petty. Nothing serious, private or intimate. Leave out real full names, phone numbers, addresses and workplaces.</p>
-<label class="muted"><span><input type="checkbox" name="consent" value="yes" required> I’m 18 or older, and I agree that my side is sent to ${AI_PROVIDER}, an AI service, to write the judge’s sentence. It isn’t used to train their models.</span></label><button>Respond</button></form>
+<p class="muted">No harassment, threats, hate or sexual content, and nothing about a child. Breaking the rules gets a case hidden or removed.</p>
+<label class="check"><span><input type="checkbox" name="rules" value="yes" required>I’m 18 or older, and I agree to the <a href="${siteLink(c.env, '/terms/')}" target="_blank" rel="noopener">rules and terms of use</a>. I’ve read the <a href="${siteLink(c.env, '/privacy/')}" target="_blank" rel="noopener">privacy policy</a>.</span></label>
+<label class="check"><span><input type="checkbox" name="consent" value="yes" required>I agree that the name I choose and everything I write about this case are sent to ${AI_PROVIDER}, an AI service, to check them against the rules and to write the judge’s sentence. They aren’t used to train its models.</span></label><button>Respond</button></form>
 ${
   row.private_lock
     ? ''
@@ -236,7 +238,7 @@ async function onSummons(c: Context<HonoEnv>, db: DB, token: string, call: Retur
 webRoutes.post('/s/:token', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const token = c.req.param('token')
-  const form = await field(c, ['name', 'story', 'evidence', 'consent'])
+  const form = await field(c, ['name', 'story', 'evidence', 'rules', 'consent'])
   const answer: Answer = { name: form.name!.slice(0, NICKNAME_MAX), story: form.story!.slice(0, 2000), evidence: form.evidence!.slice(0, 1200) }
   const found = await findSummons(db, token)
   if (!found) return summonsPage(c, db, token)
@@ -250,9 +252,11 @@ webRoutes.post('/s/:token', async (c) => {
         ? 'Tell your side in at least 20 characters.'
         : found.row.is_public && hasContactInfo(answer.name, answer.story, answer.evidence)
           ? 'Public cases can’t include emails, phone numbers or addresses. Take them out and try again.'
-          : form.consent !== 'yes'
-            ? `Tick the box to agree that your side is sent to ${AI_PROVIDER} to write the sentence.`
-            : null
+          : form.rules !== 'yes'
+            ? 'Tick the box to say you’re 18 or older and agree to the rules and terms of use.'
+            : form.consent !== 'yes'
+              ? `Tick the box to agree that what you write is sent to ${AI_PROVIDER}.`
+              : null
   if (problem) return summonsPage(c, db, token, answer, problem)
   // No account here, so the summons itself stands in for the person answering.
   const answerer = found.row.defendant_id ?? `summons-${found.summons.case_id}`
@@ -314,7 +318,7 @@ ${row.hidden ? html`<p class="muted">This case is hidden while the court reviews
 ${stories(row)}${error ? html`<p class="err" role="alert">${error}</p>` : ''}
 ${
   canRebut
-    ? html`<form method="post" action="/side/${key}/rebuttal" class="card"><h2>Your one rebuttal</h2><label>Up to ${REBUTTAL_MAX} characters<textarea name="text" required maxlength="${REBUTTAL_MAX}"></textarea></label><button>Send rebuttal</button></form>`
+    ? html`<form method="post" action="/side/${key}/rebuttal" class="card"><h2>Your one rebuttal</h2><label>Up to ${REBUTTAL_MAX} characters<textarea name="text" required maxlength="${REBUTTAL_MAX}"></textarea></label><p class="muted">The <a href="${siteLink(c.env, '/terms/')}" target="_blank" rel="noopener">rules and terms</a> you agreed to cover this too, and ${AI_PROVIDER} checks it before it posts.</p><button>Send rebuttal</button></form>`
     : ''
 }
 ${getApp(c, `claim/${key}`, 'Follow it in the app')}

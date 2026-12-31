@@ -15,6 +15,11 @@ export function appLink(env: Pick<HonoEnv['Bindings'], 'NEWLY_APP_SCHEME'>, path
   return `${scheme ?? 'expobase'}://${path}`
 }
 
+/** A page on the public website. The rules live on /terms/. */
+export function siteLink(env: Pick<HonoEnv['Bindings'], 'NEWLY_SITE_HOST'>, path: string): string {
+  return `https://${env.NEWLY_SITE_HOST || 'mtnvmolehill.app'}${path}`
+}
+
 export function webLink(c: Context<HonoEnv>, path: string): string {
   return `${new URL(c.req.url).origin}${path}`
 }

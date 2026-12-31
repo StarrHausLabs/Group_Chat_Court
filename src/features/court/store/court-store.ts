@@ -50,6 +50,7 @@ interface CourtState extends CourtData {
   loadNotices: () => Promise<void>;
   appeal: (text: string, itemID: string | null) => Promise<void>;
   giveConsent: () => Promise<void>;
+  withdrawConsent: () => Promise<void>;
   callVerdict: (id: string) => Promise<CourtCase>;
   markClipSeen: (id: string) => void;
   setSoundOn: (on: boolean) => void;
@@ -183,6 +184,11 @@ export const useCourtStore = create<CourtState>()(
           await apiPost('/court/consent');
           const notices = get().notices;
           if (notices) set({ notices: { ...notices, aiConsent: true } });
+        },
+        withdrawConsent: async () => {
+          await apiDelete('/court/consent');
+          const notices = get().notices;
+          if (notices) set({ notices: { ...notices, aiConsent: false } });
         },
         callVerdict: (id) => act(id, 'verdict'),
         submitDefense: async (id, defense) => {

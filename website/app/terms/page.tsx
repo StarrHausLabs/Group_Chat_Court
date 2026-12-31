@@ -14,11 +14,11 @@ export default function Terms() {
     <Shell>
       <article className="prose-court py-10">
         <h1 className="headline text-6xl sm:text-7xl">Terms of use</h1>
-        <p className="mt-4 text-sm">Last updated December 30, 2026</p>
+        <p className="mt-4 text-sm">Last updated December 31, 2026</p>
 
         <h2>Using the court</h2>
         <ul>
-          <li><strong>Who can use it:</strong> you must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.</li>
+          <li><strong>Who can use it:</strong> you must be 18 or older. By creating an account or answering a summons you confirm your age and agree to these terms and the rules of the court.</li>
           <li><strong>Petty stuff only:</strong> the court is for low-stakes, everyday disagreements. Serious, private or intimate matters, anything about a child, and anyone’s real name are not allowed and are removed. Never use it to shame, expose or target anyone.</li>
           <li><strong>No abuse:</strong> there is zero tolerance for harassment, threats, hate, sexual content or other people’s private details.</li>
           <li><strong>Your content:</strong> you own what you write. You let us show it to the people who can see the case and check it against the rules.</li>

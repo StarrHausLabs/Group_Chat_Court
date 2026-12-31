@@ -14,7 +14,7 @@ export default function Privacy() {
     <Shell>
       <article className="prose-court py-12">
         <h1 className="headline text-6xl sm:text-7xl">Privacy policy</h1>
-        <p className="mt-4 text-sm">Last updated December 30, 2026</p>
+        <p className="mt-4 text-sm">Last updated December 31, 2026</p>
 
         <h2>What we collect</h2>
         <ul>
@@ -40,7 +40,7 @@ export default function Privacy() {
         <p>We use your data to run your account and cases, show results and rankings, keep the court safe, restore purchases and fix problems.</p>
         <ul>
           <li><strong>Newly</strong> hosts the app’s accounts and data, and receives usage information through its analytics service.</li>
-          <li><strong>OpenAI</strong>, through Newly’s AI service, receives the case title, category, both sides’ stories, evidence text and the jury’s result to write the judge’s sentence. Cases, replies, statements, nicknames and reports are also sent to check them against the rules. Juror names and emails are not sent. You agree to this before your first case or summons reply. The AI never decides who is guilty.</li>
+          <li><strong>OpenAI</strong>, through Newly’s AI service, receives the case title, category, both sides’ stories, evidence text and the jury’s result to write the judge’s sentence. The names on the case go with it: the filer’s username, unless the case is anonymous, and the name used for the other side. Usernames, cases, replies, comments and anything that gets reported are also sent to check them against the rules. Emails and who voted which way are never sent. You agree to this before you send anything you write, including your username or a summons reply. In the app you can turn it off any time in Profile, under AI and privacy. If you answered in a browser, email us to have your side removed. The AI never decides who is guilty.</li>
           <li><strong>Apple and Google</strong> process purchases. <strong>RevenueCat</strong> keeps track of judge and style purchases, and of All Access and the Ad-Free subscription once they are offered in the app, using your account’s ID, so they come back on a new phone.</li>
           <li><strong>OneSignal</strong> delivers notifications if you turn them on. It receives your account’s ID, your device’s notification token and basic device details. Notifications can show a case title. You choose which ones you get in the app (Profile, Notifications).</li>
           <li><strong>Google AdMob</strong> receives the ad information described above, only when ads are on.</li>

@@ -29,22 +29,32 @@ export function explainRefusal(e: unknown, fallback: string): string {
   return e.message || fallback;
 }
 
+/** They said "Not now" to the AI notice, so nothing was sent. */
+export class ConsentDeclined extends Error {
+  constructor() {
+    super('Nothing was sent. You need to agree before OpenAI can check what you write.');
+  }
+}
+
 /** Sends, and if this person hasn't yet agreed to the AI notice, asks once and sends again. */
 export async function withConsent<T>(send: () => Promise<T>): Promise<T> {
   try {
     return await send();
   } catch (e) {
     if (!(e instanceof ApiError) || e.code !== 'ai_consent') throw e;
-    const provider = e.body.provider ?? 'OpenAI';
-    const yes = await agree({
-      title: 'The AI judge reads this',
-      message:
-        e.body.message ??
-        `To write the sentence, what you write here is sent to an AI service run by ${provider}. Leave out real names and anything private.`,
-      confirmLabel: 'I agree',
-    });
-    if (!yes) throw new Error('Nothing was posted. You need to agree before the AI judge can read what you write.');
+    if (!(await askForConsent(e.body.message))) throw new ConsentDeclined();
     await useCourtStore.getState().giveConsent();
     return send();
   }
+}
+
+/** The one AI notice, used before the first thing someone writes and by the switch in Profile. */
+export function askForConsent(message?: string): Promise<boolean> {
+  return agree({
+    title: 'OpenAI checks what you write',
+    message:
+      message ??
+      'Your username and what you write here are sent to OpenAI, an AI service, to check them against the rules. Cases are also sent to write the judge’s sentence, with the names on them. Your email and how you voted are never sent. You can turn this off in Profile.',
+    confirmLabel: 'I agree',
+  });
 }

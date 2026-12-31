@@ -264,6 +264,19 @@ export default function RecordScreen() {
         <Text className="px-1 text-xs leading-4 text-muted">If your phone is on silent, the gavel stays silent too.</Text>
       </Section>
 
+      <Section title="AI and privacy">
+        <Card list>
+          <ListRow
+            title="Send to OpenAI"
+            subtitle={n?.aiConsent ? 'On. It checks what you write' : 'Off. You’re asked before you post'}
+            right={<Switch testID="ai-consent-switch" accessibilityLabel="Send what I write to OpenAI" isSelected={n?.aiConsent ?? false} isDisabled={!n} onSelectedChange={(on) => void s.setAiConsent(on)} />}
+          />
+        </Card>
+        <Text className="px-1 text-xs leading-4 text-muted">
+          OpenAI checks your username and posts against the rules, and writes the judge’s sentences. Turning this off doesn’t take back what was already sent. Something you already posted is checked again if it’s reported, and a case you’re in still gets its sentence. You can delete a case you filed to stop that.
+        </Text>
+      </Section>
+
       <Section title="Username">
         <Card>
           <UsernameForm cta="Change my username" />

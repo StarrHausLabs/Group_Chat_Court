@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { ConsentDeclined, withConsent } from '@/features/court/utils/refusal';
 import type { UsernameCheck, UsernameStatus } from '@/features/username/types/username';
 import { ApiError, apiGet, apiPost } from '@/lib/api';
 import { zustandStorage } from '@/lib/storage';
@@ -31,10 +32,11 @@ export const useUsernameStore = create<UsernameState>()(
       check: (name) => apiGet<UsernameCheck>(`/jurors/username?name=${encodeURIComponent(name)}`),
       save: async (name) => {
         try {
-          const me = await apiPost<{ nickname: string; listed: boolean }>('/jurors/me', { nickname: name });
+          const me = await withConsent(() => apiPost<{ nickname: string; listed: boolean }>('/jurors/me', { nickname: name }));
           set({ name: me.nickname, listed: me.listed, status: 'set' });
           return null;
         } catch (e) {
+          if (e instanceof ConsentDeclined) return { ok: false, retry: true, message: e.message, suggestions: [] };
           if (!(e instanceof ApiError)) return { ok: false, retry: true, message: 'You look offline. Check your connection and try again.', suggestions: [] };
           if (e.status >= 500) return { ok: false, retry: true, message: 'That didn’t save. Try again.', suggestions: [] };
           return { ok: false, message: e.message, suggestions: e.body.suggestions ?? [] };

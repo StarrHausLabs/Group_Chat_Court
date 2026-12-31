@@ -3,10 +3,11 @@ import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-context';
 import { useCourtStore } from '@/features/court/store/court-store';
+import { askForConsent } from '@/features/court/utils/refusal';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { authClient } from '@/lib/auth';
 import { apiGet } from '@/lib/api';
-import { confirmDelete, explain } from '@/lib/confirm';
+import { confirmAction, confirmDelete, explain } from '@/lib/confirm';
 
 export function useRecordScreen() {
   const { user, signOut } = useAuth();
@@ -66,6 +67,21 @@ export function useRecordScreen() {
     setAppealing(appealing === id ? null : id);
   };
 
+  const setAiConsent = async (on: boolean) => {
+    const court = useCourtStore.getState();
+    const save = (send: () => Promise<void>) => send().catch(() => explain('That didn’t save', 'Check your connection and try again.'));
+    if (on) {
+      if (await askForConsent()) await save(court.giveConsent);
+      return;
+    }
+    confirmAction({
+      title: 'Stop sending to OpenAI?',
+      message: 'You’ll be asked again before you post anything or change your username. You can still read cases and vote.',
+      confirmLabel: 'Turn off',
+      onConfirm: () => void save(court.withdrawConsent),
+    });
+  };
+
   const closeAccount = () => {
     setError(null);
     if (!password) return setError('Enter your password to confirm it’s you.');
@@ -89,5 +105,5 @@ export function useRecordScreen() {
     });
   };
 
-  return { notices, appealing, openAppeal, appealText, setAppealText, appealError, sendAppeal, isAdmin, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
+  return { notices, setAiConsent, appealing, openAppeal, appealText, setAppealText, appealError, sendAppeal, isAdmin, user, record, refreshing, onRefresh, signOut, deleting, setDeleting, password, setPassword, error, closeAccount };
 }

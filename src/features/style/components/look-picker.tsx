@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from 'heroui-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -9,6 +10,7 @@ import { SerifText } from '@/features/court/components/serif-text';
 import type { CourtCase } from '@/features/court/types/court';
 import { CardPreview } from '@/features/style/components/card-preview';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
+import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { CardLook } from '@/features/style/types/style';
@@ -27,6 +29,7 @@ interface LookPickerProps {
  * one is only a preview, and sharing carries on with the card style already in use.
  */
 export function LookPicker({ courtCase, now }: LookPickerProps) {
+  const Court = useCourtColors();
   const shop = usePurchases(LOOK_PRODUCTS);
   const styles = useOwnedStyles();
   const inUse = useStyleStore((s) => s.cardLook);
@@ -65,7 +68,7 @@ export function LookPicker({ courtCase, now }: LookPickerProps) {
               accessibilityLabel={locked ? `${l.name}, locked, preview` : l.name}>
               <View className={cn('flex-row items-center gap-1 rounded-full border px-3 py-2', active ? 'border-accent bg-accent' : 'border-border bg-surface-secondary')}>
                 <Text className={cn('text-sm font-semibold', active ? 'text-accent-foreground' : 'text-foreground')}>{l.name}</Text>
-                {locked ? <Text className={cn('text-xs', active ? 'text-accent-foreground' : 'text-muted')}>🔒</Text> : null}
+                {locked ? <Ionicons name="lock-closed" size={12} color={active ? Court.onGold : Court.gold} /> : null}
               </View>
             </Pressable>
           );

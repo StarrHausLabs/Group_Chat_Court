@@ -18,7 +18,7 @@ export type SocialApp = 'instagram' | 'tiktok' | 'snapchat' | 'facebook';
 type Busy = 'send' | 'copy' | 'video' | 'save' | 'clip' | 'gif' | 'saveClip' | SocialApp | 'approve' | null;
 
 export const SOCIAL_APPS: { app: SocialApp; label: string }[] = [
-  { app: 'instagram', label: 'Instagram Stories' },
+  { app: 'instagram', label: 'Instagram' },
   { app: 'tiktok', label: 'TikTok' },
   { app: 'snapchat', label: 'Snapchat' },
   { app: 'facebook', label: 'Facebook' },

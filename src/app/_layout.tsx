@@ -24,6 +24,7 @@ import { Newly } from '@newly/sdk-react-native';
 import { OptionSheet } from '@/components/option-sheet';
 import { CrashGate } from '@/features/crash/components/crash-gate';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { useSeat } from '@/features/auth/hooks/use-seat';
 import { usePendingLink } from '@/features/court/hooks/use-pending-link';
 import { NotificationProvider } from '@/features/notifications/notification-provider';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
@@ -31,7 +32,6 @@ import generatedAnalytics from '@/lib/newly-analytics.json';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { uniwindTheme } from '@/features/style/utils/catalog';
 import { useUsernameStore } from '@/features/username/store/username-store';
-import { useWelcomeStore } from '@/features/welcome/store/welcome-store';
 import { StyleRoot } from '@/features/style/components/style-root';
 
 type NewlyAnalyticsExtra = {
@@ -137,21 +137,17 @@ function App() {
 }
 
 function RootStack() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) return null;
-  return <Screens signedIn={!!user} />;
+  return <Screens />;
 }
 
-function Screens({ signedIn }: { signedIn: boolean }) {
-  const status = useUsernameStore((s) => s.status);
+function Screens() {
+  const { signedIn, needsWelcome, needsName, ready } = useSeat();
   useEffect(() => {
     // Unreachable: they carry on, and it's checked again next time.
     if (signedIn) useUsernameStore.getState().load().catch(() => {});
   }, [signedIn]);
-  const welcomed = useWelcomeStore((s) => s.seen);
-  const needsWelcome = signedIn && !welcomed;
-  const needsName = signedIn && welcomed && status === 'needed';
-  const ready = signedIn && !needsWelcome && !needsName;
   // A friend's link waits until they have a seat and a name.
   usePendingLink(ready);
   return (
@@ -178,8 +174,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
-        <Stack.Screen name="forgot-password" />
       </Stack.Protected>
+      <Stack.Screen name="forgot-password" />
       <Stack.Screen name="reset-password" />
       <Stack.Screen name="how-it-works" options={{ presentation: 'modal' }} />
       <Stack.Screen name="rules" options={{ presentation: 'modal' }} />

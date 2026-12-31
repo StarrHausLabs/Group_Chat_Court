@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Button, Input, Label, TextField } from 'heroui-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -16,7 +16,9 @@ const MODES = ['Join the court', 'Sign in'] as const;
 
 export default function SignInScreen() {
   const { signInWithEmail, signUpWithEmail } = useAuth();
-  const [mode, setMode] = useState<(typeof MODES)[number]>('Join the court');
+  // Someone back from a password reset already has an account.
+  const { account } = useLocalSearchParams<{ account?: string }>();
+  const [mode, setMode] = useState<(typeof MODES)[number]>(account ? 'Sign in' : 'Join the court');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);

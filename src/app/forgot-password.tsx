@@ -7,10 +7,12 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
+import { useSeat } from '@/features/auth/hooks/use-seat';
 import { SerifText } from '@/features/court/components/serif-text';
 import { APP_SCHEME, authClient } from '@/lib/auth';
 
 export default function ForgotPasswordScreen() {
+  const { signedIn, start } = useSeat();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -63,8 +65,8 @@ export default function ForgotPasswordScreen() {
           </Button>
         </Card>
       )}
-      <Button testID="back-to-sign-in" variant="secondary" onPress={() => (pressHaptic(), router.back())}>
-        Back to sign in
+      <Button testID="back-to-sign-in" variant="secondary" onPress={() => (pressHaptic(), router.canGoBack() ? router.back() : router.replace(start))}>
+        {signedIn ? 'Not now' : 'Back to sign in'}
       </Button>
     </KeyboardAwareScrollView>
   );

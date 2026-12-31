@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
+import { useSeat } from '@/features/auth/hooks/use-seat';
 import { SerifText } from '@/features/court/components/serif-text';
 import { authClient } from '@/lib/auth';
 
@@ -15,6 +16,7 @@ const EXPIRED = 'This link has expired or was already used. Ask for a new one.';
 /** Where the emailed link opens. The link carries a one-time token, or an error once it's too old. */
 export default function ResetPasswordScreen() {
   const { token, error: linkError } = useLocalSearchParams<{ token?: string; error?: string }>();
+  const { signedIn, start } = useSeat();
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export default function ResetPasswordScreen() {
       <View className="gap-2" testID="reset-password-screen">
         <SerifText className="text-4xl text-foreground">{done ? 'You’re all set' : 'Make a new password'}</SerifText>
         <Text className="text-base leading-6 text-muted">
-          {done ? 'Your new password is saved. Use it next time you sign in.' : usable ? 'At least 8 characters. Something you haven’t used before is best.' : EXPIRED}
+          {done ? 'Your new password is saved. Use it to sign in.' : usable ? 'At least 8 characters. Something you haven’t used before is best.' : EXPIRED}
         </Text>
       </View>
       {usable && !done ? (
@@ -64,8 +66,8 @@ export default function ResetPasswordScreen() {
         </Card>
       ) : null}
       {usable && !done ? null : (
-        <Button testID="reset-done" onPress={() => (pressHaptic(), router.replace(done ? '/' : '/forgot-password'))}>
-          {done ? 'Continue' : 'Email me a new link'}
+        <Button testID="reset-done" onPress={() => (pressHaptic(), router.replace(done ? start : '/forgot-password'))}>
+          {done ? (signedIn ? 'Continue' : 'Sign in') : 'Email me a new link'}
         </Button>
       )}
     </KeyboardAwareScrollView>

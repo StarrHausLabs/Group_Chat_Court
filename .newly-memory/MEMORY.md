@@ -1,1 +1,2 @@
 - [Court app decisions](court-app-decisions.md): name, accounts, AI judge, invite model, deferred items
+- [New App Store listing](new-app-store-listing.md): she chose a new listing under com.starrhauslabs.groupchatcourt; steps in order

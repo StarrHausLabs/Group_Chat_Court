@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { Platform, Share, type View } from 'react-native';
+import { Linking, Platform, Share, type View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { SlideVideo } from '../../../../modules/slide-video';
 
@@ -12,20 +12,23 @@ import { makeGif } from '@/features/court/utils/gif';
 
 import { useCourtStore } from '@/features/court/store/court-store';
 import type { CourtCase } from '@/features/court/types/court';
+import { readingSeconds } from '@/features/court/utils/reading-time';
+import { openLinks, socialApp, type SocialApp } from '@/features/court/utils/social-apps';
+import { useStyleStore } from '@/features/style/store/style-store';
+import { teaser } from '@/features/court/utils/verdicts';
 import { caseLink } from '@/features/court/utils/links';
 
-export type SocialApp = 'instagram' | 'tiktok' | 'snapchat' | 'facebook';
-type Busy = 'send' | 'copy' | 'video' | 'save' | 'clip' | 'gif' | 'saveClip' | SocialApp | 'approve' | null;
+type Busy = 'send' | 'copy' | 'video' | 'save' | 'clip' | 'gif' | 'saveClip' | SocialApp | 'open' | 'approve' | null;
 
-export const SOCIAL_APPS: { app: SocialApp; label: string }[] = [
-  { app: 'instagram', label: 'Instagram' },
-  { app: 'tiktok', label: 'TikTok' },
-  { app: 'snapchat', label: 'Snapchat' },
-  { app: 'facebook', label: 'Facebook' },
-];
+/** Something made for one app, waiting to be posted. */
+interface Post {
+  app: SocialApp;
+  uri: string;
+  isVideo: boolean;
+  /** Its ID in Photos, once saved. */
+  saved: string | null;
+}
 
-// Three cards, three seconds each: a 9 second video.
-const SECONDS_PER_SLIDE = 3;
 
 /** Opens the share sheet. False when there isn't one, as in some browsers. */
 export async function shareText(message: string, url?: string): Promise<boolean> {
@@ -41,6 +44,26 @@ export async function shareText(message: string, url?: string): Promise<boolean>
 // Two frames for React to draw the next beat, and a moment for the stamp picture to paint.
 const settle = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 40))));
+
+/** Opens the first address some app on this phone answers to. */
+async function openFirst(links: string[]): Promise<boolean> {
+  for (const link of links) {
+    try {
+      await Linking.openURL(link);
+      return true;
+    } catch {
+      // No app takes this one.
+    }
+  }
+  return false;
+}
+
+// Each card stays up long enough to read: the title and the story, the answer, then the question.
+const slideSeconds = (c: CourtCase) => [
+  readingSeconds(`${c.title} ${c.sideA} says ${teaser(c.story)}`, 5),
+  readingSeconds(c.defense ? `But ${c.sideB} says ${teaser(c.defense)}` : `${c.sideB} hasn’t said a word. Suspicious? Or just busy? The jury decides.`, 5),
+  4.5,
+];
 
 const fileURI = (uri: string) => (uri.startsWith('file://') ? uri : `file://${uri}`);
 
@@ -59,8 +82,11 @@ export function useShareCase(courtCase: CourtCase | undefined) {
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [video, setVideo] = useState<string | null>(null);
+  const cardLook = useStyleStore((st) => st.cardLook);
+  const [madeVideo, setMadeVideo] = useState<{ of: string; uri: string } | null>(null);
   const clipRef = useRef<View>(null);
+  const [post, setPost] = useState<Post | null>(null);
+  const [postNote, setPostNote] = useState<string | null>(null);
   const [clipBeat, setClipBeat] = useState<ClipBeat | null>(null);
   const [clipVideo, setClipVideo] = useState<string | null>(null);
   const [clipGif, setClipGif] = useState<string | null>(null);
@@ -68,6 +94,9 @@ export function useShareCase(courtCase: CourtCase | undefined) {
   const slides = { accusation, twist, ask };
 
   const c = courtCase;
+  // A new card style, answer or verdict needs a new video.
+  const videoOf = `${cardLook}|${c?.defense ?? ''}|${c?.ruling ?? ''}`;
+  const video = madeVideo?.of === videoOf ? madeVideo.uri : null;
   // A public case shares its link. A private one shares only its verdict card, once both sides say yes.
   const withLink = Boolean(c?.canShare);
   const cardOnly = Boolean(c && !c.canShare && c.canShareCard);
@@ -88,7 +117,7 @@ export function useShareCase(courtCase: CourtCase | undefined) {
         }, 'That didn’t save. Try again.')
     : null;
 
-  const base = { card, slides, clipRef, clipBeat, clipLines, canClip, message: text, setMessage, copied, busy, error, note, video, withLink, cardOnly, canVideo, native, approval, approve };
+  const base = { post, postNote, closePost: () => setPost(null), openPost: () => {}, sharePost: () => {}, card, slides, clipRef, clipBeat, clipLines, canClip, message: text, setMessage, copied, busy, error, note, video, withLink, cardOnly, canVideo, native, approval, approve };
 
   if (!c || (!withLink && !cardOnly)) {
     return { ...base, send: null, copyLink: null, social: null, makeVideo: null, savePhotos: null, shareClip: null, shareGif: null, saveClip: null };
@@ -109,6 +138,7 @@ export function useShareCase(courtCase: CourtCase | undefined) {
       await fn();
     } catch {
       setError(failed);
+      setPostNote(failed);
     } finally {
       setBusy(null);
     }
@@ -120,14 +150,14 @@ export function useShareCase(courtCase: CourtCase | undefined) {
     const frames = await Promise.all(
       [accusation, twist, ask].map(async (r) => fileURI(await captureRef(r, { format: 'png', quality: 1, width: 720, height: 1280 }))),
     );
-    const uri = await SlideVideo.make(frames.map((f) => ({ uri: f, seconds: SECONDS_PER_SLIDE })), 720, 1280);
-    setVideo(uri);
+    const uri = await SlideVideo.make(frames.map((f, i) => ({ uri: f, seconds: slideSeconds(c)[i] })), 720, 1280);
+    setMadeVideo({ of: videoOf, uri });
     return uri;
   };
 
   // Draws each beat of the clip off screen and captures it.
   const clipFrames = async (width: number, height: number) => {
-    const shots = clipShots(clipLines.length, c.closed && c.stamp !== null);
+    const shots = clipShots(clipLines, c.closed && c.stamp !== null);
     const frames: { uri: string; seconds: number; fade: number }[] = [];
     try {
       for (const shot of shots) {
@@ -196,21 +226,52 @@ export function useShareCase(courtCase: CourtCase | undefined) {
         }, 'The link didn’t copy. Try again.')
     : null;
 
-  // Posting straight into each app needs that company's developer approval, so for now every
-  // button opens the share sheet with the right file ready. The person picks the app and posts it.
+  // Apps only take a post straight from us with that company's developer approval. So this shows what
+  // will be posted, then saves it, copies the caption and opens the app.
   const social = native
     ? (app: SocialApp) =>
         run(app, async () => {
-          // The verdict clip when there's a verdict, the case video for TikTok while it's open.
-          const wantsClip = canClipVideo;
-          const wantsVideo = wantsClip || (app === 'tiktok' && canVideo);
-          const file = wantsClip ? await buildClip() : wantsVideo ? await buildVideo() : await picture();
-          await Clipboard.setStringAsync(fullText).catch(() => {});
-          await sheet(file, wantsVideo, `Post to ${SOCIAL_APPS.find((s) => s.app === app)?.label}`);
-          setNote('Your message is copied, so you can paste it as a caption.');
-          count();
+          const isVideo = canClipVideo || canVideo;
+          const uri = canClipVideo ? await buildClip() : canVideo ? await buildVideo() : await picture();
+          setPostNote(null);
+          setPost({ app, uri, isVideo, saved: null });
         }, 'That couldn’t be made. Try Send to friends instead.')
     : null;
+
+  const savePost = async (p: Post): Promise<string | null> => {
+    if (p.saved) return p.saved;
+    const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo', 'video']);
+    if (!permission.granted) return null;
+    const asset = await MediaLibrary.Asset.create(p.uri);
+    setPost({ ...p, saved: asset.id });
+    return asset.id;
+  };
+
+  const openPost = () =>
+    run('open', async () => {
+      if (!post) return;
+      setPostNote(null);
+      const { label } = socialApp(post.app);
+      const saved = await savePost(post).catch(() => null);
+      if (!saved) {
+        setPostNote(`It couldn’t be saved to Photos, so ${label} won’t find it. Allow Photos in your phone’s Settings, or share it another way.`);
+        return;
+      }
+      await Clipboard.setStringAsync(fullText).catch(() => {});
+      if (await openFirst(openLinks(post.app, saved))) {
+        count();
+        return;
+      }
+      setPostNote(`${label} didn’t open. It may not be on this phone. Your post is saved in Photos and the caption is copied.`);
+    }, 'That didn’t work. Try sharing it another way.');
+
+  const sharePost = () =>
+    run('open', async () => {
+      if (!post) return;
+      await Clipboard.setStringAsync(fullText).catch(() => {});
+      await sheet(post.uri, post.isVideo, `Post to ${socialApp(post.app).label}`);
+      count();
+    }, 'The share sheet didn’t open. Try again.');
 
   const makeVideo = canVideo
     ? () =>
@@ -265,5 +326,5 @@ export function useShareCase(courtCase: CourtCase | undefined) {
         }, 'That didn’t save. Try again.')
     : null;
 
-  return { ...base, send, copyLink, social, makeVideo, savePhotos, shareClip, shareGif, saveClip };
+  return { ...base, openPost, sharePost, send, copyLink, social, makeVideo, savePhotos, shareClip, shareGif, saveClip };
 }

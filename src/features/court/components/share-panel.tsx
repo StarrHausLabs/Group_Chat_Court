@@ -4,8 +4,10 @@ import { View } from 'react-native';
 import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Text } from '@/components/text';
+import { PostSheet } from '@/features/court/components/post-sheet';
 import { SerifText } from '@/features/court/components/serif-text';
-import { SOCIAL_APPS, type useShareCase } from '@/features/court/hooks/use-share-case';
+import type { useShareCase } from '@/features/court/hooks/use-share-case';
+import { SOCIAL_APPS } from '@/features/court/utils/social-apps';
 import type { CourtCase } from '@/features/court/types/court';
 import { LookPicker } from '@/features/style/components/look-picker';
 
@@ -52,7 +54,7 @@ export function SharePanel({ sharing: s, courtCase, now, onPlayClip }: SharePane
       {send && social ? (
         <Card>
           <SerifText className="text-lg font-semibold text-foreground">Post it</SerifText>
-          <Text className="text-xs text-muted">A tall 9:16 card for stories. You choose the app and post it yourself.</Text>
+          <Text className="text-xs text-muted">Pick an app. You’ll see it first, and nothing posts until you post it there.</Text>
           {[SOCIAL_APPS.slice(0, 2), SOCIAL_APPS.slice(2)].map((pair) => (
             <View key={pair[0].app} className="flex-row gap-3">
               {pair.map(({ app, label }) => (
@@ -66,7 +68,7 @@ export function SharePanel({ sharing: s, courtCase, now, onPlayClip }: SharePane
           ))}
           {s.makeVideo ? (
             <Button testID="make-video" variant="secondary" onPress={() => (pressHaptic(), s.makeVideo?.())} isDisabled={s.busy !== null}>
-              {s.busy === 'video' ? 'Making the video…' : s.video ? 'Share the video' : 'Make a 9 second video'}
+              {s.busy === 'video' ? 'Making the video…' : s.video ? 'Share the video' : 'Make a video'}
             </Button>
           ) : null}
           {s.savePhotos ? (
@@ -103,6 +105,8 @@ export function SharePanel({ sharing: s, courtCase, now, onPlayClip }: SharePane
           ) : null}
         </Card>
       ) : null}
+
+      <PostSheet sharing={s} />
 
       {s.note ? <Text className="text-sm text-muted">{s.note}</Text> : null}
       {s.error ? <Text className="text-sm text-danger">{s.error}</Text> : null}

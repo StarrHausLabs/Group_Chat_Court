@@ -29,7 +29,7 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
   const lines = sentenceLines(c.verdict?.sentence ?? '');
   const stamped = c.closed && c.stamp !== null;
   const final = CLIP_FINAL(lines.length, stamped);
-  const [beat, setBeat] = useState<ClipBeat>(() => (reduced ? final : clipShots(lines.length, stamped)[0].beat));
+  const [beat, setBeat] = useState<ClipBeat>(() => (reduced ? final : clipShots(lines, stamped)[0].beat));
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
   const jolt = useSharedValue(0);
@@ -50,7 +50,7 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
     }
     setDone(false);
     // The live player tweens the slams itself, so the exported shake stills are skipped here.
-    const shots = clipShots(lines.length, stamped).filter((s) => s.beat.shake === 0 || s.beat.stamp === 'big');
+    const shots = clipShots(lines, stamped).filter((s) => s.beat.shake === 0 || s.beat.stamp === 'big');
     timers.current = [];
     let at = 0;
     let slammed = false;
@@ -127,7 +127,7 @@ export function VerdictClip({ courtCase: c, ruling, visible, onClose }: VerdictC
 
         {done && !reduced ? (
           <Pressable testID="clip-replay" accessibilityRole="button" accessibilityLabel="Play the clip again" onPress={() => {
-              setBeat(clipShots(lines.length, stamped)[0].beat);
+              setBeat(clipShots(lines, stamped)[0].beat);
               setRun((n) => n + 1);
             }} className="items-center py-2">
             <Text className="text-sm font-semibold text-muted">Play it again</Text>

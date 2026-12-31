@@ -74,7 +74,7 @@ export function teaser(story: string): string {
 }
 
 /** Every report, removal request and ad report is emailed here. */
-export const OWNER_EMAIL = 'misslilamist@gmail.com'
+export const OWNER_EMAIL = 'mtnvmolehillcontact@yahoo.com'
 
 // Typed to dodge a filter: "k1ll", "$lut", "s.l.u.t".
 function normalize(text: string): string {

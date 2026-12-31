@@ -20,7 +20,7 @@ Jury-decides rule (user, 2026-12-29, overrides everything earlier): the verdict 
 
 Style Shop (user request, paused 2026-12-29 until the jury fix was done): themes theme_drama/theme_midnight/theme_soft at $1.99 and card packs cards_tabloid/cards_news/cards_movie at $0.99, sold through RevenueCat (project proj42938488, iOS app app125abb52ff, Android app54b9adaba4; products and entitlements already made). The old RC app appb298338975 has the wrong bundle and is left untouched.
 
-Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): misslilamist@gmail.com. Website lives in website/ (home, /support, /privacy with terms); first published 2026-12-30. The Night court redesign with a separate /terms page (2026-12-30) waits for the owner's OK before publishing. The home page never mentions Ad-Free and says the mountain/molehill vote comes after a guilty vote.
+Contact email for the website and store listing (from the owner; a dedicated app inbox, not her personal one): mtnvmolehillcontact@yahoo.com. Website lives in website/ (home, /support, /privacy with terms); first published 2026-12-30. The Night court redesign with a separate /terms page (2026-12-30) waits for the owner's OK before publishing. The home page never mentions Ad-Free and says the mountain/molehill vote comes after a guilty vote.
 
 GitHub sync: linked to StarrHausLabs/Group_Chat_Court. On 2026-12-27 main (built on GitHub) was merged over dev. Main's public cases, deadlines, blocking and Case of the Day replaced dev's earlier versions. Migration 0008_undo_dev_court_tables removes dev's old columns and tables so that main's migrations (journal idx 9-11) apply on top.
 

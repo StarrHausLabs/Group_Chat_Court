@@ -8,7 +8,7 @@ import { pressHaptic } from '@/components/pressable';
 import { MonoText } from '@/features/court/components/mono-text';
 import { SerifText } from '@/features/court/components/serif-text';
 
-const CONTACT = 'misslilamist@gmail.com';
+const CONTACT = 'mtnvmolehillcontact@yahoo.com';
 
 const TERMS = [
   { title: 'Who can use it', body: 'You must be 18 or older. By creating an account you confirm your age and agree to these terms and the rules of the court.' },

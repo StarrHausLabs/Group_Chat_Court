@@ -234,7 +234,7 @@ export default function RecordScreen() {
       <Section title="Help">
         <Card list>
           <ListRow testID="open-how-it-works" title="How it works" subtitle="How to vote, file and invite friends" onPress={() => router.push('/how-it-works')} />
-          <ListRow testID="support-email" title="Contact support" subtitle="misslilamist@gmail.com" onPress={() => Linking.openURL('mailto:misslilamist@gmail.com?subject=Mountain%20v.%20Molehill')} />
+          <ListRow testID="support-email" title="Contact support" subtitle="mtnvmolehillcontact@yahoo.com" onPress={() => Linking.openURL('mailto:mtnvmolehillcontact@yahoo.com?subject=Mountain%20v.%20Molehill')} />
           {s.isAdmin ? null : <ListRow testID="open-admin-invite" title="Accept an admin invite" subtitle="Paste the link from your email" onPress={() => router.push('/access/invite')} />}
           <ListRow title="Terms of use" onPress={() => router.push('/legal?doc=terms')} />
           <ListRow title="Privacy policy" onPress={() => router.push('/legal?doc=privacy')} />

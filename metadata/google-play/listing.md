@@ -41,7 +41,7 @@ For adults 18 and older. For entertainment only, not legal advice. Sentences are
 Entertainment
 
 ## Contact email
-misslilamist@gmail.com
+mtnvmolehillcontact@yahoo.com
 
 ## Pictures
 - App icon: icon-512.png

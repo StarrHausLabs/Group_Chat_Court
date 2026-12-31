@@ -12,6 +12,7 @@ import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { JurorAvatar } from '@/features/court/components/juror-avatar';
+import { useCourtSound } from '@/features/court/hooks/use-court-sound';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { MonoText } from '@/features/court/components/mono-text';
 import { CourtHoursPicker } from '@/features/style/components/court-hours';
@@ -36,6 +37,7 @@ export default function RecordScreen() {
   const s = useRecordScreen();
   const avatar = useCourtStore((st) => st.avatar);
   const soundOn = useCourtStore((st) => st.soundOn);
+  const sound = useCourtSound();
   const vibrationOn = useSettingsStore((st) => st.vibrationOn);
   const setVibrationOn = useSettingsStore((st) => st.setVibrationOn);
   const username = useUsernameStore((st) => st.name);
@@ -252,7 +254,7 @@ export default function RecordScreen() {
           <ListRow
             title="Gavel sound"
             subtitle={soundOn ? 'On. You hear the gavel land' : 'Off. The gavel is silent'}
-            right={<Switch testID="sound-switch" accessibilityLabel="Gavel sound" isSelected={soundOn} onSelectedChange={setSoundOn} />}
+            right={<Switch testID="sound-switch" accessibilityLabel="Gavel sound" isSelected={soundOn} onSelectedChange={(on) => (setSoundOn(on), on ? sound.gavel() : undefined)} />}
           />
           <ListRow
             title="Vibration"

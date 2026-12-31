@@ -196,6 +196,22 @@ export function rank(rows: Standing[]): Standing[] {
 
 export const winnersOf = (rows: Standing[]) => rows.filter((x) => x.votes >= MIN_WEEK_VOTES).slice(0, WINNERS)
 
+/** Hands over the prize for last week's race. Safe to call often: each week pays out once. */
+export async function payLastWeek(db: DB, userId: string): Promise<void> {
+  const start = weekStart()
+  const lastStart = new Date(start.getTime() - WEEK_MS)
+  const ref = `week-${lastStart.toISOString().slice(0, 10)}`
+  const [paid] = await db
+    .select({ ref: courtPasses.ref })
+    .from(courtPasses)
+    .where(and(eq(courtPasses.user_id, userId), eq(courtPasses.ref, ref)))
+  if (paid) return
+  // Most people didn't vote enough to win, and this is much cheaper than ranking everyone.
+  const [mine] = await standings(db, lastStart, start, userId)
+  if (!mine || mine.votes < MIN_WEEK_VOTES) return
+  if (winnersOf(await standings(db, lastStart, start)).some((w) => w.user_id === userId)) await grantPass(db, userId, 'week', ref, WEEK_PASS_MS)
+}
+
 const ALL_TIME = new Date(0)
 
 export const allTime = (db: DB, only?: string) => standings(db, ALL_TIME, new Date(Date.now() + DAY_MS), only)

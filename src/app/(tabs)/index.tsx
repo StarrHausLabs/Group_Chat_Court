@@ -33,6 +33,7 @@ const NEWS: Record<News, string> = {
   expired: 'Your summons ran out of time.',
   ruled: 'The jury has spoken. Open it for the judge’s sentence.',
   made_up: 'Hidden from the public. Tap to see why.',
+  needs_info: 'Jurors need more info. Tap to add details.',
 };
 
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, NewCaseInput, Notices, Scale } from '@/features/court/types/court';
+import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, Need, NewCaseInput, Notices, Scale } from '@/features/court/types/court';
 import type { AvatarParts } from '@/features/court/types/avatar';
 import { asAvatar } from '@/features/court/utils/avatar';
 import { ApiError, apiDelete, apiGet, apiPost } from '@/lib/api';
@@ -57,6 +57,8 @@ interface CourtState extends CourtData {
   saveAvatar: (parts: AvatarParts) => Promise<void>;
   submitDefense: (id: string, defense: string) => Promise<void>;
   sendRebuttal: (id: string, text: string) => Promise<void>;
+  askInfo: (id: string, need: Need) => Promise<void>;
+  addInfo: (id: string, text: string) => Promise<void>;
   continueOneSided: (id: string) => Promise<void>;
   makePrivate: (id: string) => Promise<void>;
   countShare: (id: string) => Promise<void>;
@@ -188,6 +190,12 @@ export const useCourtStore = create<CourtState>()(
         },
         sendRebuttal: async (id, text) => {
           await act(id, 'rebuttal', { text });
+        },
+        askInfo: async (id, need) => {
+          await act(id, 'ask-info', { need });
+        },
+        addInfo: async (id, text) => {
+          await act(id, 'add-info', { text });
         },
         continueOneSided: async (id) => {
           await act(id, 'continue');

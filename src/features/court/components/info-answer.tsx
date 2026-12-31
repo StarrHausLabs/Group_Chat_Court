@@ -1,0 +1,50 @@
+import { Button, TextArea } from 'heroui-native';
+import { View } from 'react-native';
+
+import { Card } from '@/components/card';
+import { pressHaptic } from '@/components/pressable';
+import { Section } from '@/components/section';
+import { Text } from '@/components/text';
+import type { CaseInfo } from '@/features/court/types/court';
+import { DETAIL_MAX, NEEDS, NEED_LABELS, totalAsks } from '@/features/court/utils/needs';
+
+interface InfoAnswerProps {
+  info: CaseInfo;
+  draft: string;
+  busy: boolean;
+  onChange: (text: string) => void;
+  onSend: () => void;
+}
+
+export function InfoAnswer({ info, draft, busy, onChange, onSend }: InfoAnswerProps) {
+  const total = totalAsks(info);
+  return (
+    <Section title="Something’s missing">
+      <Card>
+        <Text testID="info-asks" className="text-base font-semibold text-foreground">
+          {total === 1 ? '1 juror needs more info' : `${total} jurors need more info`}
+        </Text>
+        <View className="gap-1">
+          {NEEDS.filter((need) => info.needs?.[need]).map((need) => (
+            <Text key={need} className="text-sm text-foreground">
+              {NEED_LABELS[need]} · {info.needs?.[need]}
+            </Text>
+          ))}
+        </View>
+        {info.canAdd ? (
+          <View className="gap-3">
+            <TextArea testID="info-detail" placeholder="Add what’s missing…" value={draft} onChangeText={onChange} maxLength={DETAIL_MAX} />
+            <Text className="text-sm text-muted">
+              {DETAIL_MAX - draft.length} characters left · You can add {info.left} more
+            </Text>
+            <Button testID="send-info" variant="secondary" onPress={() => (pressHaptic(), onSend())} isDisabled={busy}>
+              Add to the case
+            </Button>
+          </View>
+        ) : (
+          <Text className="text-sm leading-5 text-muted">You’ve added all you can to this case.</Text>
+        )}
+      </Card>
+    </Section>
+  );
+}

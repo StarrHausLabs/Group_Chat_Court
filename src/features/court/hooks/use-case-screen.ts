@@ -8,6 +8,7 @@ import { useCourtStore } from '@/features/court/store/court-store';
 import type { Choice, Scale, Statement } from '@/features/court/types/court';
 import { isClosed } from '@/features/court/utils/deadline';
 import { inviteLink, summonsLink } from '@/features/court/utils/links';
+import { NEEDS, NEED_LABELS } from '@/features/court/utils/needs';
 import { REPORT_REASONS, explainRefusal, withConsent } from '@/features/court/utils/refusal';
 import { useNotifications } from '@/features/notifications/notification-context';
 import { ApiError } from '@/lib/api';
@@ -32,6 +33,7 @@ export function useCaseScreen(id: string) {
   const [justRuled, setJustRuled] = useState(false);
   const [seated, setSeated] = useState(false);
   const [draft, setDraft] = useState('');
+  const [infoDraft, setInfoDraft] = useState('');
   const [removal, setRemoval] = useState<string | null>(null);
   const [summonsCopied, setSummonsCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -195,6 +197,25 @@ export function useCaseScreen(id: string) {
     if (await run('rebuttal', () => store.sendRebuttal(id, draft.trim()), 'Your rebuttal didn’t send.')) setDraft('');
   };
 
+  const askInfo = () =>
+    chooseOne({
+      title: 'What’s missing?',
+      message: 'Both sides are told what’s needed, not who asked. This isn’t a vote, and you can still vote any time.',
+      options: NEEDS.map((need) => NEED_LABELS[need]),
+      onPick: async (label) => {
+        const need = NEEDS.find((n) => NEED_LABELS[n] === label);
+        if (!need) return;
+        if (await run('ask-info', () => store.askInfo(id, need), 'That didn’t send. Try again.')) {
+          explain('Sent to both sides', 'If they add something, you’ll see it on this case.');
+        }
+      },
+    });
+
+  const addInfo = async () => {
+    if (!infoDraft.trim()) return setError('Write the missing details first.');
+    if (await run('add-info', () => withConsent(() => store.addInfo(id, infoDraft.trim())), 'Your details didn’t send.')) setInfoDraft('');
+  };
+
   const invite = () => {
     if (!courtCase?.code) return;
     shareText(`Court is in session: “${courtCase.title}” Be on my jury in Mountain v. Molehill. Case code ${courtCase.code}\n${inviteLink(courtCase.code)}`);
@@ -339,6 +360,10 @@ export function useCaseScreen(id: string) {
     closeVoting,
     sendDefense,
     sendRebuttal,
+    infoDraft,
+    setInfoDraft,
+    askInfo,
+    addInfo,
     invite,
     sendSummons,
     copySummons,

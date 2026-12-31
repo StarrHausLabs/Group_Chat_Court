@@ -7,6 +7,7 @@ import { isPaidJudge, liveJudges } from '../court/judges'
 import { AD_PASSES_PER_DAY, AD_PASS_MS, adPassRef, adPassesUsed, grantPass, passUntil } from '../court/rewards'
 import { DAY_MS, type Choice } from '../court/rules'
 import { alertOwner, newID } from '../court/safety'
+import { withDetails } from '../court/info'
 import { sentencingCase, writeSentence } from '../court/sentence'
 import { createDb, type DB } from '../db/client'
 import { adReports, adUnlocks, appSettings, removeAdsPurchases } from '../db/schema'
@@ -105,7 +106,7 @@ adRoutes.post('/ads/reward', async (c) => {
   const scale = verdict.scale ?? (await caseStamps(db, [row])).get(row.id)?.scale ?? 'molehill'
   const counts = (await visibleTallies(db, [row.id], userId)).get(row.id)
   if (!counts) return c.json({ error: 'unavailable', message: 'This case can’t get a bonus sentence.' }, 409)
-  const { sentence, serious } = await writeSentence(c.env, userId, { ...sentencingCase(row, scale, counts), judge }, `${judge}-${userId.slice(0, 24)}`)
+  const { sentence, serious } = await writeSentence(c.env, userId, { ...sentencingCase(await withDetails(db, row), scale, counts), judge }, `${judge}-${userId.slice(0, 24)}`)
   if (serious) return c.json({ error: 'unavailable', message: 'This case can’t get a bonus sentence.' }, 409)
   await db.insert(adUnlocks).values({ user_id: userId, case_id: row.id, judge, day: today(), sentence }).onConflictDoNothing()
   return c.json({ judge, sentence, ...(await config(db, userId)) })

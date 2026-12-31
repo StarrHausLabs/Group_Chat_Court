@@ -9,6 +9,9 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/card';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
+import { AddedDetails } from '@/features/court/components/added-details';
+import { InfoAnswer } from '@/features/court/components/info-answer';
+import { InfoAsk } from '@/features/court/components/info-ask';
 import { InitialDisc } from '@/features/court/components/initial-disc';
 import { JurorStatements } from '@/features/court/components/juror-statements';
 import { Reveal } from '@/features/court/components/reveal';
@@ -37,6 +40,7 @@ import { useCaseScreen } from '@/features/court/hooks/use-case-screen';
 import { useShareCase } from '@/features/court/hooks/use-share-case';
 import { useShareLook } from '@/features/style/hooks/use-share-look';
 import { closesIn, closingTime, duration } from '@/features/court/utils/deadline';
+import { totalAsks } from '@/features/court/utils/needs';
 import { DISCLAIMER, REBUTTAL_MAX, caseNumber } from '@/features/court/utils/verdicts';
 
 export default function CaseScreen() {
@@ -47,6 +51,8 @@ export default function CaseScreen() {
   const c = s.courtCase;
   const sharing = useShareCase(c);
   const isParty = c ? c.role !== 'juror' : false;
+  // During The Flip, nothing from the withheld side shows until the first vote is in.
+  const oneSideOnly = s.flipping && s.flipStage === 'first';
   const waiting = c?.sides === 'waiting';
   const clipsSeen = useCourtStore((st) => st.clipsSeen);
   const markClipSeen = useCourtStore((st) => st.markClipSeen);
@@ -212,7 +218,7 @@ export default function CaseScreen() {
                 </Section>
               ) : null}
 
-              {c.evidence.length > 0 && !(s.flipping && s.flipStage === 'first') ? (
+              {c.evidence.length > 0 && !oneSideOnly ? (
                 <Section title="Evidence">
                   <Card list>
                     {c.evidence.map((e, i) => (
@@ -225,6 +231,12 @@ export default function CaseScreen() {
                     ))}
                   </Card>
                 </Section>
+              ) : null}
+
+              {c.info?.details.length && !oneSideOnly ? <AddedDetails details={c.info.details} sideA={c.sideA} sideB={c.sideB} /> : null}
+
+              {c.info && isParty && !s.closed && !c.paused && totalAsks(c.info) > 0 ? (
+                <InfoAnswer info={c.info} draft={s.infoDraft} busy={s.busy === 'add-info'} onChange={s.setInfoDraft} onSend={s.addInfo} />
               ) : null}
 
               {c.judgeDue || (s.closed && !c.ruling) ? (
@@ -260,7 +272,7 @@ export default function CaseScreen() {
               ) : null}
 
               <Section title="The jury box">
-                {s.flipping && s.flipStage === 'first' ? (
+                {oneSideOnly ? (
                   <VoteGrid
                     names={c}
                     onVote={s.castFirst}
@@ -292,6 +304,9 @@ export default function CaseScreen() {
                     <Text className="text-sm leading-5 text-muted">The two sides can’t vote, or see the count, until voting closes.</Text>
                   </Card>
                 )}
+                {c.info && (c.info.canAsk || c.info.asked) && !isParty && !c.myVote && !s.closed && !c.paused && !oneSideOnly ? (
+                  <InfoAsk asked={c.info.asked} busy={s.busy === 'ask-info'} onAsk={s.askInfo} />
+                ) : null}
               </Section>
 
               <JurorStatements
@@ -314,7 +329,7 @@ export default function CaseScreen() {
                 </Card>
               ) : null}
 
-              <SharePanel sharing={sharing} courtCase={c} now={s.now} />
+              {s.flipping ? null : <SharePanel sharing={sharing} courtCase={c} now={s.now} />}
 
               {c.code && !s.closed ? (
                 <Card>

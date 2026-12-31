@@ -1,6 +1,7 @@
 import { isVerified } from './integrity'
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 import type { DB } from '../db/client'
+import { asksOf, countNeeds, detailsLeft, detailsOf } from './info'
 import { blocks, caseMembers, cases, summonses, votes } from '../db/schema'
 import { CHOICES, REBUTTAL_MS, isClosed, type Choice, type Ruling } from './rules'
 import type { Scale } from './sentence'
@@ -185,7 +186,7 @@ export async function statementsFor(db: DB, caseId: string, viewer: string): Pro
 
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role, [open], stamps, verified] = await Promise.all([
+  const [tallies, [mine], role, [open], stamps, verified, details, asks] = await Promise.all([
     visibleTallies(db, [row.id], userId),
     db
       .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
@@ -195,6 +196,8 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     db.execute(sql`select api.statements_open(${row.id}) as open`).then((r) => r.rows as { open: boolean }[]),
     caseStamps(db, [row]),
     row.author_id ? isVerified(db, row.author_id) : false,
+    detailsOf(db, row.id),
+    asksOf(db, row.id),
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -205,6 +208,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
   const side = isAuthor ? 'plaintiff' : row.defendant_id === userId ? 'defendant' : 'juror'
   const closed = isTemplate(row) || row.ruling !== null || isClosed(row.closes_at)
   const waiting = !row.opened_at
+  const asked = asks.some((a) => a.user_id === userId)
+  const left = side === 'juror' ? 0 : detailsLeft(details, side === 'plaintiff' ? 'a' : 'b')
+  const live = !closed && !waiting && !row.paused
   const [summons] = waiting && isAuthor ? await db.select().from(summonses).where(eq(summonses.case_id, row.id)) : []
   const rebuttalEnds = row.opened_at && row.both_in_at ? new Date(row.opened_at.getTime() + REBUTTAL_MS) : null
   const rebuttalOpen = rebuttalEnds !== null && !closed && rebuttalEnds.getTime() > Date.now()
@@ -228,6 +234,15 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     rebuttalEndsAt: rebuttalOpen ? rebuttalEnds : null,
     canRebut: rebuttalOpen && side !== 'juror' && !myRebuttal,
     sides: sidesLabel(row),
+    // "Something's missing": only the two sides see how many jurors asked, and for what.
+    info: {
+      canAsk: live && side === 'juror' && !mine && !asked && row.author_id !== null,
+      asked,
+      needs: side === 'juror' ? null : countNeeds(asks),
+      details,
+      canAdd: live && left > 0,
+      left,
+    },
     judge: row.judge,
     ruling: row.ruling as Ruling | null,
     verdict: sentenceOnly(row.verdict as Verdict | null),

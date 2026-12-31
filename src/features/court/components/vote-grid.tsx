@@ -54,7 +54,7 @@ export function VoteGrid({ names, onVote, busy, cta = 'Cast my final vote', note
           testID={`vote-${c.replace('_', '-')}`}
           accessibilityRole="radio"
           accessibilityState={{ checked: picked === c }}
-          accessibilityLabel={choiceLabel(c, names)}
+          accessibilityLabel={label(c, names)}
           isDisabled={busy}
           onPress={() => setPicked(c)}>
           <View

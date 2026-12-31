@@ -66,6 +66,8 @@ export interface CourtCase {
   rebuttalB: string | null;
   rebuttalEndsAt: string | null;
   canRebut: boolean;
+  /** Missing on cases saved to the phone before this existed. */
+  info?: CaseInfo;
   sides: Sides;
   judge: Judge;
   ruling: Ruling | null;
@@ -164,7 +166,26 @@ export interface Notices {
 }
 
 /** Something new on a case that Home should point out. */
-export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled' | 'made_up';
+export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled' | 'made_up' | 'needs_info';
+
+export type Need = 'start' | 'proof' | 'often' | 'agreed';
+
+export interface AddedDetail {
+  side: 'a' | 'b';
+  text: string;
+  at: string;
+}
+
+/** Jurors saying something is missing, and what the two sides added since. */
+export interface CaseInfo {
+  canAsk: boolean;
+  asked: boolean;
+  /** Only the two sides see what was asked for. */
+  needs: Record<Need, number> | null;
+  details: AddedDetail[];
+  canAdd: boolean;
+  left: number;
+}
 
 export interface DocketEntry {
   id: string;

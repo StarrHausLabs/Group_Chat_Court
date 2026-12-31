@@ -291,6 +291,36 @@ export const storyFlags = apiSchema.table(
   (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('story_flags_user_idx').on(t.user_id) }),
 );
 
+// "Something's missing": a juror asks both sides for more info before voting. One per juror per case.
+export const infoRequests = apiSchema.table(
+  'info_requests',
+  {
+    case_id: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    user_id: text('user_id').notNull(),
+    need: text('need').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.case_id, t.user_id] }), userIdx: index('info_requests_user_idx').on(t.user_id) }),
+);
+
+// What a side added while voting was open. Kept apart from the case, whose story and evidence never change.
+export const caseDetails = apiSchema.table(
+  'case_details',
+  {
+    id: text('id').primaryKey(),
+    case_id: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    user_id: text('user_id').notNull(),
+    side: text('side').notNull(),
+    text: text('text').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ caseIdx: index('case_details_case_idx').on(t.case_id), userIdx: index('case_details_user_idx').on(t.user_id) }),
+);
+
 // A Court Pass opens every judge, theme and card style for a while: from an ad, a streak or a top-3 week.
 // `ref` names what earned it, so the same thing never pays out twice.
 export const courtPasses = apiSchema.table(

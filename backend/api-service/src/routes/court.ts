@@ -25,9 +25,10 @@ import { STORE_DOWN } from './judges'
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
 import { canFlagStory, canVote, deviceOf, flagCount, flagsNeeded, needsEmail, rememberDevice, suspect } from '../court/integrity'
+import { DETAIL_MAX, asksOf, detailsLeft, detailsOf, isFirstAsk, isNeed, withDetails } from '../court/info'
 import { allTime, usernameOf } from '../court/rewards'
 import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
-import { dropPushes, planPushes, prefsOf, pushFiler, pushVerdictNow, PUSH_KINDS } from '../court/push'
+import { dropPushes, planPushes, prefsOf, pushFiler, pushInfo, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
   CHOICES,
@@ -70,7 +71,7 @@ import {
   votes,
 } from '../db/schema'
 import { NewlyAiError } from '../platform/ai'
-import { aiConsents, accountDevices, storyFlags, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases, pushPrefs } from '../db/schema'
+import { aiConsents, accountDevices, caseDetails, infoRequests, storyFlags, accountStatus, modAppeals, modItems, modLog, statements, statementAgrees, strikes, adUnlocks, removeAdsPurchases, pushPrefs } from '../db/schema'
 import { flipStats } from '../court/cases'
 import { AI_PROVIDER, OWNER_EMAIL } from '../court/rules'
 import { HELD, accountHold, alertOwner, flag, log, newID, pauseCase, refusalBody, screen, turnsSerious, type Field } from '../court/safety'
@@ -708,6 +709,61 @@ courtRoutes.post('/court/cases/:id/rebuttal', async (c) => {
   return c.json({ case: await present(db, (await reload(db, row.id))!, userId) })
 })
 
+// "Something's missing: need more info." It isn't a vote: the juror can still cast one whenever they like.
+courtRoutes.post('/court/cases/:id/ask-info', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row) return c.json(SEALED, 404)
+  if (!row.author_id || isSide(row, userId)) return c.json({ error: 'forbidden', message: 'You can’t ask for more info on this case.' }, 403)
+  if (row.paused) return c.json(PAUSED, 409)
+  if (!row.opened_at || row.ruling || isClosed(row.closes_at)) return c.json({ error: 'closed', message: 'Voting isn’t open on this case.' }, 409)
+  const { need } = await readBody(c)
+  if (!isNeed(need)) return c.json({ error: 'invalid', message: 'Pick what’s missing.' }, 400)
+  const email = await needsEmail(db, userId)
+  if (email) return c.json(email.body, email.status)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  const [voted] = await db.select({ id: votes.user_id }).from(votes).where(and(eq(votes.case_id, row.id), eq(votes.user_id, userId)))
+  if (voted) return c.json({ error: 'voted', message: 'You already voted on this case.' }, 409)
+  const [added] = await db.insert(infoRequests).values({ case_id: row.id, user_id: userId, need }).onConflictDoNothing().returning({ id: infoRequests.case_id })
+  if (added && isFirstAsk(await asksOf(db, row.id), await detailsOf(db, row.id))) {
+    await db.update(cases).set({ author_notice: 'needs_info' }).where(and(eq(cases.id, row.id), isNull(cases.author_notice)))
+    await pushInfo(c, db, row, 'needs_info', [row.author_id, row.defendant_id])
+  }
+  return c.json({ case: await present(db, (await reload(db, row.id))!, userId) })
+})
+
+// A side adds what jurors said was missing. Nothing already on the case changes.
+courtRoutes.post('/court/cases/:id/add-info', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row || !isSide(row, userId)) return c.json(SEALED, 404)
+  if (row.paused) return c.json(PAUSED, 409)
+  if (!row.opened_at || row.ruling || isClosed(row.closes_at)) return c.json({ error: 'closed', message: 'Voting isn’t open on this case.' }, 409)
+  const side = row.author_id === userId ? 'a' : 'b'
+  if (detailsLeft(await detailsOf(db, row.id), side) === 0) return c.json({ error: 'limit', message: 'You’ve added all you can to this case.' }, 409)
+  const body = await readBody(c)
+  const text = clean(body.text, DETAIL_MAX)
+  if (!text) return c.json({ error: 'invalid', message: 'Write the missing details first.' }, 400)
+  if (row.is_public && hasContactInfo(text)) return c.json(CONTACT_INFO, 400)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
+  const checked = await screen(c, db, userId, { kind: 'evidence', caseID: row.id, fields: [{ label: 'added details', text }] })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, checked.check.reason, true)
+    return c.json(refusalBody(checked.refusal!), 400)
+  }
+  if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Added details held: ${checked.check.reason}`)
+  await db.insert(caseDetails).values({ id: newID(), case_id: row.id, user_id: userId, side, text })
+  const now = (await reload(db, row.id))!
+  const voted = new Set((await db.select({ id: votes.user_id }).from(votes).where(eq(votes.case_id, row.id))).map((v) => v.id))
+  await pushInfo(c, db, now, 'more_info', (await asksOf(db, row.id)).map((a) => a.user_id).filter((id) => !voted.has(id)))
+  return c.json({ case: await present(db, now, userId) })
+})
+
 // The other side declined or ran out of time, and the filer goes on alone.
 courtRoutes.post('/court/cases/:id/continue', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
@@ -748,7 +804,7 @@ courtRoutes.post('/court/cases/:id/verdict', async (c) => {
     const scale = (await caseStamps(db, [row])).get(row.id)?.scale ?? 'molehill'
     const counts = (await visibleTallies(db, [row.id], userId)).get(row.id)
     if (!counts) return c.json({ case: await present(db, row, userId) })
-    const { sentence, serious } = await writeSentence(c.env, userId, sentencingCase(row, scale, counts))
+    const { sentence, serious } = await writeSentence(c.env, userId, sentencingCase(await withDetails(db, row), scale, counts))
     const first: Verdict = serious ? { sentence, serious } : { sentence, scale }
     // Two people can ask at once: the first sentence saved stands for both.
     await db
@@ -820,7 +876,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   if (!row) return c.json(SEALED, 404)
   const id = row.id
   const reason = clean((await readBody(c)).reason, 300) || null
-  const evidence = (row.evidence as { text: string }[]).map((e) => e.text).join('\n')
+  const evidence = ((await withDetails(db, row)).evidence as { text: string }[]).map((e) => e.text).join('\n')
   const result = await reviewReport(c, db, {
     reporterID: userId,
     caseID: id,
@@ -1020,6 +1076,8 @@ courtRoutes.delete('/court/me', async (c) => {
   await db.delete(jurorProfiles).where(eq(jurorProfiles.user_id, userId))
   await db.delete(courtPasses).where(eq(courtPasses.user_id, userId))
   await db.delete(storyFlags).where(eq(storyFlags.user_id, userId))
+  await db.delete(infoRequests).where(eq(infoRequests.user_id, userId))
+  await db.delete(caseDetails).where(eq(caseDetails.user_id, userId))
   await db.delete(accountDevices).where(eq(accountDevices.user_id, userId))
   await db.delete(judgePurchases).where(eq(judgePurchases.user_id, userId))
   await db.delete(blocks).where(or(eq(blocks.user_id, userId), eq(blocks.blocked_id, userId)))

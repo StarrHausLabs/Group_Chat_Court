@@ -22,6 +22,8 @@ const HEADINGS = {
   declined: 'Your summons was declined',
   private: 'The other side asked to keep it private',
   made_up: 'Your case left public view',
+  needs_info: 'Jurors need more info',
+  more_info: 'More info was added',
 }
 
 const BODIES: Record<keyof typeof HEADINGS, (title: string) => string> = {
@@ -31,6 +33,8 @@ const BODIES: Record<keyof typeof HEADINGS, (title: string) => string> = {
   declined: (title) => `“${title}” Cancel it, or go on with one side.`,
   private: (title) => `“${title}” Your case can’t be made public now.`,
   made_up: (title) => `Jurors thought “${title}” was made up. You still have it, and friends can still join.`,
+  needs_info: (title) => `“${title}” Something’s missing. Add details before voting ends.`,
+  more_info: (title) => `“${title}” See what’s new, then vote.`,
 }
 
 interface Message {
@@ -191,4 +195,13 @@ export async function pushVerdictNow(c: Context<HonoEnv>, db: DB, caseID: string
   const off = await db.select({ id: pushPrefs.user_id }).from(pushPrefs).where(and(inArray(pushPrefs.user_id, everyone), eq(pushPrefs.verdict, false)))
   const muted = new Set(off.map((o) => o.id))
   later(c, deliver(c.env, { users: everyone.filter((id) => !muted.has(id)), what: 'verdict', caseID, title: row.title }).then(() => undefined))
+}
+
+/** Jurors want more info, or a side just added some. Follows the same switch as "the other side has answered". */
+export async function pushInfo(c: Context<HonoEnv>, db: DB, row: { id: string; title: string; paused: boolean }, what: 'needs_info' | 'more_info', to: (string | null)[]): Promise<void> {
+  const everyone = [...new Set(to)].filter((id): id is string => Boolean(id))
+  if (row.paused || !everyone.length) return
+  const off = await db.select({ id: pushPrefs.user_id }).from(pushPrefs).where(and(inArray(pushPrefs.user_id, everyone), eq(pushPrefs.answered, false)))
+  const muted = new Set(off.map((o) => o.id))
+  later(c, deliver(c.env, { users: everyone.filter((id) => !muted.has(id)), what, caseID: row.id, title: row.title }).then(() => undefined))
 }

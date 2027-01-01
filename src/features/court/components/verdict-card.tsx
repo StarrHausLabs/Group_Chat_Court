@@ -103,7 +103,7 @@ export function VerdictCard({ courtCase: c, ruling, animate }: VerdictCardProps)
         {blamed ? <InitialDisc name={blamed} tone={ruling === 'side_a' ? 'gold' : 'violet'} size="lg" /> : null}
         <Text
           className={cn('text-center font-display', guilty ? 'text-7xl text-gold' : 'text-5xl text-foreground')}
-          style={guilty ? { textShadowColor: Court.gold, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : undefined}
+          style={guilty && !Court.light ? { textShadowColor: Court.gold, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : undefined}
           adjustsFontSizeToFit
           numberOfLines={1}>
           {RULING_STAMP[ruling]}

@@ -21,6 +21,7 @@ function seed() {
     loadFlips: nothing,
     loadNotices: nothing,
     loadAvatar: nothing,
+    setOwnedJudges: () => {},
     cases: sceneCases(),
     dailyID: 'scene-daily',
     docket: [],

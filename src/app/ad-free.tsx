@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Button } from 'heroui-native';
-import { Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ListRow } from '@/components/list-row';
@@ -11,11 +11,7 @@ import { Text } from '@/components/text';
 import { useAdFreeScreen } from '@/features/ads/hooks/use-ad-free-screen';
 import { SerifText } from '@/features/court/components/serif-text';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
-
-const HOW_TO_CANCEL =
-  Platform.OS === 'android'
-    ? 'Google Play > your profile > Payments & subscriptions > Subscriptions'
-    : 'Settings > your name > Subscriptions';
+import { CANCEL_PATH } from '@/lib/store-name';
 
 export default function AdFreeScreen() {
   const Court = useCourtColors();
@@ -58,7 +54,7 @@ export default function AdFreeScreen() {
         ) : null}
         {!s.active && !s.price ? <Text className="text-base text-muted">Ad-Free isn’t available in the store right now.</Text> : null}
         <Text className="text-sm leading-5 text-muted">
-          {`Renews every month until canceled. Cancel anytime in ${HOW_TO_CANCEL}. Ad-Free stays on until the end of the month you paid for. Deleting the app or your account doesn’t cancel it.`}
+          {`Renews every month until canceled. Cancel anytime ${CANCEL_PATH}. Ad-Free stays on until the end of the month you paid for. Deleting the app or your account doesn’t cancel it.`}
         </Text>
         {s.message ? <Text className="text-sm text-foreground">{s.message}</Text> : null}
       </View>

@@ -1,16 +1,12 @@
 // @newly-subscriptions
 import { useEffect, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
 import Purchases from 'react-native-purchases';
 
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { purchaseProblem } from '@/features/purchases/utils/purchase-problem';
 import { hasAdFree, purchasesReady } from '@/lib/purchases';
-
-const MANAGE = Platform.select({
-  android: 'https://play.google.com/store/account/subscriptions',
-  default: 'https://apps.apple.com/account/subscriptions',
-});
+import { MANAGE_SUBSCRIPTIONS_URL } from '@/lib/store-name';
 
 const cancelled = (e: unknown) => (e as { userCancelled?: boolean }).userCancelled === true;
 
@@ -55,7 +51,7 @@ export function useAdFreeScreen() {
     }
   };
 
-  const manage = () => Linking.openURL(MANAGE).catch(() => setMessage('Your subscriptions couldn’t be opened. Find them in your store settings.'));
+  const manage = () => Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => setMessage('Your subscriptions couldn’t be opened. Find them in your store settings.'));
 
   return { active, price: product?.priceString ?? null, busy, message, subscribe, restore, manage };
 }

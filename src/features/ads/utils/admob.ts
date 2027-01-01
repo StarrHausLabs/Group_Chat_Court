@@ -112,7 +112,7 @@ async function prepare(): Promise<Prepared> {
   }
   await ads.default().setRequestConfiguration({ maxAdContentRating: ads.MaxAdContentRating.G, tagForChildDirectedTreatment: false });
   await ads.default().initialize();
-  // Android has no TestFlight: a release build is one that came from Google Play, or is headed there.
+  // Android has no TestFlight: a release build is one that came from the store, or is headed there.
   return { canRequest: true, personalized, realAds: Platform.OS === 'android' ? !__DEV__ : await isAppStoreCopy() };
 }
 

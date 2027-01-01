@@ -17,7 +17,7 @@ export const ALL_ACCESS = 'all_access';
 
 let configured = false;
 
-// The products aren't in App Store Connect or Google Play yet. The app already handles that, so
+// The products aren't in either store yet. The app already handles that, so
 // RevenueCat's own message about it is logged quietly instead of covering the app in development.
 const STORE_NOT_SET_UP = /None of the products registered in the RevenueCat dashboard|no products registered in the RevenueCat dashboard/i;
 

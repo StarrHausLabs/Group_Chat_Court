@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import Purchases, { PRODUCT_CATEGORY, type PurchasesStoreProduct } from 'react-native-purchases';
 
 import { applyPurchases, refreshJudges } from '@/features/purchases/utils/apply-purchases';
+import { purchaseProblem } from '@/features/purchases/utils/purchase-problem';
 import { purchasesReady } from '@/lib/purchases';
 
 const cancelled = (e: unknown) => (e as { userCancelled?: boolean }).userCancelled === true;
 const pending = (e: unknown) => (e as { code?: unknown }).code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR;
-const text = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+/** Apple can take the payment before the purchase is confirmed, so this never says nobody was charged. */
+const UNFINISHED = 'This purchase couldn’t be finished. If you were charged, tap Restore purchases in Profile in a few minutes.';
 
 /** Prices, buying and restoring for every one-time purchase in the app, all through RevenueCat. */
 export function usePurchases(productIDs: string[] = []) {
@@ -54,7 +56,7 @@ export function usePurchases(productIDs: string[] = []) {
       return true;
     } catch (e) {
       if (pending(e)) setMessage('Your purchase is waiting for approval. It arrives once it goes through.');
-      else if (!cancelled(e)) setMessage(text(e, 'The purchase didn’t go through. You weren’t charged.'));
+      else if (!cancelled(e)) setMessage(purchaseProblem(e, UNFINISHED));
       return false;
     } finally {
       setBusy(null);
@@ -72,7 +74,7 @@ export function usePurchases(productIDs: string[] = []) {
       await refreshJudges();
       setMessage(Object.keys(info.entitlements.active).length ? 'Your purchases are restored.' : 'There are no purchases to restore on this store account.');
     } catch (e) {
-      setMessage(text(e, 'Your purchases couldn’t be restored. Try again.'));
+      setMessage(purchaseProblem(e, 'Your purchases couldn’t be restored. Try again.'));
     } finally {
       setBusy(null);
     }

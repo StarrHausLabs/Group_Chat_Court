@@ -4,6 +4,7 @@ import { Linking, Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
+import { purchaseProblem } from '@/features/purchases/utils/purchase-problem';
 import { hasAdFree, purchasesReady } from '@/lib/purchases';
 
 const MANAGE = Platform.select({
@@ -12,7 +13,6 @@ const MANAGE = Platform.select({
 });
 
 const cancelled = (e: unknown) => (e as { userCancelled?: boolean }).userCancelled === true;
-const text = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 export function useAdFreeScreen() {
   const active = useAdFreeStore((s) => s.active);
@@ -34,7 +34,7 @@ export function useAdFreeScreen() {
       useAdFreeStore.getState().setActive(on);
       if (!on) setMessage('Your subscription is waiting for approval. Ads go once it goes through.');
     } catch (e) {
-      if (!cancelled(e)) setMessage(text(e, 'The subscription didn’t go through. You weren’t charged.'));
+      if (!cancelled(e)) setMessage(purchaseProblem(e, 'The subscription couldn’t be finished. If you were charged, tap Restore in a few minutes.'));
     } finally {
       setBusy(null);
     }
@@ -49,7 +49,7 @@ export function useAdFreeScreen() {
       useAdFreeStore.getState().setActive(on);
       setMessage(on ? 'Ad-Free is back on.' : 'There is no active Ad-Free subscription on this store account.');
     } catch (e) {
-      setMessage(text(e, 'Your subscription couldn’t be restored. Try again.'));
+      setMessage(purchaseProblem(e, 'Your subscription couldn’t be restored. Try again.'));
     } finally {
       setBusy(null);
     }

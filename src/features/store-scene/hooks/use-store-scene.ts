@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LogBox } from 'react-native';
 
 import { useCourtStore } from '@/features/court/store/court-store';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
@@ -41,6 +42,7 @@ export function useStoreScene(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!__DEV__) return;
+    LogBox.ignoreAllLogs();
     seed();
     setReady(true);
   }, []);

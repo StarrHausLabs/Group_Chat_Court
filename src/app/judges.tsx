@@ -40,7 +40,7 @@ export default function JudgesScreen() {
     <KeyboardAwareScrollView bottomOffset={160} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 gap-1">
-          <SerifText className="text-5xl text-gold">Pick your judge</SerifText>
+          <SerifText className="text-5xl leading-tight text-gold">Pick your judge</SerifText>
           <Text className="text-base text-muted">Same case, very different attitude. Hear each one before you buy.</Text>
         </View>
         <Pressable

@@ -31,7 +31,7 @@ export default function AvatarScreen() {
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-6 pb-safe-offset-4 gap-6">
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 gap-1">
-          <SerifText className="text-5xl text-gold">Your juror</SerifText>
+          <SerifText className="text-5xl leading-tight text-gold">Your juror</SerifText>
           <Text className="text-base text-muted">Build a face for the leaderboard. Free, and no photos.</Text>
         </View>
         <Pressable

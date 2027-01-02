@@ -48,7 +48,7 @@ export function HowItWorks({ cta, onDone }: { cta: string; onDone: () => void })
       </View>
       <ScrollView key={page.key} testID={`walkthrough-${page.key}`} className="flex-1" contentContainerClassName="px-5 pt-2 pb-6 gap-6">
         <View className="gap-2">
-          <SerifText className="text-5xl text-gold" accessibilityRole="header">
+          <SerifText className="text-5xl leading-tight text-gold" accessibilityRole="header">
             {page.title}
           </SerifText>
           <Text className="text-base leading-6 text-muted">{page.intro}</Text>

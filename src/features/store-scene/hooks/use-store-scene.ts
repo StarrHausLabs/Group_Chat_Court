@@ -37,7 +37,7 @@ function seed() {
   useExtrasStore.setState({ reset: () => {}, loadStories: nothing, loadWeekJudge: nothing, setWeekJudge: () => {}, theme: null, weekJudge: null, aftermaths: [], divide: null, months: {}, monthSeen: null });
   useRewardsStore.setState({ reset: () => {}, load: nothing, loadWeek: nothing, rewards: sceneRewards(), week: sceneWeek() });
   useUsernameStore.setState({ reset: () => {}, load: nothing, name: 'WaffleDocket', listed: true, status: 'set' });
-  useStyleStore.setState({ theme: 'classic', courtHours: 'day', cardLook: 'classic', preview: null });
+  useStyleStore.setState({ theme: 'classic', courtHours: 'day', cardLook: 'classic', preview: null, previewEnds: null, previewOver: null });
 }
 
 export function useStoreScene(): boolean {

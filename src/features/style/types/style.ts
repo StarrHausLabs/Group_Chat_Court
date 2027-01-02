@@ -21,6 +21,12 @@ export interface StyleState {
   cardLook: CardLook;
   /** A theme being tried for free. Never saved, so a relaunch always ends it. */
   preview: AppTheme | null;
+  /** When the preview runs out, in milliseconds. */
+  previewEnds: number | null;
+  /** The theme whose time just ran out, until they buy it or say no thanks. */
+  previewOver: AppTheme | null;
+  /** The day each theme was last tried, so it's once a day. */
+  tried: Partial<Record<AppTheme, string>>;
   /** The last ownership RevenueCat reported, so a paid look still shows offline. */
   owned: StyleProductID[];
   /** Bought All Access: every judge, theme and card style. */
@@ -28,6 +34,9 @@ export interface StyleState {
   setTheme: (theme: AppTheme) => void;
   setCourtHours: (hours: CourtHours) => void;
   setCardLook: (look: CardLook) => void;
-  setPreview: (theme: AppTheme | null) => void;
+  /** Starts a free try, unless this theme already had one today. */
+  startPreview: (theme: AppTheme) => void;
+  /** `timeUp` keeps the offer to buy on screen. */
+  endPreview: (timeUp?: boolean) => void;
   setOwned: (owned: StyleProductID[], allAccess: boolean) => void;
 }

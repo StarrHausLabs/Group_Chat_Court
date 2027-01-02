@@ -6,14 +6,16 @@ import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { AppTheme, CardLook, StyleItem } from '@/features/style/types/style';
 import { CARD_LOOKS, PAID_THEMES, STYLE_PRODUCT_IDS, inStore, isOwned } from '@/features/style/utils/catalog';
+import { today } from '@/features/style/utils/preview';
 import { ALL_ACCESS } from '@/lib/purchases';
 
-/** The Style Shop: try a theme free across the whole app, buy it, or switch to one you own. */
+/** The Style Shop: try a theme free for two minutes, buy it, or switch to one you own. */
 export function useStyleShopScreen() {
   const shop = usePurchases([ALL_ACCESS, ...STYLE_PRODUCT_IDS]);
   const owned = useOwnedStyles();
   const theme = useStyleStore((s) => s.theme);
   const preview = useStyleStore((s) => s.preview);
+  const tried = useStyleStore((s) => s.tried);
   const cardLook = useStyleStore((s) => s.cardLook);
 
   const owns = (item: StyleItem<string>) => isOwned(item, owned);
@@ -26,9 +28,11 @@ export function useStyleShopScreen() {
     return shop.loaded ? 'Not in the store yet' : 'Loading price…';
   };
 
+  const triedToday = (id: AppTheme) => tried[id] === today();
+
   const tryTheme = (id: AppTheme) => {
     pressHaptic();
-    useStyleStore.getState().setPreview(id);
+    useStyleStore.getState().startPreview(id);
     router.back();
   };
   const useTheme = (id: AppTheme) => {
@@ -54,5 +58,5 @@ export function useStyleShopScreen() {
     void shop.restore();
   };
 
-  return { shop, theme, preview, cardLook, looks, themes, owns, priceLabel, tryTheme, useTheme, useLook, buyTheme, buyLook, restore };
+  return { shop, theme, preview, cardLook, looks, themes, owns, priceLabel, triedToday, tryTheme, useTheme, useLook, buyTheme, buyLook, restore };
 }

@@ -33,7 +33,7 @@ export default function StyleShopScreen() {
           <Text testID="style-shop-title" className="text-3xl font-bold text-foreground">
             Style Shop
           </Text>
-          <Text className="text-base leading-6 text-muted">One-time purchases. Try any theme free across the whole app before you buy.</Text>
+          <Text className="text-base leading-6 text-muted">One-time purchases. Try each theme free for 2 minutes a day before you buy.</Text>
         </View>
 
         <CourtPassCard />
@@ -86,8 +86,8 @@ export default function StyleShopScreen() {
                       </Button>
                     ) : (
                       <>
-                        <Button testID={`theme-try-${t.id}`} size="sm" variant="secondary" isDisabled={trying} onPress={() => s.tryTheme(t.id)}>
-                          {trying ? 'Trying now' : 'Try it free'}
+                        <Button testID={`theme-try-${t.id}`} size="sm" variant="secondary" isDisabled={trying || s.triedToday(t.id)} onPress={() => s.tryTheme(t.id)}>
+                          {trying ? 'Trying now' : s.triedToday(t.id) ? 'Tried today' : 'Try it free'}
                         </Button>
                         <Button
                           testID={`theme-buy-${t.id}`}

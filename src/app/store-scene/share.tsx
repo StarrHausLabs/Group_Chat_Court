@@ -1,17 +1,19 @@
-import { useWindowDimensions, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
+import { SharePanel } from '@/features/court/components/share-panel';
+import { useShareCase } from '@/features/court/hooks/use-share-case';
 import { StoreScene } from '@/features/store-scene/components/store-scene';
 import { sceneCases } from '@/features/store-scene/utils/scene-data';
-import { CardPreview } from '@/features/style/components/card-preview';
-import { CARD_WIDTH } from '@/features/style/components/look-frame';
 
+/** The real share panel from a closed case, opened right at the card. */
 export default function ShareScene() {
-  const { width } = useWindowDimensions();
+  const courtCase = sceneCases()['scene-verdict'];
+  const sharing = useShareCase(courtCase);
   return (
     <StoreScene>
-      <View className="flex-1 items-center justify-center bg-background pt-safe pb-safe">
-        <CardPreview courtCase={sceneCases()['scene-verdict']} now={Date.now()} look="classic" scale={(width - 40) / CARD_WIDTH} />
-      </View>
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-4 pb-safe-offset-4 gap-6">
+        <SharePanel sharing={sharing} courtCase={courtCase} now={Date.now()} />
+      </ScrollView>
     </StoreScene>
   );
 }

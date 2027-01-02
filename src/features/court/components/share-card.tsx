@@ -44,6 +44,10 @@ const TITLE = {
   tabloid: 'text-center font-black text-2xl uppercase leading-8 text-foreground',
   news: 'text-center font-black text-3xl leading-9 text-foreground',
   movie: 'text-center text-3xl leading-8 text-foreground',
+  comic: 'text-center font-black text-3xl leading-9 text-foreground',
+  receipt: 'text-center font-black text-2xl uppercase leading-8 text-foreground',
+  arcade: 'text-center font-black text-2xl uppercase leading-8 text-foreground',
+  casefile: 'text-center text-3xl leading-8 text-foreground',
 } as const;
 
 interface ShareCardFaceProps {
@@ -63,7 +67,7 @@ export function ShareCardFace({ courtCase: c, now, look, frameRef, testID }: Sha
   const pct = ruling && ruling !== 'hung' && c.counts && c.total ? share(c.counts, c.total, ruling) : null;
   const flipped = flipLine(c);
   const glow = guilty && !colors.light ? { textShadowColor: colors.gold, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : undefined;
-  const Title = look === 'classic' || look === 'movie' ? SerifText : Text;
+  const Title = look === 'classic' || look === 'movie' || look === 'casefile' ? SerifText : Text;
 
   return (
     <LookFrame look={look} frameRef={frameRef} testID={testID}>

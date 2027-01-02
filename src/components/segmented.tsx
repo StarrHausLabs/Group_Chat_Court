@@ -22,13 +22,15 @@ type SegmentedProps<T extends string> = {
  *     value={mode} onChange={setMode} />
  */
 export function Segmented<T extends string>({ values, value, onChange, labels }: SegmentedProps<T>) {
-  const accent = useCourtColors().goldFill;
+  const colors = useCourtColors();
   const selectedIndex = Math.max(0, values.indexOf(value));
   return (
     <SegmentedControl
       values={(labels ?? values) as string[]}
       selectedIndex={selectedIndex}
-      tintColor={accent}
+      tintColor={colors.goldFill}
+      // A theme can be light while the phone is dark, and the native labels would follow the phone.
+      appearance={colors.light ? 'light' : 'dark'}
       onChange={(e) => {
         const i = e.nativeEvent.selectedSegmentIndex;
         if (values[i] !== undefined) onChange(values[i]);

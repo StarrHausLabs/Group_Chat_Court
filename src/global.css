@@ -26,7 +26,7 @@
  * can't be read as text on cream, so gold has two values: --gold for text, lines and icons, and
  * --gold-fill (--accent-fill for buttons) behind dark text. Day is the only set where they differ.
  * The Style Shop adds
- * three app themes (drama, midnight, soft), each with a day and a night version, and three share-card looks (tabloid, news, movie),
+ * three app themes (drama, midnight, soft), each with a day and a night version, and seven share-card looks (tabloid, news, movie, comic, receipt, arcade, casefile),
  * each with the full token set. "gold" is always side A and "violet" side B, whatever the hue. */
 @layer theme {
   :root {
@@ -513,6 +513,182 @@
       --violet-ink: #f7ecd3;
       --violet-deep: #cfdcd8;
       --violet-mid: #e3ebe4;
+    }
+    @variant comic {
+      --surface-foreground: #111111;
+      --surface-secondary-foreground: #111111;
+      --overlay: #ffffff;
+      --overlay-foreground: #111111;
+      --default: #fff1a8;
+      --default-foreground: #111111;
+      --field-background: #ffffff;
+      --field-foreground: #111111;
+      --segment: #ffe15c;
+      --segment-foreground: #111111;
+      --separator: #111111;
+      --rule: #111111;
+      --paper: #ffffff;
+      --plain: #fff1a8;
+      --guilty: #c4002f;
+      --danger-foreground: #ffffff;
+      --success-foreground: #ffffff;
+      --bronze: #c98a5a;
+      --background: #7fd8ff;
+      --foreground: #111111;
+      --surface: #ffffff;
+      --surface-secondary: #fff1a8;
+      --surface-tertiary: #ffe15c;
+      --muted: #27404c;
+      --accent: #ffd60a;
+      --accent-fill: #ffd60a;
+      --accent-foreground: #111111;
+      --field-placeholder: #27404c;
+      --border: #111111;
+      --danger: #e3173e;
+      --success: #0b7a3b;
+      --innocent: #27404c;
+      --split: #1f2f38;
+      --plain-ink: #1f2f38;
+      --gold: #c4002f;
+      --gold-fill: #c4002f;
+      --gold-ink: #ffffff;
+      --gold-deep: #ffd3dc;
+      --violet: #4a1fb8;
+      --violet-ink: #ffffff;
+      --violet-deep: #ddd3ff;
+      --violet-mid: #f0ebff;
+    }
+    @variant receipt {
+      --surface-foreground: #1c1b19;
+      --surface-secondary-foreground: #1c1b19;
+      --overlay: #fffdf6;
+      --overlay-foreground: #1c1b19;
+      --default: #f1ece0;
+      --default-foreground: #1c1b19;
+      --field-background: #fffdf6;
+      --field-foreground: #1c1b19;
+      --segment: #e4ddcc;
+      --segment-foreground: #1c1b19;
+      --separator: #1c1b19;
+      --rule: #1c1b19;
+      --paper: #fffdf6;
+      --plain: #f1ece0;
+      --guilty: #a8201a;
+      --danger-foreground: #fffdf6;
+      --success-foreground: #fffdf6;
+      --bronze: #c98a5a;
+      --background: #b9b2a5;
+      --foreground: #1c1b19;
+      --surface: #fffdf6;
+      --surface-secondary: #f1ece0;
+      --surface-tertiary: #e4ddcc;
+      --muted: #57534b;
+      --accent: #1c1b19;
+      --accent-fill: #1c1b19;
+      --accent-foreground: #fffdf6;
+      --field-placeholder: #57534b;
+      --border: #1c1b19;
+      --danger: #a8201a;
+      --success: #2f6b34;
+      --innocent: #57534b;
+      --split: #35322d;
+      --plain-ink: #35322d;
+      --gold: #a8201a;
+      --gold-fill: #a8201a;
+      --gold-ink: #fffdf6;
+      --gold-deep: #f3d9d4;
+      --violet: #1b4a8a;
+      --violet-ink: #fffdf6;
+      --violet-deep: #d5e1f2;
+      --violet-mid: #ebf1f9;
+    }
+    @variant arcade {
+      --surface-foreground: #ffffff;
+      --surface-secondary-foreground: #ffffff;
+      --overlay: #1e0d47;
+      --overlay-foreground: #ffffff;
+      --default: #2a1560;
+      --default-foreground: #ffffff;
+      --field-background: #1e0d47;
+      --field-foreground: #ffffff;
+      --segment: #37207a;
+      --segment-foreground: #ffffff;
+      --separator: #5b3bb5;
+      --rule: #5b3bb5;
+      --paper: #1e0d47;
+      --plain: #2a1560;
+      --guilty: #ffe14d;
+      --danger-foreground: #12062e;
+      --success-foreground: #12062e;
+      --bronze: #c98a5a;
+      --background: #12062e;
+      --foreground: #ffffff;
+      --surface: #1e0d47;
+      --surface-secondary: #2a1560;
+      --surface-tertiary: #37207a;
+      --muted: #c3b5ee;
+      --accent: #39ff9c;
+      --accent-fill: #39ff9c;
+      --accent-foreground: #12062e;
+      --field-placeholder: #c3b5ee;
+      --border: #5b3bb5;
+      --danger: #ff3b6b;
+      --success: #39ff9c;
+      --innocent: #c3b5ee;
+      --split: #ddd3ff;
+      --plain-ink: #ddd3ff;
+      --gold: #ffe14d;
+      --gold-fill: #ffe14d;
+      --gold-ink: #12062e;
+      --gold-deep: #4a3d10;
+      --violet: #ff6ad5;
+      --violet-ink: #12062e;
+      --violet-deep: #4c1550;
+      --violet-mid: #6b1f70;
+    }
+    @variant casefile {
+      --surface-foreground: #2a2118;
+      --surface-secondary-foreground: #2a2118;
+      --overlay: #fffaf0;
+      --overlay-foreground: #2a2118;
+      --default: #f3e6c8;
+      --default-foreground: #2a2118;
+      --field-background: #fffaf0;
+      --field-foreground: #2a2118;
+      --segment: #ead6ab;
+      --segment-foreground: #2a2118;
+      --separator: #8a6a38;
+      --rule: #8a6a38;
+      --paper: #fffaf0;
+      --plain: #f3e6c8;
+      --guilty: #a3241b;
+      --danger-foreground: #fffaf0;
+      --success-foreground: #fffaf0;
+      --bronze: #c98a5a;
+      --background: #e3c48b;
+      --foreground: #2a2118;
+      --surface: #fffaf0;
+      --surface-secondary: #f3e6c8;
+      --surface-tertiary: #ead6ab;
+      --muted: #5c4c38;
+      --accent: #a3241b;
+      --accent-fill: #a3241b;
+      --accent-foreground: #fffaf0;
+      --field-placeholder: #5c4c38;
+      --border: #8a6a38;
+      --danger: #a3241b;
+      --success: #3d6b2e;
+      --innocent: #5c4c38;
+      --split: #3d3022;
+      --plain-ink: #3d3022;
+      --gold: #a3241b;
+      --gold-fill: #a3241b;
+      --gold-ink: #fffaf0;
+      --gold-deep: #f1d5ca;
+      --violet: #1f4e79;
+      --violet-ink: #fffaf0;
+      --violet-deep: #d3dfeb;
+      --violet-mid: #e8eff6;
     }
   }
 }

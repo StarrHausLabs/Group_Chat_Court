@@ -5,7 +5,7 @@ import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { AppTheme, CardLook, StyleItem } from '@/features/style/types/style';
-import { STYLE_PRODUCT_IDS, isOwned } from '@/features/style/utils/catalog';
+import { CARD_LOOKS, STYLE_PRODUCT_IDS, inStore, isOwned } from '@/features/style/utils/catalog';
 import { ALL_ACCESS } from '@/lib/purchases';
 
 /** The Style Shop: try a theme free across the whole app, buy it, or switch to one you own. */
@@ -17,6 +17,7 @@ export function useStyleShopScreen() {
   const cardLook = useStyleStore((s) => s.cardLook);
 
   const owns = (item: StyleItem<string>) => isOwned(item, owned);
+  const looks = CARD_LOOKS.filter((l) => inStore(l, owned, shop.price));
   const priceLabel = (item: StyleItem<string>) => {
     if (!item.productID) return 'Free';
     const price = shop.price(item.productID);
@@ -52,5 +53,5 @@ export function useStyleShopScreen() {
     void shop.restore();
   };
 
-  return { shop, theme, preview, cardLook, owns, priceLabel, tryTheme, useTheme, useLook, buyTheme, buyLook, restore };
+  return { shop, theme, preview, cardLook, looks, owns, priceLabel, tryTheme, useTheme, useLook, buyTheme, buyLook, restore };
 }

@@ -14,7 +14,7 @@ import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { useOwnedStyles } from '@/features/style/hooks/use-owned-styles';
 import { useStyleStore } from '@/features/style/store/style-store';
 import type { CardLook } from '@/features/style/types/style';
-import { CARD_LOOKS, isOwned } from '@/features/style/utils/catalog';
+import { CARD_LOOKS, inStore, isOwned } from '@/features/style/utils/catalog';
 import { cn } from '@/lib/cn';
 
 const LOOK_PRODUCTS = CARD_LOOKS.flatMap((l) => l.productID ?? []);
@@ -55,7 +55,7 @@ export function LookPicker({ courtCase, now }: LookPickerProps) {
     <Card>
       <SerifText className="text-lg font-semibold text-foreground">Card style</SerifText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-        {CARD_LOOKS.map((l) => {
+        {CARD_LOOKS.filter((l) => inStore(l, styles, shop.price)).map((l) => {
           const active = l.id === peek;
           const locked = !isOwned(l, styles);
           return (

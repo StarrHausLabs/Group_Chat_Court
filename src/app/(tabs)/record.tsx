@@ -1,7 +1,7 @@
 import { Button, Input } from 'heroui-native';
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Linking, RefreshControl, View } from 'react-native';
+import { Linking, Platform, RefreshControl, View } from 'react-native';
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
@@ -30,7 +30,11 @@ import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { FORM_ROOM, UsernameForm } from '@/features/username/components/username-form';
 import { useUsernameStore } from '@/features/username/store/username-store';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
+import { explain } from '@/lib/confirm';
 import { buzz } from '@/lib/haptics';
+import { openReviewPage } from '@/lib/rating';
+
+const IDEA_MAIL = `mailto:mtnvmolehillcontact@yahoo.com?subject=${encodeURIComponent('Idea for Mountain v. Molehill')}`;
 
 export default function RecordScreen() {
   const padding = useTabPadding();
@@ -231,6 +235,18 @@ export default function RecordScreen() {
           <ListRow testID="restore-all" title={shop.busy ? 'Restoring…' : 'Restore purchases'} subtitle={adFree.active || offerAdFree ? 'Judges, styles and Ad-Free' : 'Judges and styles'} onPress={shop.busy ? undefined : shop.restore} />
         </Card>
         {shop.message ? <Text className="text-sm text-muted">{shop.message}</Text> : null}
+      </Section>
+
+      <Section title="Tell us what you think">
+        <Card list>
+          {Platform.OS === 'ios' ? <ListRow testID="rate-app" title="Leave a review" subtitle="Like it or not, in the App Store" onPress={() => void openReviewPage()} /> : null}
+          <ListRow
+            testID="suggest-idea"
+            title="Suggest an idea"
+            subtitle="Email us what you’d add or change"
+            onPress={() => Linking.openURL(IDEA_MAIL).catch(() => explain('No email app found', 'Send your idea to mtnvmolehillcontact@yahoo.com.'))}
+          />
+        </Card>
       </Section>
 
       <Section title="Help">

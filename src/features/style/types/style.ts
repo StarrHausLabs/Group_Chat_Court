@@ -1,9 +1,9 @@
 export type AppTheme = 'classic' | 'drama' | 'midnight' | 'soft';
 /** Which free look is on: auto follows the phone's own light or dark setting. */
 export type CourtHours = 'auto' | 'day' | 'night';
-export type CardLook = 'classic' | 'tabloid' | 'news' | 'movie';
+export type CardLook = 'classic' | 'tabloid' | 'news' | 'movie' | 'comic' | 'receipt' | 'arcade' | 'casefile';
 
-export type StyleProductID = 'theme_drama' | 'theme_midnight' | 'theme_soft' | 'cards_tabloid' | 'cards_news' | 'cards_movie';
+export type StyleProductID = 'theme_drama' | 'theme_midnight' | 'theme_soft' | 'cards_tabloid' | 'cards_news' | 'cards_movie' | 'cards_comic' | 'cards_receipt' | 'cards_arcade' | 'cards_casefile';
 
 export interface StyleItem<T extends string> {
   id: T;

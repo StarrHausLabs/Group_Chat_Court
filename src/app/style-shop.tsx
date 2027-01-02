@@ -14,7 +14,7 @@ import { useCourtPass } from '@/features/rewards/hooks/use-court-pass';
 import { CourtHoursPicker } from '@/features/style/components/court-hours';
 import { ThemeSwatch } from '@/features/style/components/theme-swatch';
 import { useStyleShopScreen } from '@/features/style/hooks/use-style-shop-screen';
-import { CARD_LOOKS, PAID_THEMES, THEME_LOOKS } from '@/features/style/utils/catalog';
+import { PAID_THEMES, THEME_LOOKS } from '@/features/style/utils/catalog';
 import { SAMPLE_CASE } from '@/features/style/utils/sample-case';
 
 const NOW = Date.now();
@@ -40,6 +40,13 @@ export default function StyleShopScreen() {
 
         <AllAccessCard shop={s.shop} />
 
+        <Section title="Day or night">
+          <Card>
+            <Text className="text-sm leading-5 text-muted">Works with every theme, free or paid.</Text>
+            <CourtHoursPicker />
+          </Card>
+        </Section>
+
         <Section title="App themes">
           <Card>
             <View className="flex-row flex-wrap gap-3">
@@ -50,7 +57,6 @@ export default function StyleShopScreen() {
               <SerifText className="text-xl text-foreground">Day Session and Night Session</SerifText>
               <Text className="text-sm leading-5 text-muted">Cream and gold by day, black and gold at night. Always free.</Text>
             </View>
-            <CourtHoursPicker />
             {s.theme !== 'classic' || s.preview ? (
               <Button testID="theme-use-classic" size="sm" onPress={() => s.useTheme('classic')}>
                 Use the free look
@@ -102,7 +108,7 @@ export default function StyleShopScreen() {
         <Section title="Card styles">
           <Text className="text-sm leading-5 text-muted">The picture you share from a case. Sharing is always free with the Classic card.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerClassName="gap-4 px-5">
-            {CARD_LOOKS.map((l) => {
+            {s.looks.map((l) => {
               const owned = s.owns(l);
               const inUse = s.cardLook === l.id;
               return (

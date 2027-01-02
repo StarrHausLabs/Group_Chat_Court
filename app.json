@@ -8,7 +8,7 @@
     "scheme": "mountainvmolehill",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.starrhauslabs.groupchatcourt"
+      "bundleIdentifier": "com.leahbailey.thegroupchatcourt"
     },
     "android": {
       "package": "com.starrhauslabs.groupchatcourt",
@@ -112,7 +112,7 @@
     ],
     "extra": {
       "oneSignalAppId": "564a10f0-9ffc-4f7a-b610-e6f51f425221",
-      "revenueCatApiKeyIos": "appl_jxvkJDnRbtdHdjMWpACPUwxCJMv",
+      "revenueCatApiKeyIos": "appl_DTafbnfYoaIpNXjOITSWiZUWnmg",
       "revenueCatApiKeyAndroid": "goog_kQSdjQzjDEvSEdWEdoCzRJijMBj"
     },
     "experiments": {

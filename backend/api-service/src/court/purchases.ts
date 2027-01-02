@@ -8,7 +8,7 @@ import { PAID_JUDGES, PRODUCT_IDS, TRIO, TRIO_PRODUCT, liveJudges, type PaidJudg
 export const ALL_ACCESS = 'all_access'
 
 // The app's public SDK key: it ships inside the app and can only read a customer, never grant anything.
-const PUBLIC_KEY = 'appl_jxvkJDnRbtdHdjMWpACPUwxCJMv'
+const PUBLIC_KEY = 'appl_DTafbnfYoaIpNXjOITSWiZUWnmg'
 
 /** RevenueCat didn't answer, which says nothing about whether something was bought. */
 export class StoreError extends Error {

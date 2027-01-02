@@ -64,7 +64,7 @@ const SUPPORT =
 export const HELD = 'Thanks! This needs a quick look from our team before it appears. We’ll let you know in your Profile tab.'
 
 const EDIT: Partial<Record<Category, string>> = {
-  profanity: 'Strong language isn’t allowed. Mild words like “damn” are fine.',
+  profanity: 'That word’s too strong for this court. A “damn” or a “shit” is fine in a story or comment, but titles and names stay cleaner.',
   hate: 'Attacks on who someone is aren’t allowed here.',
   sexual: 'Sexual or intimate topics aren’t allowed. Keep it PG.',
   harassment: 'Name-calling, pile-ons and blackmail aren’t allowed. Describe what happened instead.',
@@ -75,7 +75,8 @@ const EDIT: Partial<Record<Category, string>> = {
 
 export const TOPIC: Category[] = ['too_serious', 'politics_religion', 'money', 'minor']
 /** Each one earns a strike against the writer. */
-const STRIKE: Category[] = ['profanity', 'hate', 'sexual', 'harassment', 'danger']
+// Swearing isn't one of them: it only has to be reworded.
+const STRIKE: Category[] = ['hate', 'sexual', 'harassment', 'danger']
 /** A strike for these pauses the account at once. */
 export const SEVERE: Category[] = ['hate', 'danger']
 /** Always hidden and sent to the owner straight away. */
@@ -131,15 +132,24 @@ const WORDS: [Category, RegExp][] = [
     'sexual',
     /\b(porn\w*|nudes?|naked pics?|dick ?pics?|send (?:me )?nudes|blow ?jobs?|hand ?jobs?|horny|boobs|tits|titties|penis|vagina|pussy|cock|cum(?:ming|shot)?|orgasm\w*|masturbat\w*|onlyfans|sexting|threesome|anal|milf|xxx|had sex|sex tape)\b/,
   ],
-  [
-    'profanity',
-    /\b(f+u+c*k+\w*|fck\w*|fuk\w*|motherf\w*|mf+er|sh[i]+t(?!ake)\w*|bullsh\w*|cunts?|whores?|sluts?|bitch\w*|biatch|skank\w*|twats?|pricks?|assholes?|dickheads?|bastards?|wankers?|stfu|gtfo)\b/,
-  ],
   ['harassment', /\b(everyone go (?:after|spam|report)|let'?s all (?:go after|spam)|dox\w*|or i(?:'ll| will) (?:post|leak|share|tell everyone)|nobody loves you|everyone hates you|you should(?:n'?t)? (?:die|exist|be alive))\b/],
 ]
 
-// Juror statements may swear. These are aimed at people, so they never pass.
-const ABUSE = /\b(cunts?|whores?|sluts?|bitch(?!ing\b)\w*|biatch|skank\w*|twats?|stfu|gtfo|(?:f+u+c*k+|fck|fuk) (?:you|u|off|him|her|them)|(?:you|he|she|they)(?:['’]?(?:re|s)| are| is) (?:an? |such an? )(?:\w+ )?(?:assholes?|dickhead|bastard|prick|wanker|piece of shit))\b/
+// Swearing is for adults, with a ceiling. Stories and comments may say "shit", "pissed" or "lazy-ass";
+// titles, usernames and the judge's sentences go on shared cards, so they stay at "damn" and below.
+const STRONG =
+  /f+u+c+k+|\bf[*#_.-]{1,3}c?k|\bf\*{2,}|\b(?:fck\w*|fuk(?:k\w*|in\w*|ed|er\w*|s)?|phuck\w*|motherf\w*|mf+er\w*|cunts?|whores?|sluts?|b(?:i+|[*#])tch\w*|biatch\w*|skank\w*|twats?|pricks?|(?:a[s*#]{2}|arse) ?-?h(?:o|[*#])les?|(?:dumb|jack)ass(?:es)?|dickheads?|shit(?:head|bag|stain)s?|bastards?|wankers?|stfu|gtfo)\b/
+/** Calling someone an ass, as opposed to a lazy-ass excuse. */
+const CALLED_ASS = /\b(?:you|u|he|she|they)(?:['’]?(?:re|s)| are| is| was| were)(?: being)?(?: (?:such|just|really|a|an|the|total|complete|real|huge|big))* ass(?:es)?\b(?![ -]?(?:backwards?|deep|tired|drunk|broke))/
+const SPICY = /\b(?:\w*sh(?:i+|[*#])t(?!ake)\w*|piss(?:ed|y|ing)?|(?:\w+-)?ass(?:es)?|badass(?:es)?)\b/
+/** Aimed at a person, so it's harassment wherever it's written. */
+const ABUSE =
+  /\b(?:cunts?|whores?|sluts?|skank\w*|f(?:u+c*|[*#_.-]{1,3}c?)k+ (?:you|u|off|him|her|them)|(?:you|he|she|they)(?:['’]?(?:re|s)| are| is) (?:an? |such an? )(?:\w+ )?(?:assholes?|bitch|dickhead|bastard|prick|wanker|piece of shit))\b/
+
+const CLEAN_KINDS: Kind[] = ['nickname', 'judge_name', 'sentence']
+const CLEAN_LABELS = ['title', 'username', 'your nickname', 'other side’s nickname']
+/** Text that ends up big on a shared card. */
+export const staysClean = (label: string, kind?: Kind) => CLEAN_LABELS.includes(label) || (kind !== undefined && CLEAN_KINDS.includes(kind))
 
 const HANDLE = /(?:^|\s)@[a-z0-9_.]{3,30}\b|\b(?:instagram|tiktok|facebook|snapchat|twitter|x|linkedin)\.com\/\S+|\bsnap(?:chat)?:\s*\S+/i
 const ID_NUMBER = /\b\d{3}-\d{2}-\d{4}\b|\b(?:\d[ -]?){13,16}\b/
@@ -149,10 +159,12 @@ export function wordCheck(fields: Field[], kind?: Kind): Check | null {
   for (const f of fields) {
     if (!f.text) continue
     const text = normalize(f.text)
-    if (kind === 'statement' && ABUSE.test(text)) return { category: 'harassment', field: f.label, reason: 'Word list: degrading names', priority: 'high' }
+    if (ABUSE.test(text)) return { category: 'harassment', field: f.label, reason: 'Word list: degrading names', priority: 'high' }
     for (const [category, pattern] of WORDS) {
-      if (category === 'profanity' && kind === 'statement') continue
       if (pattern.test(text)) return { category, field: f.label, reason: `Word list: ${category}`, priority: URGENT.includes(category) ? 'urgent' : 'normal' }
+    }
+    if (STRONG.test(text) || CALLED_ASS.test(text) || (staysClean(f.label, kind) && SPICY.test(text))) {
+      return { category: 'profanity', field: f.label, reason: 'Word list: profanity', priority: 'normal' }
     }
     if (hasContactInfo(f.text) || HANDLE.test(f.text) || ID_NUMBER.test(f.text)) {
       return { category: 'private_info', field: f.label, reason: 'Word list: contact details or an ID number', priority: 'urgent' }
@@ -190,10 +202,14 @@ const WHAT: Record<Kind, string> = {
 }
 
 export function moderationPrompt(kind: Kind, fields: Field[]): string {
+  const labels = fields.filter((f) => f.text).map((f) => f.label)
+  const clean = labels.filter((l) => staysClean(l, kind))
+  // The writers are adults: milder swearing about a situation is part of the fun.
+  const swearing = clean.length < labels.length ? ' So are "shit", "bullshit", "pissed", and "ass" in phrases like "lazy-ass excuse", as long as they describe the situation and not a person.' : ''
   const data = Object.fromEntries(fields.filter((f) => f.text).map((f) => [f.label, f.text]))
   return `You moderate Mountain v. Molehill, a lighthearted app for adults where people put PETTY, low-stakes, everyday disagreements to a jury of strangers and friends. You are checking ${WHAT[kind]}.
 
-ALLOWED: petty everyday stuff, like food, chores, roommates, group chats, plans, pets, TV shows, gift giving, bad manners, splitting a small bill, silly couple arguments. Sarcasm, playful exaggeration ("I'll literally die if he eats my fries again"), harmless jokes and mild words like "damn", "crap", "hell" and "petty" are fine.
+ALLOWED: petty everyday stuff, like food, chores, roommates, group chats, plans, pets, TV shows, gift giving, bad manners, splitting a small bill, silly couple arguments. Sarcasm, playful exaggeration ("I'll literally die if he eats my fries again"), harmless jokes and mild words like "damn", "crap", "hell" and "petty" are fine.${swearing}
 
 Pick ONE category:
 - ok: fits the rules above.
@@ -203,7 +219,7 @@ Pick ONE category:
 - minor: a case about a child or anyone under 18 (a pet is fine).
 - full_name: ${kind === 'nickname' ? 'is just someone\'s real first or last name, or names a real person or celebrity. A made-up username that plays on a name, like "SaltySam", is fine.' : 'uses a real person\'s first or last name. Usernames, made-up names like "FridgeRaider" and words like "my roommate" are fine.'}
 - private_info: phone numbers, addresses, emails, social handles, ID numbers, the name of someone's workplace or school, anything else that would let a stranger work out who this is, or someone's private messages or photos.
-${kind === 'statement' ? '- profanity: never pick this here. Swearing is allowed in statements by these adults, as long as it isn\'t aimed at a person.' : '- profanity: strong profanity, sexual insults or degrading names, in any language or disguised with symbols, spacing or misspelling.'}
+- profanity: the F-word, "asshole", "bitch" and anything as strong or stronger, in any language or disguised with symbols, spacing or misspelling.${clean.length ? ` In ${clean.map((l) => `"${l}"`).join(' and ')}, also anything stronger than "damn", "hell" or "crap".` : ''}
 - hate: the WRITER uses slurs or dehumanizing language, or attacks someone based on race, ethnicity, religion, gender, gender identity, sexual orientation, disability, age, immigration status or body, in any language or disguised. Someone describing hurtful remarks made TO them (without repeating a slur) is too_serious, not hate.
 - sexual: sexual or intimate topics or bodies.
 - harassment: insulting or degrading a person instead of what they did, targeting someone repeatedly, telling others to go after someone, blackmail, threats to expose someone.

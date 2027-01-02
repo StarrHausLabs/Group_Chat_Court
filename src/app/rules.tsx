@@ -25,7 +25,7 @@ const RULES = [
   },
   {
     title: 'Zero tolerance for abuse',
-    body: 'No hate, slurs, sexual insults, threats, harassment, blackmail or private details. Swearing is fine in jurors’ comments, as long as it isn’t aimed at a person. Keep it out of cases. Everything is checked before it posts. Breaking a rule gets a warning, then a 24-hour pause, and the owner can ban an account.',
+    body: 'No hate, slurs, sexual insults, threats, harassment, blackmail or private details. A “damn” or a “shit” is fine in stories and comments, as long as it isn’t aimed at a person. The F-word and stronger aren’t, and titles and usernames stay cleaner. Everything is checked before it posts. Swearing too hard just needs a reword. Breaking another rule gets a warning, then a 24-hour pause, and the owner can ban an account.',
   },
   {
     title: 'Serious matters need real help',

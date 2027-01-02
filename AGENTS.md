@@ -19,7 +19,7 @@
 - "Verified account" means a confirmed email. Never say or imply that a story is verified.
 - "I think this is made up" (`story_flags`) moves a case out of public view and nothing more: the filer keeps it and friends can join. Once the owner restores it, flags can't hide it again.
 - Anonymous cases show "Anonymous" to everyone. Only the owner can look up the account.
-- Swearing is allowed in juror comments, never aimed at a person. Hate, abuse and harassment never.
+- Swearing (`STRONG`, `SPICY`, `ABUSE` in `court/safety.ts`): "damn", "shit", "pissed" and "lazy-ass" are fine in stories and comments, never aimed at a person. The F-word, "asshole", "bitch" and stronger are blocked everywhere. Titles, usernames and the judge's sentences stop at "damn", "hell" and "crap". Swearing alone never earns a strike. Hate, abuse and harassment never pass.
 - Judges on sale: Standard (free); Sassy, Comedian, Harsh, Grandma, Hill Billy, Disappointed Mom and King at $1.99 each. `judge_trio` ($3.99) is only Sassy, Comedian and Harsh. The rest stay switched off in Admin until the owner turns them on. The harsh judge is "Harsh" everywhere people can see; only its code name and product ID stay `rude`. Judge Hill Billy is the smartest one on the porch: never mock country people.
 - Style prices: every theme and share card style is $0.99 and `all_access` is $7.99. Keep All Access below the cost of buying the judge trio, other judges, themes and cards separately ($24.82). A theme or card style the store doesn't sell yet stays hidden (`inStore`).
 - Every closed case names the jury's mood (`jury-mood.ts`): The Jury Has Spoken, Case Closed, Divided Court, Hung Jury. "Hung Jury" is only a tie or under 3 votes.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countNeeds, detailsLeft, isFirstAsk, isNeed } from '../../../src/court/info'
+import { countNeeds, detailsLeft, isFirstAsk, isNeed, updatesLeft } from '../../../src/court/info'
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute))
 
@@ -23,5 +23,13 @@ describe('more info', () => {
     expect(isFirstAsk([{ created_at: at(1) }], [])).toBe(true)
     expect(isFirstAsk([{ created_at: at(1) }, { created_at: at(2) }], [])).toBe(false)
     expect(isFirstAsk([{ created_at: at(1) }, { created_at: at(5) }], [{ at: at(3) }])).toBe(true)
+  })
+})
+
+describe('updates after the verdict', () => {
+  it('gives each side its own three', () => {
+    expect(updatesLeft([], 'a')).toBe(3)
+    expect(updatesLeft([{ side: 'a' }, { side: 'b' }, { side: 'a' }], 'a')).toBe(1)
+    expect(updatesLeft([{ side: 'b' }, { side: 'b' }, { side: 'b' }], 'b')).toBe(0)
   })
 })

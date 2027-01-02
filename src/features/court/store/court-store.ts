@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { useExtrasStore } from '@/features/court/store/extras-store';
 import type { DayTheme } from '@/features/court/types/extras';
-import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, Need, NewCaseInput, Notices, Scale } from '@/features/court/types/court';
+import type { Choice, CourtCase, CourtRecord, DocketEntry, FlipCase, HotCase, HotSort, Judge, Need, NewCaseInput, Notices, Scale, UpdateKind } from '@/features/court/types/court';
 import type { AvatarParts } from '@/features/court/types/avatar';
 import { asAvatar } from '@/features/court/utils/avatar';
 import { ApiError, apiDelete, apiGet, apiPost } from '@/lib/api';
@@ -62,7 +62,7 @@ interface CourtState extends CourtData {
   sendRebuttal: (id: string, text: string) => Promise<void>;
   askInfo: (id: string, need: Need) => Promise<void>;
   addInfo: (id: string, text: string) => Promise<void>;
-  tellAftermath: (id: string, text: string) => Promise<void>;
+  tellAftermath: (id: string, kind: UpdateKind, text: string) => Promise<void>;
   continueOneSided: (id: string) => Promise<void>;
   makePrivate: (id: string) => Promise<void>;
   countShare: (id: string) => Promise<void>;
@@ -207,8 +207,8 @@ export const useCourtStore = create<CourtState>()(
         addInfo: async (id, text) => {
           await act(id, 'add-info', { text });
         },
-        tellAftermath: async (id, text) => {
-          await act(id, 'aftermath', { text });
+        tellAftermath: async (id, kind, text) => {
+          await act(id, 'aftermath', { kind, text });
           // Home asked them for it, and now it's told.
           set({ docket: get().docket.map((d) => (d.id === id && d.news === 'tell_us' ? { ...d, news: null } : d)) });
         },

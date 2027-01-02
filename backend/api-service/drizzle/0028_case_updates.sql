@@ -1,0 +1,1 @@
+DROP INDEX "api"."case_details_one_aftermath";

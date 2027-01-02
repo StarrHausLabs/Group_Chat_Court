@@ -1,11 +1,12 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { DB } from '../db/client'
 import { caseDetails, cases, reports } from '../db/schema'
-import { notBlocked, type CaseRow, type Verdict } from './cases'
+import { canHaveAftermath, notBlocked, type CaseRow } from './cases'
+import { AFTER_KINDS } from './info'
 import { DAY_MS } from './rules'
 import { monthRange } from './calendar'
 
-// What happened after the verdict, told once by each side, and what a juror's month added up to.
+// What happened after the verdict, told by the two sides, and what a juror's month added up to.
 
 export const AFTERMATH_MAX = 500
 /** When the filer is asked how it turned out, in days after voting closed. */
@@ -15,10 +16,6 @@ const SHOWN_DAYS = 14
 const SHOWN = 5
 /** Fewer votes than this and a close split is just a quiet case. */
 export const MIN_SPLIT_VOTES = 10
-
-/** A side can tell it once the jury has decided and the judge didn't find it too serious to joke about. */
-export const canHaveAftermath = (row: CaseRow) =>
-  row.ruling !== null && row.verdict !== null && !(row.verdict as Verdict).serious && !row.paused && !row.hidden && row.author_id !== null
 
 /** Which of these cases the filer should be asked about: decided a day to a week ago, nothing told yet. */
 export async function dueForAftermath(db: DB, rows: CaseRow[], userId: string): Promise<Set<string>> {
@@ -30,7 +27,7 @@ export async function dueForAftermath(db: DB, rows: CaseRow[], userId: string): 
   const told = await db
     .select({ id: caseDetails.case_id })
     .from(caseDetails)
-    .where(and(inArray(caseDetails.case_id, ids), eq(caseDetails.kind, 'aftermath'), eq(caseDetails.side, 'a')))
+    .where(and(inArray(caseDetails.case_id, ids), inArray(caseDetails.kind, [...AFTER_KINDS]), eq(caseDetails.side, 'a')))
   const done = new Set(told.map((t) => t.id))
   return new Set(ids.filter((id) => !done.has(id)))
 }
@@ -56,7 +53,7 @@ export async function recentAftermaths(db: DB, userId: string) {
     .innerJoin(cases, eq(cases.id, caseDetails.case_id))
     .where(
       and(
-        eq(caseDetails.kind, 'aftermath'),
+        inArray(caseDetails.kind, [...AFTER_KINDS]),
         sql`${caseDetails.created_at} > now() - make_interval(days => ${SHOWN_DAYS}::int)`,
         isNotNull(cases.ruling),
         eq(cases.hidden, false),

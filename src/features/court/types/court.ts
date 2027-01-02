@@ -70,9 +70,10 @@ export interface CourtCase {
   canRebut: boolean;
   /** Missing on cases saved to the phone before this existed. */
   info?: CaseInfo;
-  /** What happened after the verdict, once per side. Missing on cases saved before this existed. */
-  aftermath?: AddedDetail[];
-  canTellAftermath?: boolean;
+  /** Added after the verdict by either side. Missing on cases saved before this existed. */
+  aftermath?: CaseUpdate[];
+  /** How many more times this side can update the case. */
+  updatesLeft?: number;
   sides: Sides;
   judge: Judge;
   ruling: Ruling | null;
@@ -179,6 +180,13 @@ export interface AddedDetail {
   side: 'a' | 'b';
   text: string;
   at: string;
+}
+
+/** What happened next, or evidence that turned up after the verdict. */
+export type UpdateKind = 'aftermath' | 'late';
+
+export interface CaseUpdate extends AddedDetail {
+  kind: UpdateKind;
 }
 
 /** Jurors saying something is missing, and what the two sides added since. */

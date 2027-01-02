@@ -160,7 +160,7 @@ export default function CaseScreen() {
           ) : null}
 
           {c.ruling && !waiting ? (
-            <Aftermath courtCase={c} draft={s.aftermathDraft} busy={s.busy === 'aftermath'} error={s.formError('aftermath')} onChange={s.setAftermathDraft} onSend={s.tellAftermath} />
+            <Aftermath courtCase={c} draft={s.aftermathDraft} kind={s.updateKind} onKind={s.setUpdateKind} busy={s.busy === 'aftermath'} error={s.formError('aftermath')} onChange={s.setAftermathDraft} onSend={s.tellAftermath} />
           ) : null}
 
           {c.flaggedFiction ? (
@@ -243,11 +243,11 @@ export default function CaseScreen() {
 
               {c.info?.details.length && !oneSideOnly ? <AddedDetails details={c.info.details} sideA={c.sideA} sideB={c.sideB} /> : null}
 
-              {c.info && isParty && !s.closed && !c.paused && totalAsks(c.info) > 0 ? (
+              {c.info && isParty && !s.closed && !c.paused && (c.info.canAdd || totalAsks(c.info) > 0) ? (
                 <InfoAnswer info={c.info} draft={s.infoDraft} busy={s.busy === 'add-info'} error={s.formError('add-info')} onChange={s.setInfoDraft} onSend={s.addInfo} />
               ) : null}
 
-              {c.judgeDue || (s.closed && !c.ruling) ? (
+              {c.judgeDue || (s.closed && !c.ruling && c.closesAt) ? (
                 <Card>
                   <SerifText className="text-lg font-semibold text-foreground">
                     {s.busy === 'verdict' ? 'The judge is writing the sentence…' : 'The judge’s sentence is due'}
@@ -259,6 +259,7 @@ export default function CaseScreen() {
                       Bring in the judge
                     </Button>
                   )}
+                  <FormError text={s.formError('verdict')} />
                 </Card>
               ) : null}
 

@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { DB } from '../db/client'
 import { caseDetails, infoRequests } from '../db/schema'
 
@@ -37,10 +37,22 @@ export function isFirstAsk(asked: { created_at: Date }[], details: { at: Date }[
   return asked.filter((a) => a.created_at.getTime() > last).length === 1
 }
 
-export type DetailKind = 'detail' | 'aftermath'
+/** Each side can update a decided case this many times. None of it changes the verdict. */
+export const UPDATES_PER_SIDE = 3
+export const AFTER_KINDS = ['aftermath', 'late'] as const
+export type AfterKind = (typeof AFTER_KINDS)[number]
 
-export async function detailsOf(db: DB, caseID: string, kind: DetailKind = 'detail'): Promise<Detail[]> {
-  const rows = await db.select().from(caseDetails).where(and(eq(caseDetails.case_id, caseID), eq(caseDetails.kind, kind))).orderBy(asc(caseDetails.created_at))
+export const updatesLeft = (told: { side: Side }[], side: Side) => Math.max(0, UPDATES_PER_SIDE - told.filter((t) => t.side === side).length)
+
+/** Everything told after the verdict, oldest first. */
+export async function updatesOf(db: DB, caseID: string): Promise<(Detail & { kind: AfterKind })[]> {
+  const rows = await db.select().from(caseDetails).where(and(eq(caseDetails.case_id, caseID), inArray(caseDetails.kind, [...AFTER_KINDS]))).orderBy(asc(caseDetails.created_at))
+  return rows.map((r) => ({ side: r.side === 'b' ? 'b' : 'a', text: r.text, at: r.created_at, kind: r.kind === 'late' ? 'late' : 'aftermath' }))
+}
+
+/** What was added while voting was open. */
+export async function detailsOf(db: DB, caseID: string): Promise<Detail[]> {
+  const rows = await db.select().from(caseDetails).where(and(eq(caseDetails.case_id, caseID), eq(caseDetails.kind, 'detail'))).orderBy(asc(caseDetails.created_at))
   return rows.map((r) => ({ side: r.side === 'b' ? 'b' : 'a', text: r.text, at: r.created_at }))
 }
 

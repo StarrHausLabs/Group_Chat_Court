@@ -17,9 +17,9 @@ import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 
 const KINDS: { kind: PushKind; title: string; subtitle: string }[] = [
   { kind: 'verdict', title: 'The verdict is in', subtitle: 'Cases you filed or voted on' },
-  { kind: 'answered', title: 'The other side answered', subtitle: 'Cases you filed, and new evidence' },
+  { kind: 'answered', title: 'The other side answered', subtitle: 'Cases you filed' },
   { kind: 'expiring', title: 'A summons is about to run out', subtitle: '6 hours before the 48 are up' },
-  { kind: 'aftermath', title: 'The aftermath is in', subtitle: 'Updates on cases you judged' },
+  { kind: 'aftermath', title: 'Updates to a case', subtitle: 'New evidence and what happened next' },
 ];
 
 export default function NotificationsScreen() {

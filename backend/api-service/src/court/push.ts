@@ -24,6 +24,8 @@ const HEADINGS = {
   made_up: 'Your case left public view',
   needs_info: 'Jurors need more info',
   more_info: 'New evidence',
+  evidence: 'New evidence',
+  late: 'New evidence after the verdict',
   aftermath: 'The aftermath is in',
 }
 
@@ -36,6 +38,8 @@ const BODIES: Record<keyof typeof HEADINGS, (title: string) => string> = {
   made_up: (title) => `Jurors thought “${title}” was made up. You still have it, and friends can still join.`,
   needs_info: (title) => `“${title}” Something’s missing. Add details before voting ends.`,
   more_info: (title) => `“${title}” See what’s new, then vote.`,
+  evidence: (title) => `“${title}” See what was just added to the case.`,
+  late: (title) => `“${title}” The verdict stands, but there’s more to the story.`,
   aftermath: (title) => `“${title}” Find out what happened after the verdict.`,
 }
 
@@ -208,8 +212,8 @@ export async function pushInfo(c: Context<HonoEnv>, db: DB, row: { id: string; t
   later(c, deliver(c.env, { users: everyone.filter((id) => !muted.has(id)), what, caseID: row.id, title: row.title }).then(() => undefined))
 }
 
-/** A side told what happened after the verdict: everyone who judged the case hears once per telling. */
-export async function pushAftermath(c: Context<HonoEnv>, db: DB, caseID: string, toldBy: string): Promise<void> {
+/** A side added to a case: everyone who already judged it, and the other side, hears about it. */
+export async function pushUpdate(c: Context<HonoEnv>, db: DB, caseID: string, toldBy: string, what: 'evidence' | 'late' | 'aftermath'): Promise<void> {
   const [row] = await db.select({ author: cases.author_id, defendant: cases.defendant_id, title: cases.title, paused: cases.paused, hidden: cases.hidden }).from(cases).where(eq(cases.id, caseID))
   if (!row || row.paused || row.hidden) return
   const jurors = await db.select({ id: votes.user_id }).from(votes).where(eq(votes.case_id, caseID))
@@ -220,5 +224,5 @@ export async function pushAftermath(c: Context<HonoEnv>, db: DB, caseID: string,
     db.select({ id: blocks.user_id }).from(blocks).where(and(inArray(blocks.user_id, everyone), eq(blocks.blocked_id, toldBy))),
   ])
   const skip = new Set([...off, ...blocked].map((o) => o.id))
-  later(c, deliver(c.env, { users: everyone.filter((id) => !skip.has(id)), what: 'aftermath', caseID, title: row.title }).then(() => undefined))
+  later(c, deliver(c.env, { users: everyone.filter((id) => !skip.has(id)), what, caseID, title: row.title }).then(() => undefined))
 }

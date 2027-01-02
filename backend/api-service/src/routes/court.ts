@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from '
 import type { HonoEnv } from '../env'
 import {
   bothSidesIn,
+  canHaveAftermath,
   caseStamps,
   firstSideFor,
   flipRuns,
@@ -26,12 +27,12 @@ import { CONSENT_NEEDED, ensureConsent, giveConsent, hasConsent, withdrawConsent
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
 import { canFlagStory, canVote, deviceOf, flagCount, flagsNeeded, needsEmail, rememberDevice, suspect } from '../court/integrity'
-import { AFTERMATH_MAX, canHaveAftermath, dueForAftermath, greatDivide, monthInCourt, newEvidence, recentAftermaths } from '../court/aftermath'
+import { AFTERMATH_MAX, dueForAftermath, greatDivide, monthInCourt, newEvidence, recentAftermaths } from '../court/aftermath'
 import { THEMES, dailyTemplate, dayIndex, judgeOfTheWeek, themeFor } from '../court/calendar'
-import { DETAIL_MAX, asksOf, detailsLeft, detailsOf, isFirstAsk, isNeed, withDetails } from '../court/info'
+import { DETAIL_MAX, asksOf, detailsLeft, detailsOf, isFirstAsk, isNeed, updatesLeft, updatesOf, withDetails } from '../court/info'
 import { allTime, usernameOf } from '../court/rewards'
 import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
-import { dropPushes, planPushes, prefsOf, pushAftermath, pushFiler, pushInfo, pushVerdictNow, PUSH_KINDS } from '../court/push'
+import { dropPushes, planPushes, prefsOf, pushFiler, pushInfo, pushUpdate, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
   CHOICES,
@@ -369,7 +370,8 @@ courtRoutes.get('/court/cases', async (c) => {
   const rows = await db
     .select()
     .from(cases)
-    .where(or(mine, and(or(joined, judged), isNotNull(cases.opened_at), eq(cases.paused, false), notBlocked(userId))))
+    // Never a stock copy of a court case: those are never in session.
+    .where(and(or(isNull(cases.daily_day), isNotNull(cases.closes_at)), or(mine, and(or(joined, judged), isNotNull(cases.opened_at), eq(cases.paused, false), notBlocked(userId)))))
     // Their own first, so a busy juror's votes never push their cases past the limit.
     .orderBy(sql`coalesce(${mine}, false) desc`, desc(cases.created_at))
     .limit(60)
@@ -771,10 +773,13 @@ courtRoutes.post('/court/cases/:id/add-info', async (c) => {
   const now = (await reload(db, row.id))!
   const voted = new Set((await db.select({ id: votes.user_id }).from(votes).where(eq(votes.case_id, row.id))).map((v) => v.id))
   await pushInfo(c, db, now, 'more_info', (await asksOf(db, row.id)).map((a) => a.user_id).filter((id) => !voted.has(id)))
+  // Votes are final, but the people who cast them still want to know.
+  await pushUpdate(c, db, row.id, userId, 'evidence')
   return c.json({ case: await present(db, now, userId) })
 })
 
-// The aftermath: each side can tell the jurors how it turned out, once, after the verdict.
+// After the verdict: each side can tell the jurors what happened next, or add evidence that turned up late.
+// It stays with the case and never changes the verdict; that takes an appeal.
 courtRoutes.post('/court/cases/:id/aftermath', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
@@ -783,9 +788,9 @@ courtRoutes.post('/court/cases/:id/aftermath', async (c) => {
   if (row.paused) return c.json(PAUSED, 409)
   if (!canHaveAftermath(row)) return c.json({ error: 'not_ready', message: 'You can tell the aftermath once the verdict is in.' }, 409)
   const side = row.author_id === userId ? 'a' : 'b'
-  const told = { error: 'told', message: 'You already told the jury how this turned out.' }
-  if ((await detailsOf(db, row.id, 'aftermath')).some((a) => a.side === side)) return c.json(told, 409)
+  if (updatesLeft(await updatesOf(db, row.id), side) === 0) return c.json({ error: 'limit', message: 'You’ve added all you can to this case.' }, 409)
   const body = await readBody(c)
+  const kind = body.kind === 'late' ? 'late' : 'aftermath'
   const text = clean(body.text, AFTERMATH_MAX)
   if (text.length < 10) return c.json({ error: 'invalid', message: 'Tell the jury what happened in at least 10 characters.' }, 400)
   if (row.is_public && hasContactInfo(text)) return c.json(CONTACT_INFO, 400)
@@ -798,9 +803,8 @@ courtRoutes.post('/court/cases/:id/aftermath', async (c) => {
     return c.json(refusalBody(checked.refusal!), 400)
   }
   if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Aftermath held: ${checked.check.reason}`)
-  const [saved] = await db.insert(caseDetails).values({ id: newID(), case_id: row.id, user_id: userId, side, kind: 'aftermath', text }).onConflictDoNothing().returning({ id: caseDetails.id })
-  if (!saved) return c.json(told, 409)
-  await pushAftermath(c, db, row.id, userId)
+  await db.insert(caseDetails).values({ id: newID(), case_id: row.id, user_id: userId, side, kind, text })
+  await pushUpdate(c, db, row.id, userId, kind)
   return c.json({ case: await present(db, (await reload(db, row.id))!, userId) })
 })
 
@@ -917,7 +921,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   const id = row.id
   const reason = clean((await readBody(c)).reason, 300) || null
   const evidence = ((await withDetails(db, row)).evidence as { text: string }[]).map((e) => e.text).join('\n')
-  const aftermath = (await detailsOf(db, id, 'aftermath')).map((a) => a.text).join('\n')
+  const aftermath = (await updatesOf(db, id)).map((a) => a.text).join('\n')
   const result = await reviewReport(c, db, {
     reporterID: userId,
     caseID: id,

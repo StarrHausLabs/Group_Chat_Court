@@ -317,12 +317,12 @@ export const caseDetails = apiSchema.table(
       .references(() => cases.id, { onDelete: 'cascade' }),
     user_id: text('user_id').notNull(),
     side: text('side').notNull(),
-    // 'detail' while voting was open, or 'aftermath': what happened after the verdict, once per side.
+    // 'detail' while voting was open. After the verdict: 'aftermath' (what happened next) or 'late' (new evidence).
     kind: text('kind').notNull().default('detail'),
     text: text('text').notNull(),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => ({ caseIdx: index('case_details_case_idx').on(t.case_id), userIdx: index('case_details_user_idx').on(t.user_id), oneAftermath: uniqueIndex('case_details_one_aftermath').on(t.case_id, t.side).where(sql`kind = 'aftermath'`) }),
+  (t) => ({ caseIdx: index('case_details_case_idx').on(t.case_id), userIdx: index('case_details_user_idx').on(t.user_id) }),
 );
 
 // A Court Pass opens every judge, theme and card style for a while: from an ad or a top-3 week.

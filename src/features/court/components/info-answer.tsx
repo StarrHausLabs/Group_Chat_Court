@@ -21,21 +21,24 @@ interface InfoAnswerProps {
 export function InfoAnswer({ info, draft, busy, error, onChange, onSend }: InfoAnswerProps) {
   const total = totalAsks(info);
   return (
-    <Section title="Something’s missing">
+    <Section title={total ? 'Something’s missing' : 'New evidence'}>
       <Card>
         <Text testID="info-asks" className="text-base font-semibold text-foreground">
-          {total === 1 ? '1 juror needs more info' : `${total} jurors need more info`}
+          {total === 0 ? 'Got something to add?' : total === 1 ? '1 juror needs more info' : `${total} jurors need more info`}
         </Text>
-        <View className="gap-1">
-          {NEEDS.filter((need) => info.needs?.[need]).map((need) => (
-            <Text key={need} className="text-sm text-foreground">
-              {NEED_LABELS[need]} · {info.needs?.[need]}
-            </Text>
-          ))}
-        </View>
+        {total ? (
+          <View className="gap-1">
+            {NEEDS.filter((need) => info.needs?.[need]).map((need) => (
+              <Text key={need} className="text-sm text-foreground">
+                {NEED_LABELS[need]} · {info.needs?.[need]}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+        {total === 0 ? <Text className="text-sm leading-5 text-muted">It goes with your case, and everyone who voted hears about it. Votes already cast don’t change.</Text> : null}
         {info.canAdd ? (
           <View className="gap-3">
-            <TextArea testID="info-detail" placeholder="Add what’s missing…" value={draft} onChangeText={onChange} maxLength={DETAIL_MAX} />
+            <TextArea testID="info-detail" placeholder={total ? 'Add what’s missing…' : 'I found the receipt, and…'} value={draft} onChangeText={onChange} maxLength={DETAIL_MAX} />
             <Text className="text-sm text-muted">
               {DETAIL_MAX - draft.length} characters left · You can add {info.left} more
             </Text>

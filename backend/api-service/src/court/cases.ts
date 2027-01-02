@@ -1,7 +1,7 @@
 import { isVerified } from './integrity'
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 import type { DB } from '../db/client'
-import { asksOf, countNeeds, detailsLeft, detailsOf } from './info'
+import { asksOf, countNeeds, detailsLeft, detailsOf, updatesLeft, updatesOf } from './info'
 import { blocks, caseMembers, cases, summonses, votes } from '../db/schema'
 import { CHOICES, REBUTTAL_MS, isClosed, type Choice, type Ruling } from './rules'
 import type { Scale } from './sentence'
@@ -96,6 +96,10 @@ export const isPrivateCardOk = (row: CaseRow) =>
 
 export const isTemplate = (row: CaseRow) => row.daily_day !== null && row.closes_at === null
 
+/** The sides can update a case once the jury is done and the judge has spoken, unless it was too serious to joke about. */
+export const canHaveAftermath = (row: CaseRow) =>
+  row.author_id !== null && !row.paused && !row.hidden && (row.ruling === 'hung' || (row.ruling !== null && row.verdict !== null && !(row.verdict as Verdict).serious))
+
 /** "Both Sides In", "One Side Only", or neither for old cases answered after voting began. */
 export function sidesLabel(row: Pick<CaseRow, 'opened_at' | 'both_in_at' | 'defense'>): 'both' | 'one' | 'waiting' | null {
   if (!row.opened_at) return 'waiting'
@@ -117,7 +121,8 @@ export const isSide = (row: CaseRow, userId: string) => row.author_id === userId
 
 export async function loadVisible(db: DB, id: string, userId: string): Promise<CaseRow | null> {
   const [row] = await db.select().from(cases).where(eq(cases.id, id))
-  if (!row) return null
+  // The stock copy of a court case is never in session: nobody votes on it, and it never gets a verdict.
+  if (!row || isTemplate(row)) return null
   if (isSide(row, userId)) return row
   // Held for review: only the two sides can still open it.
   if (row.paused) return null
@@ -198,7 +203,7 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     row.author_id ? isVerified(db, row.author_id) : false,
     detailsOf(db, row.id),
     asksOf(db, row.id),
-    row.ruling ? detailsOf(db, row.id, 'aftermath') : [],
+    row.ruling ? updatesOf(db, row.id) : [],
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -244,10 +249,9 @@ export async function present(db: DB, row: CaseRow, userId: string) {
       canAdd: live && left > 0,
       left,
     },
-    // What happened after the verdict, once per side.
+    // What happened after the verdict, and evidence that turned up late.
     aftermath,
-    canTellAftermath:
-      side !== 'juror' && row.ruling !== null && row.verdict !== null && !(row.verdict as Verdict).serious && !row.paused && !row.hidden && !aftermath.some((a) => a.side === (isAuthor ? 'a' : 'b')),
+    updatesLeft: side !== 'juror' && canHaveAftermath(row) ? updatesLeft(aftermath, isAuthor ? 'a' : 'b') : 0,
     judge: row.judge,
     ruling: row.ruling as Ruling | null,
     verdict: sentenceOnly(row.verdict as Verdict | null),

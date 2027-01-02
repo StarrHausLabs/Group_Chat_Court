@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNow } from '@/features/court/hooks/use-now';
 import { shareText } from '@/features/court/hooks/use-share-case';
 import { useCourtStore } from '@/features/court/store/court-store';
-import type { Choice, Scale, Statement } from '@/features/court/types/court';
+import type { Choice, Scale, Statement, UpdateKind } from '@/features/court/types/court';
 import { isClosed } from '@/features/court/utils/deadline';
 import { inviteLink, summonsLink } from '@/features/court/utils/links';
 import { NEEDS, NEED_LABELS } from '@/features/court/utils/needs';
@@ -25,7 +25,7 @@ function message(e: unknown, fallback: string) {
 type FlipStage = 'first' | 'confirm' | 'repick';
 
 /** Forms that show their own message beside their button. Every other message goes at the foot of the case. */
-const FORMS = ['defense', 'rebuttal', 'add-info', 'statement'];
+const FORMS = ['defense', 'rebuttal', 'add-info', 'statement', 'aftermath', 'verdict'];
 
 export function useCaseScreen(id: string) {
   const courtCase = useCourtStore((s) => s.cases[id]);
@@ -39,6 +39,7 @@ export function useCaseScreen(id: string) {
   const [draft, setDraft] = useState('');
   const [infoDraft, setInfoDraft] = useState('');
   const [aftermathDraft, setAftermathDraft] = useState('');
+  const [updateKind, setUpdateKind] = useState<UpdateKind>('aftermath');
   const [removal, setRemoval] = useState<string | null>(null);
   const [summonsCopied, setSummonsCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -229,7 +230,7 @@ export function useCaseScreen(id: string) {
 
   const tellAftermath = async () => {
     if (aftermathDraft.trim().length < 10) return setError('Tell the jury what happened in a sentence or two.', 'aftermath');
-    if (await run('aftermath', () => withConsent(() => store.tellAftermath(id, aftermathDraft.trim())), 'That didn’t send. Try again.')) setAftermathDraft('');
+    if (await run('aftermath', () => withConsent(() => store.tellAftermath(id, updateKind, aftermathDraft.trim())), 'That didn’t send. Try again.')) setAftermathDraft('');
   };
 
   const invite = () => {
@@ -383,6 +384,8 @@ export function useCaseScreen(id: string) {
     addInfo,
     aftermathDraft,
     setAftermathDraft,
+    updateKind,
+    setUpdateKind,
     tellAftermath,
     invite,
     sendSummons,

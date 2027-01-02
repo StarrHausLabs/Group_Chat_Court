@@ -50,7 +50,7 @@ export function JurorStatements({ courtCase: c, busy, error, onSend, onDelete, o
       {c.canMakeStatement && !c.statementsOff ? (
         <Card>
           <Text className="text-base font-semibold text-foreground">Explain your vote?</Text>
-          <Text className="text-sm text-muted">{`Optional. One comment, no links or @tags. Swearing is fine. Hate, abuse and harassment aren’t. ${EXPLAINED} characters or more earns 5 Jury Score points on public cases.`}</Text>
+          <Text className="text-sm text-muted">{`Optional. One comment, no links or @tags. Light swearing is fine, but no F-word. Hate, abuse and harassment aren’t. ${EXPLAINED} characters or more earns 5 Jury Score points on public cases.`}</Text>
           <TextArea
             testID="statement-input"
             placeholder="Why I voted the way I did…"

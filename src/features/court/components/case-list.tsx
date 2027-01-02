@@ -45,7 +45,12 @@ export function CaseList({ cases, now }: CaseListProps) {
                 <Text className="text-xs font-semibold uppercase tracking-wide text-muted">
                   {c.byCourt ? `${c.category} · By the court` : c.category}
                 </Text>
-                <SidesBadge sides={c.sides} />
+                <View className="flex-row items-center gap-2">
+                  {c.newEvidence ? (
+                    <Text testID={`new-evidence-${c.id}`} className="text-xs font-bold text-gold">New evidence</Text>
+                  ) : null}
+                  <SidesBadge sides={c.sides} />
+                </View>
               </View>
               <SerifText
                 className="text-lg font-semibold text-foreground"

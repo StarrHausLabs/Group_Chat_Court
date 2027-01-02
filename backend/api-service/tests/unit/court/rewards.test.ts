@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { badgesFor, longestStreak, rank, streakOf, weekStart, winnersOf } from '../../../src/court/rewards'
 
-const zero = { cases: 0, firsts: 0, recentCounted: 0, recentMatched: 0, flips: 0, flipped: 0, calls: 0, mountains: 0, filed: 0, bestStreak: 0, wins: 0 }
+const zero = { cases: 0, firsts: 0, recentCounted: 0, recentMatched: 0, flips: 0, flipped: 0, calls: 0, mountains: 0, filed: 0, aftermaths: 0, bestStreak: 0, wins: 0 }
 const earned = (t: Partial<typeof zero>) => badgesFor({ ...zero, ...t }).filter((b) => b.earned).map((b) => b.id)
 
 describe('the week', () => {

@@ -9,6 +9,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/card';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
+import { Aftermath } from '@/features/court/components/aftermath';
 import { AddedDetails } from '@/features/court/components/added-details';
 import { FormError } from '@/features/court/components/form-error';
 import { InfoAnswer } from '@/features/court/components/info-answer';
@@ -156,6 +157,10 @@ export default function CaseScreen() {
             <Button testID="replay-clip" variant="secondary" onPress={() => (pressHaptic(), setReplay(true))}>
               Play the verdict clip
             </Button>
+          ) : null}
+
+          {c.ruling && !waiting ? (
+            <Aftermath courtCase={c} draft={s.aftermathDraft} busy={s.busy === 'aftermath'} error={s.formError('aftermath')} onChange={s.setAftermathDraft} onSend={s.tellAftermath} />
           ) : null}
 
           {c.flaggedFiction ? (

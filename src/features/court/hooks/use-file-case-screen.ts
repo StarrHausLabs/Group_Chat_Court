@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
+import { freeJudge, useExtrasStore } from '@/features/court/store/extras-store';
 import type { Judge } from '@/features/court/types/court';
 import { CATEGORIES, JUDGES } from '@/features/court/utils/verdicts';
 import { explainRefusal, withConsent } from '@/features/court/utils/refusal';
@@ -13,6 +14,8 @@ const DEFAULT_PUBLIC_HOURS = 72;
 
 export function useFileCaseScreen() {
   const owned = useCourtStore((s) => s.ownedJudges);
+  const week = useExtrasStore((s) => s.weekJudge);
+  const loadWeekJudge = useExtrasStore((s) => s.loadWeekJudge);
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [title, setTitle] = useState('Am I wrong for ');
   const [story, setStory] = useState('');
@@ -30,7 +33,16 @@ export function useFileCaseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const judges = JUDGES.filter((j) => j.value === 'main' || owned.includes(j.value));
+  useEffect(() => {
+    loadWeekJudge().catch(() => {});
+  }, [loadWeekJudge]);
+
+  // Judge of the Week is free for everyone, next to the ones they own.
+  const free = freeJudge(week);
+  const judges = JUDGES.filter((j) => j.value === 'main' || j.value === free || owned.includes(j.value)).map((j) => ({
+    value: j.value,
+    name: j.value === free && !owned.includes(j.value) ? `${j.name} · Free this week` : j.name,
+  }));
 
   // A public case always has a deadline; a private one can stay open.
   const choosePublic = (next: boolean) => {

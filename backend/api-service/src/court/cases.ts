@@ -186,7 +186,7 @@ export async function statementsFor(db: DB, caseId: string, viewer: string): Pro
 
 /** A case as one signed-in person may see it. */
 export async function present(db: DB, row: CaseRow, userId: string) {
-  const [tallies, [mine], role, [open], stamps, verified, details, asks] = await Promise.all([
+  const [tallies, [mine], role, [open], stamps, verified, details, asks, aftermath] = await Promise.all([
     visibleTallies(db, [row.id], userId),
     db
       .select({ choice: votes.choice, first: votes.first_choice, scale: votes.scale })
@@ -198,6 +198,7 @@ export async function present(db: DB, row: CaseRow, userId: string) {
     row.author_id ? isVerified(db, row.author_id) : false,
     detailsOf(db, row.id),
     asksOf(db, row.id),
+    row.ruling ? detailsOf(db, row.id, 'aftermath') : [],
   ])
   const counts = tallies.get(row.id) ?? null
   const [flips, said] = counts ? await Promise.all([flipStats(db, [row.id]), statementsFor(db, row.id, userId)]) : [null, []]
@@ -243,6 +244,10 @@ export async function present(db: DB, row: CaseRow, userId: string) {
       canAdd: live && left > 0,
       left,
     },
+    // What happened after the verdict, once per side.
+    aftermath,
+    canTellAftermath:
+      side !== 'juror' && row.ruling !== null && row.verdict !== null && !(row.verdict as Verdict).serious && !row.paused && !row.hidden && !aftermath.some((a) => a.side === (isAuthor ? 'a' : 'b')),
     judge: row.judge,
     ruling: row.ruling as Ruling | null,
     verdict: sentenceOnly(row.verdict as Verdict | null),

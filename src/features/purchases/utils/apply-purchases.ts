@@ -2,6 +2,7 @@ import type { CustomerInfo } from 'react-native-purchases';
 
 import { useAdFreeStore } from '@/features/ads/store/ad-free-store';
 import { useCourtStore } from '@/features/court/store/court-store';
+import { useExtrasStore } from '@/features/court/store/extras-store';
 import type { Judge } from '@/features/court/types/court';
 import { useStyleStore } from '@/features/style/store/style-store';
 import { apiGet } from '@/lib/api';
@@ -15,6 +16,7 @@ export function applyPurchases(info: CustomerInfo) {
 
 /** A paid judge can only take a case once the server has seen the purchase too. */
 export async function refreshJudges() {
-  const { owned } = await apiGet<{ owned: Judge[] }>('/judges');
+  const { owned, week, weekEnds } = await apiGet<{ owned: Judge[]; week?: Judge | null; weekEnds?: string }>('/judges');
+  useExtrasStore.getState().setWeekJudge(week, weekEnds);
   useCourtStore.getState().setOwnedJudges(owned);
 }

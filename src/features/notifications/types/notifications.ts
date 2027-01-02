@@ -1,4 +1,4 @@
-export type PushKind = 'verdict' | 'answered' | 'expiring';
+export type PushKind = 'verdict' | 'answered' | 'expiring' | 'aftermath';
 
 export type PushPrefs = Record<PushKind, boolean>;
 

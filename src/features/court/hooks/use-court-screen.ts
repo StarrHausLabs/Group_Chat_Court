@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
+import { useExtrasStore } from '@/features/court/store/extras-store';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { useNotifications } from '@/features/notifications/notification-context';
 import type { Choice, Scale } from '@/features/court/types/court';
@@ -39,7 +40,7 @@ export function useCourtScreen() {
   const onRefresh = async () => {
     setRefreshing(true);
     const { loadHot } = useCourtStore.getState();
-    await Promise.all([refresh(), loadHot('juicy').catch(() => {}), loadHot('trending').catch(() => {})]);
+    await Promise.all([refresh(), loadHot('juicy').catch(() => {}), loadHot('trending').catch(() => {}), useExtrasStore.getState().loadStories().catch(() => {})]);
     setRefreshing(false);
   };
 

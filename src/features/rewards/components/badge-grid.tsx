@@ -19,6 +19,8 @@ const ICONS: Record<string, ComponentProps<typeof Ionicons>['name']> = {
   chill: 'cafe',
   filer: 'document-text',
   bench: 'people',
+  veteran: 'medal',
+  closure: 'book',
   champ: 'trophy',
 };
 

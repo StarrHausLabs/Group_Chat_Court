@@ -47,6 +47,8 @@ export interface HotCase {
   /** Null until this person has voted. */
   total: number | null;
   stamp: Scale | null;
+  /** A side added something in the last two days. */
+  newEvidence?: boolean;
 }
 
 export interface CourtCase {
@@ -68,6 +70,9 @@ export interface CourtCase {
   canRebut: boolean;
   /** Missing on cases saved to the phone before this existed. */
   info?: CaseInfo;
+  /** What happened after the verdict, once per side. Missing on cases saved before this existed. */
+  aftermath?: AddedDetail[];
+  canTellAftermath?: boolean;
   sides: Sides;
   judge: Judge;
   ruling: Ruling | null;
@@ -166,7 +171,7 @@ export interface Notices {
 }
 
 /** Something new on a case that Home should point out. */
-export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled' | 'made_up' | 'needs_info';
+export type News = 'answered' | 'declined' | 'private' | 'expired' | 'ruled' | 'made_up' | 'needs_info' | 'tell_us';
 
 export type Need = 'start' | 'proof' | 'often' | 'agreed';
 

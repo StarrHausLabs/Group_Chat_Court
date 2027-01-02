@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LogBox } from 'react-native';
 
+import { useExtrasStore } from '@/features/court/store/extras-store';
 import { useCourtStore } from '@/features/court/store/court-store';
 import { useRewardsStore } from '@/features/rewards/store/rewards-store';
 import { SCENE_AVATAR, sceneCases, sceneFlips, sceneHot, sceneRewards, sceneWeek } from '@/features/store-scene/utils/scene-data';
@@ -33,6 +34,7 @@ function seed() {
     clipsSeen: { 'scene-verdict': true },
     avatar: SCENE_AVATAR,
   });
+  useExtrasStore.setState({ reset: () => {}, loadStories: nothing, loadWeekJudge: nothing, setWeekJudge: () => {}, theme: null, weekJudge: null, aftermaths: [], divide: null, months: {}, monthSeen: null });
   useRewardsStore.setState({ reset: () => {}, load: nothing, loadWeek: nothing, rewards: sceneRewards(), week: sceneWeek() });
   useUsernameStore.setState({ reset: () => {}, load: nothing, name: 'WaffleDocket', listed: true, status: 'set' });
   useStyleStore.setState({ theme: 'classic', courtHours: 'day', cardLook: 'classic', preview: null });

@@ -171,6 +171,8 @@ function Screens() {
         <Stack.Screen name="access/invite" />
         <Stack.Screen name="style-shop" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="calendar" />
+        <Stack.Screen name="month" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />

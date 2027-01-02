@@ -25,7 +25,7 @@ export default function JudgesScreen() {
 
   // Only judges whose store product is live and priced are offered for sale.
   const shown = JUDGES.filter((j) => {
-    if (j.value === 'main' || s.owned.includes(j.value)) return true;
+    if (j.value === 'main' || j.value === s.free || s.owned.includes(j.value)) return true;
     const product = s.products.find((p) => p.judge === j.value);
     return product ? s.price(product.productId) !== null : false;
   });
@@ -58,11 +58,17 @@ export default function JudgesScreen() {
         <Text className="text-sm text-muted">{PREVIEW_CASE.result}</Text>
       </Card>
 
+      {s.free && !s.owned.includes(s.free) ? (
+        <Text testID="week-judge" className="px-1 text-base leading-6 text-foreground">
+          Judge of the Week is {judgeName(s.free)}. Free for everyone on any case you file this week. A new judge takes over on Monday.
+        </Text>
+      ) : null}
+
       <View className="gap-3">
         {shown.map((j) => {
           const product = s.products.find((p) => p.judge === j.value);
           const price = product ? s.price(product.productId) : null;
-          const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? (pass ? 'Open' : 'Yours') : (price ?? '');
+          const tag = j.value === 'main' ? 'Free' : s.owned.includes(j.value) ? (pass ? 'Open' : 'Yours') : j.value === s.free ? 'Free this week' : (price ?? '');
           const selected = picked === j.value;
           return (
             <Pressable key={j.value} testID={`judge-${j.value}`} accessibilityState={{ selected }} onPress={() => setPicked(j.value)}>
@@ -136,7 +142,7 @@ function JudgeRow({ name, blurb, tag, line, big }: { name: string; blurb: string
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="text-lg font-bold text-foreground">{name}</Text>
-        <Text className={tag === 'Free' || tag === 'Yours' || tag === 'Open' ? 'text-sm font-semibold text-muted' : 'text-base font-bold text-gold'}>{tag}</Text>
+        <Text className={tag.startsWith('Free') || tag === 'Yours' || tag === 'Open' ? 'text-sm font-semibold text-muted' : 'text-base font-bold text-gold'}>{tag}</Text>
       </View>
       <Text className="text-sm leading-5 text-muted">{blurb}</Text>
       <Text className={big ? 'text-xl leading-7 font-semibold text-foreground' : 'text-base leading-6 text-foreground'}>“{line}”</Text>

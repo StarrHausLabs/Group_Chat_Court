@@ -26,10 +26,12 @@ import { CONSENT_NEEDED, ensureConsent, giveConsent, hasConsent, withdrawConsent
 import { isPaidJudge, liveJudges, toJudge, type Judge } from '../court/judges'
 import { newToken, webLink } from '../court/links'
 import { canFlagStory, canVote, deviceOf, flagCount, flagsNeeded, needsEmail, rememberDevice, suspect } from '../court/integrity'
+import { AFTERMATH_MAX, canHaveAftermath, dueForAftermath, greatDivide, monthInCourt, newEvidence, recentAftermaths } from '../court/aftermath'
+import { THEMES, dailyTemplate, dayIndex, judgeOfTheWeek, themeFor } from '../court/calendar'
 import { DETAIL_MAX, asksOf, detailsLeft, detailsOf, isFirstAsk, isNeed, withDetails } from '../court/info'
 import { allTime, usernameOf } from '../court/rewards'
 import { FIRST_NAME_MESSAGE, isFirstName } from '../court/usernames'
-import { dropPushes, planPushes, prefsOf, pushFiler, pushInfo, pushVerdictNow, PUSH_KINDS } from '../court/push'
+import { dropPushes, planPushes, prefsOf, pushAftermath, pushFiler, pushInfo, pushVerdictNow, PUSH_KINDS } from '../court/push'
 import {
   BOTH_SIDES_BOOST,
   CHOICES,
@@ -93,10 +95,6 @@ function newCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const bytes = crypto.getRandomValues(new Uint8Array(6))
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
-}
-
-function dayIndex(): number {
-  return Math.floor(Date.now() / DAY_MS)
 }
 
 function clean(value: unknown, max: number): string {
@@ -165,16 +163,11 @@ async function featuredCase(db: DB, userId: string): Promise<CaseRow | null> {
     .where(and(listed(userId), gt(cases.closes_at, new Date(dayStart.getTime() + DAY_MS))))
     .groupBy(cases.id)
     .having(sql`count(*) >= ${MIN_FEATURED_VOTES}`)
-    .orderBy(desc(recent), desc(sql`count(*)`), cases.id)
+    // A popular case that fits the day's theme goes first.
+    .orderBy(desc(inArray(cases.category, [...themeFor(dayIndex()).categories])), desc(recent), desc(sql`count(*)`), cases.id)
     .limit(1)
   return pick ? reload(db, pick.id) : null
 }
-
-// 2026-12-30, the day the two-sided cases arrived: the rotation starts there, on the first of them.
-const ROTATION_START = 20817
-
-const dailyTemplate = (templates: CaseRow[], day: number): CaseRow | undefined =>
-  templates[(((day - ROTATION_START) % templates.length) + templates.length) % templates.length]
 
 // Built-in cases repeat, but a vote is final, so each run is a fresh copy that closes at midnight UTC.
 async function builtInCase(db: DB): Promise<CaseRow | null> {
@@ -299,7 +292,7 @@ courtRoutes.get('/court/hot', async (c) => {
     .where(and(listed(userId), c.req.query('both') === '1' ? bothSidesIn : undefined))
     .orderBy(...order)
     .limit(30)
-  const [tallies, stamps] = await Promise.all([visibleTallies(db, rows.map((r) => r.id), userId), caseStamps(db, rows)])
+  const [tallies, stamps, fresh] = await Promise.all([visibleTallies(db, rows.map((r) => r.id), userId), caseStamps(db, rows), newEvidence(db, rows.map((r) => r.id))])
   return c.json({
     cases: rows.map((r) => {
       const tally = tallies.get(r.id)
@@ -313,6 +306,7 @@ courtRoutes.get('/court/hot', async (c) => {
         closesAt: r.closes_at,
         sides: sidesLabel(r),
         byCourt: r.author_id === null,
+        newEvidence: fresh.has(r.id),
         total: tally ? totalOf(tally) : null,
       }
     }),
@@ -323,7 +317,34 @@ courtRoutes.get('/court/daily', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const userId = c.get('userId')
   const row = (await featuredCase(db, userId)) ?? (await builtInCase(db))
-  return c.json({ case: row ? await present(db, row, userId) : null })
+  const theme = themeFor(dayIndex())
+  // Only when the case really fits: a popular case from another category takes the day without the label.
+  const fits = row !== null && theme.categories.includes(row.category)
+  return c.json({ case: row ? await present(db, row, userId) : null, theme: fits ? { id: theme.id, name: theme.name, blurb: theme.blurb } : null })
+})
+
+// Today's theme and the six after it. `at` is 18:00 UTC, so it lands on the right weekday in America too.
+courtRoutes.get('/court/calendar', (c) => {
+  const today = dayIndex()
+  return c.json({
+    days: THEMES.map((_, i) => {
+      const { id, name, blurb } = themeFor(today + i)
+      return { id, name, blurb, at: new Date((today + i + 0.75) * DAY_MS), today: i === 0 }
+    }),
+  })
+})
+
+// What happened after the verdict, and the week's closest call.
+courtRoutes.get('/court/stories', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const [aftermaths, divide] = await Promise.all([recentAftermaths(db, userId), greatDivide(db, userId)])
+  return c.json({ aftermaths, divide })
+})
+
+courtRoutes.get('/court/month', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  return c.json({ month: await monthInCourt(db, c.get('userId'), c.req.query('which') === 'last' ? 1 : 0) })
 })
 
 courtRoutes.get('/court/cases', async (c) => {
@@ -353,10 +374,11 @@ courtRoutes.get('/court/cases', async (c) => {
     .orderBy(sql`coalesce(${mine}, false) desc`, desc(cases.created_at))
     .limit(60)
   const waiting = rows.filter((r) => !r.opened_at).map((r) => r.id)
-  const [tallies, out, stamps] = await Promise.all([
+  const [tallies, out, stamps, untold] = await Promise.all([
     visibleTallies(db, rows.map((r) => r.id), userId),
     waiting.length ? db.select().from(summonses).where(inArray(summonses.case_id, waiting)) : [],
     caseStamps(db, rows),
+    dueForAftermath(db, rows, userId),
   ])
   const summonsOf = new Map(out.map((s) => [s.case_id, s]))
   return c.json({
@@ -370,7 +392,9 @@ courtRoutes.get('/court/cases', async (c) => {
           ? (r.author_notice ?? 'expired')
           : r.ruling && r.ruling !== 'hung' && !verdict
               ? 'ruled'
-              : null
+              : untold.has(r.id)
+                ? 'tell_us'
+                : null
       return {
         id: r.id,
         title: r.title,
@@ -426,10 +450,12 @@ courtRoutes.post('/court/cases', async (c) => {
   if (isPublic && hasContactInfo(title, story, evidence ?? '', sideA, sideB)) return c.json(CONTACT_INFO, 400)
   let judge: Judge = 'main'
   if (isPaidJudge(body.judge)) {
-    if (!(await liveJudges(db)).includes(body.judge)) return c.json({ error: 'not_available', message: 'That judge isn’t taking cases right now.' }, 403)
-    let owned = false
+    const live = await liveJudges(db)
+    if (!live.includes(body.judge)) return c.json({ error: 'not_available', message: 'That judge isn’t taking cases right now.' }, 403)
+    // Judge of the Week is free for everyone, whatever the store says.
+    let owned = judgeOfTheWeek(live) === body.judge
     try {
-      owned = (await ownedJudges(db, userId)).includes(body.judge)
+      owned ||= (await ownedJudges(db, userId)).includes(body.judge)
     } catch (err) {
       if (!(err instanceof StoreError)) throw err
       return c.json(STORE_DOWN, 503)
@@ -748,6 +774,36 @@ courtRoutes.post('/court/cases/:id/add-info', async (c) => {
   return c.json({ case: await present(db, now, userId) })
 })
 
+// The aftermath: each side can tell the jurors how it turned out, once, after the verdict.
+courtRoutes.post('/court/cases/:id/aftermath', async (c) => {
+  const db = createDb(c.env.DATABASE_URL)
+  const userId = c.get('userId')
+  const row = await loadVisible(db, c.req.param('id'), userId)
+  if (!row || !isSide(row, userId)) return c.json(SEALED, 404)
+  if (row.paused) return c.json(PAUSED, 409)
+  if (!canHaveAftermath(row)) return c.json({ error: 'not_ready', message: 'You can tell the aftermath once the verdict is in.' }, 409)
+  const side = row.author_id === userId ? 'a' : 'b'
+  const told = { error: 'told', message: 'You already told the jury how this turned out.' }
+  if ((await detailsOf(db, row.id, 'aftermath')).some((a) => a.side === side)) return c.json(told, 409)
+  const body = await readBody(c)
+  const text = clean(body.text, AFTERMATH_MAX)
+  if (text.length < 10) return c.json({ error: 'invalid', message: 'Tell the jury what happened in at least 10 characters.' }, 400)
+  if (row.is_public && hasContactInfo(text)) return c.json(CONTACT_INFO, 400)
+  const hold = await accountHold(db, userId)
+  if (hold) return c.json(refusalBody(hold), 403)
+  if (!(await ensureConsent(db, userId, body))) return c.json(CONSENT_NEEDED, 428)
+  const checked = await screen(c, db, userId, { kind: 'evidence', caseID: row.id, fields: [{ label: 'what happened after the verdict', text }] })
+  if (checked.outcome === 'block') {
+    if (turnsSerious(checked.check)) await pauseCase(c, db, row.id, checked.check.reason, true)
+    return c.json(refusalBody(checked.refusal!), 400)
+  }
+  if (checked.outcome === 'hold') await pauseCase(c, db, row.id, `Aftermath held: ${checked.check.reason}`)
+  const [saved] = await db.insert(caseDetails).values({ id: newID(), case_id: row.id, user_id: userId, side, kind: 'aftermath', text }).onConflictDoNothing().returning({ id: caseDetails.id })
+  if (!saved) return c.json(told, 409)
+  await pushAftermath(c, db, row.id, userId)
+  return c.json({ case: await present(db, (await reload(db, row.id))!, userId) })
+})
+
 // The other side declined or ran out of time, and the filer goes on alone.
 courtRoutes.post('/court/cases/:id/continue', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
@@ -861,6 +917,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
   const id = row.id
   const reason = clean((await readBody(c)).reason, 300) || null
   const evidence = ((await withDetails(db, row)).evidence as { text: string }[]).map((e) => e.text).join('\n')
+  const aftermath = (await detailsOf(db, id, 'aftermath')).map((a) => a.text).join('\n')
   const result = await reviewReport(c, db, {
     reporterID: userId,
     caseID: id,
@@ -874,6 +931,7 @@ courtRoutes.post('/court/cases/:id/report', async (c) => {
       { label: 'evidence', text: evidence },
       { label: 'rebuttals', text: [row.rebuttal_a, row.rebuttal_b].filter(Boolean).join('\n') },
       { label: 'the AI judge’s sentence', text: (row.verdict as Verdict | null)?.sentence ?? '' },
+      { label: 'what happened after the verdict', text: aftermath },
     ],
     reason,
     hideAt: REPORTS_TO_HIDE,

@@ -174,6 +174,7 @@ export default function RecordScreen() {
 
           <Card list>
             <ListRow testID="open-avatar" title={avatar ? 'Edit your juror avatar' : 'Make your juror avatar'} subtitle="Free. Original parts, no photos" onPress={() => router.push('/avatar')} />
+            <ListRow testID="open-month" title="Your month in court" subtitle="How you ruled, ready to share" onPress={() => router.push('/month')} />
             <ListRow title="Leaderboard" onPress={() => router.push('/ranks')} />
             <ListRow title="Judges" subtitle="Same case, very different attitude" onPress={() => router.push('/judges')} />
             {s.isAdmin ? <ListRow title="Admin" subtitle="Ads switch, review queue and appeals" onPress={() => router.push('/moderation')} /> : null}

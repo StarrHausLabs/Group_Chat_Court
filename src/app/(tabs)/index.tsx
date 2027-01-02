@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from 'heroui-native';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -14,17 +15,21 @@ import { Text } from '@/components/text';
 import { useTabPadding } from '@/features/ads/hooks/use-tab-padding';
 import { useCourtColors } from '@/features/style/hooks/use-court-colors';
 import { BiggestFlips } from '@/features/court/components/biggest-flips';
+import { CourtStories } from '@/features/court/components/court-stories';
 import { DuelPanels } from '@/features/court/components/duel-panels';
 import { HotCases, JuicyCases } from '@/features/court/components/hot-cases';
+import { MonthOffer } from '@/features/court/components/month-offer';
 import { ScalePrompt } from '@/features/court/components/scale-prompt';
 import { SerifText } from '@/features/court/components/serif-text';
 import { VoteGrid } from '@/features/court/components/vote-grid';
 import { useCourtScreen } from '@/features/court/hooks/use-court-screen';
 import { useNow } from '@/features/court/hooks/use-now';
 import { useShareCase } from '@/features/court/hooks/use-share-case';
+import { useCourtStore } from '@/features/court/store/court-store';
+import { freeJudge, useExtrasStore } from '@/features/court/store/extras-store';
 import type { News } from '@/features/court/types/court';
 import { closesIn } from '@/features/court/utils/deadline';
-import { CATEGORIES, share } from '@/features/court/utils/verdicts';
+import { CATEGORIES, judgeName, share } from '@/features/court/utils/verdicts';
 
 const NEWS: Record<News, string> = {
   answered: 'The other side answered. Voting is open.',
@@ -34,6 +39,7 @@ const NEWS: Record<News, string> = {
   ruled: 'The jury has spoken. Open it for the judge’s sentence.',
   made_up: 'Hidden from the public. Tap to see why.',
   needs_info: 'Jurors need more info. Tap to add details.',
+  tell_us: 'Tell your jury what happened next.',
 };
 
 const CHIPS = [{ label: 'Hot cases', category: null }, ...CATEGORIES.map((c) => ({ label: c, category: c }))];
@@ -43,7 +49,16 @@ export default function CourtScreen() {
   const Court = useCourtColors();
   const { daily, news, voting, refreshing, error, castVote, pickScale, onRefresh } = useCourtScreen();
   const now = useNow();
+  const theme = useExtrasStore((s) => s.theme);
+  const week = useExtrasStore((s) => s.weekJudge);
+  const loadWeekJudge = useExtrasStore((s) => s.loadWeekJudge);
+  const owned = useCourtStore((s) => s.ownedJudges);
+  const free = freeJudge(week, now);
   const { send: shareCase } = useShareCase(daily);
+
+  useEffect(() => {
+    loadWeekJudge().catch(() => {});
+  }, [loadWeekJudge]);
 
   const canVote = daily ? !daily.myVote && !daily.closed && daily.role === 'juror' : false;
   // Two-sided cases are voted on in the case itself, so the second side can wait for the first vote.
@@ -96,6 +111,8 @@ export default function CourtScreen() {
           </Section>
         ) : null}
 
+        <MonthOffer />
+
         {daily ? (
           <Card tone="gold">
             <View className="flex-row items-center justify-between gap-2">
@@ -107,6 +124,15 @@ export default function CourtScreen() {
               </View>
               {daily.closesAt ? <Text className="text-xs font-semibold text-gold">{closesIn(daily.closesAt, now)}</Text> : null}
             </View>
+            {theme ? (
+              <Pressable testID="open-calendar" accessibilityRole="button" accessibilityLabel={`Today’s theme: ${theme.name}. See the court calendar`} onPress={() => router.push('/calendar')}>
+                <View className="flex-row items-center gap-1.5">
+                  <Ionicons name="calendar-outline" size={14} color={Court.gold} />
+                  <Text className="text-sm font-semibold text-foreground">{`Today’s theme: ${theme.name}`}</Text>
+                  <Ionicons name="chevron-forward" size={12} color={Court.muted} />
+                </View>
+              </Pressable>
+            ) : null}
             <SerifText className="text-3xl leading-8 text-foreground">{daily.title}</SerifText>
             <DuelPanels
               sideA={daily.sideA}
@@ -158,6 +184,8 @@ export default function CourtScreen() {
 
         <JuicyCases excludeID={daily?.id ?? null} />
 
+        <CourtStories />
+
         <BiggestFlips />
 
         <HotCases excludeID={daily?.id ?? null} />
@@ -167,6 +195,9 @@ export default function CourtScreen() {
           <Text className="text-base leading-6 text-muted">
             Keep it to the group chat or open it to strangers, set a deadline, and let the jury decide who’s the problem.
           </Text>
+          {free && !owned.includes(free) ? (
+            <Text testID="home-week-judge" className="text-sm font-semibold leading-5 text-gold">{`${judgeName(free)} is the Judge of the Week, free for every case you file.`}</Text>
+          ) : null}
           <Button testID="file-case-top" onPress={() => (pressHaptic(), router.push('/file-case'))}>
             File your own case
           </Button>

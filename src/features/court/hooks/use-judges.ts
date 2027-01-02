@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useCourtStore } from '@/features/court/store/court-store';
+import { freeJudge, useExtrasStore } from '@/features/court/store/extras-store';
 import type { Judge } from '@/features/court/types/court';
 import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { apiGet } from '@/lib/api';
@@ -12,6 +13,8 @@ export const TRIO: Judge[] = ['sassy', 'comedian', 'rude'];
 
 interface JudgesReply {
   owned: Judge[];
+  week?: Judge | null;
+  weekEnds?: string;
   products: { judge: Judge; productId: string }[];
 }
 
@@ -19,6 +22,7 @@ const text = (e: unknown, fallback: string) => (e instanceof Error && e.message 
 
 export function useJudges() {
   const owned = useCourtStore((s) => s.ownedJudges);
+  const week = useExtrasStore((s) => s.weekJudge);
   const [products, setProducts] = useState<JudgesReply['products']>([]);
   const [asked, setAsked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -30,6 +34,7 @@ export function useJudges() {
       .then((reply) => {
         if (!live) return;
         useCourtStore.getState().setOwnedJudges(reply.owned);
+        useExtrasStore.getState().setWeekJudge(reply.week, reply.weekEnds);
         setProducts(reply.products);
       })
       .catch((e) => {
@@ -45,6 +50,8 @@ export function useJudges() {
 
   return {
     owned,
+    /** Judge of the Week: free for everyone until Monday, and still for sale. */
+    free: freeJudge(week),
     products,
     shop,
     price: shop.price,

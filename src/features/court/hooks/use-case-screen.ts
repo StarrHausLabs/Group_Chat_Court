@@ -38,6 +38,7 @@ export function useCaseScreen(id: string) {
   const [seated, setSeated] = useState(false);
   const [draft, setDraft] = useState('');
   const [infoDraft, setInfoDraft] = useState('');
+  const [aftermathDraft, setAftermathDraft] = useState('');
   const [removal, setRemoval] = useState<string | null>(null);
   const [summonsCopied, setSummonsCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -226,6 +227,11 @@ export function useCaseScreen(id: string) {
     if (await run('add-info', () => withConsent(() => store.addInfo(id, infoDraft.trim())), 'Your details didn’t send.')) setInfoDraft('');
   };
 
+  const tellAftermath = async () => {
+    if (aftermathDraft.trim().length < 10) return setError('Tell the jury what happened in a sentence or two.', 'aftermath');
+    if (await run('aftermath', () => withConsent(() => store.tellAftermath(id, aftermathDraft.trim())), 'That didn’t send. Try again.')) setAftermathDraft('');
+  };
+
   const invite = () => {
     if (!courtCase?.code) return;
     shareText(`Court is in session: “${courtCase.title}” Be on my jury in Mountain v. Molehill. Case code ${courtCase.code}\n${inviteLink(courtCase.code)}`);
@@ -375,6 +381,9 @@ export function useCaseScreen(id: string) {
     setInfoDraft,
     askInfo,
     addInfo,
+    aftermathDraft,
+    setAftermathDraft,
+    tellAftermath,
     invite,
     sendSummons,
     copySummons,

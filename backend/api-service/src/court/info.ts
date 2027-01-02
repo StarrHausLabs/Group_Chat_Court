@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { DB } from '../db/client'
 import { caseDetails, infoRequests } from '../db/schema'
 
@@ -37,8 +37,10 @@ export function isFirstAsk(asked: { created_at: Date }[], details: { at: Date }[
   return asked.filter((a) => a.created_at.getTime() > last).length === 1
 }
 
-export async function detailsOf(db: DB, caseID: string): Promise<Detail[]> {
-  const rows = await db.select().from(caseDetails).where(eq(caseDetails.case_id, caseID)).orderBy(asc(caseDetails.created_at))
+export type DetailKind = 'detail' | 'aftermath'
+
+export async function detailsOf(db: DB, caseID: string, kind: DetailKind = 'detail'): Promise<Detail[]> {
+  const rows = await db.select().from(caseDetails).where(and(eq(caseDetails.case_id, caseID), eq(caseDetails.kind, kind))).orderBy(asc(caseDetails.created_at))
   return rows.map((r) => ({ side: r.side === 'b' ? 'b' : 'a', text: r.text, at: r.created_at }))
 }
 

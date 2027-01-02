@@ -56,6 +56,7 @@ export interface Tallied {
   calls: number
   mountains: number
   filed: number
+  aftermaths: number
   bestStreak: number
   wins: number
 }
@@ -90,6 +91,8 @@ export function badgesFor(t: Tallied): Badge[] {
     badge('chill', 'Unbothered', 'Make 10 calls and pick Molehill at least 7 in 10.', t.calls, 10, share(t.calls - t.mountains, t.calls) >= 0.7),
     badge('filer', 'Frequent Filer', 'File 3 cases of your own.', t.filed, 3),
     badge('bench', 'Seat Warmer', 'Vote on 50 cases.', t.cases, 50),
+    badge('veteran', 'The Veteran', 'Vote on 100 cases.', t.cases, 100),
+    badge('closure', 'Closure', 'Tell the jury what happened after a verdict.', t.aftermaths, 1),
     badge('champ', 'Weekly Champ', 'Finish a week in the top 3.', t.wins, 1),
   ]
 }
@@ -111,6 +114,7 @@ export async function badgeCounts(db: DB, userId: string): Promise<Omit<Tallied,
         (select count(*) from mine where scale is not null) as calls,
         (select count(*) from mine where scale = 'mountain') as mountains,
         (select count(*) from api.cases where author_id = ${userId}) as filed,
+        (select count(*) from api.case_details where user_id = ${userId} and kind = 'aftermath') as aftermaths,
         (select count(*) from api.court_passes where user_id = ${userId} and source = 'week') as wins`)
   ).rows as Record<string, unknown>[]
   const r = rows[0] ?? {}
@@ -125,6 +129,7 @@ export async function badgeCounts(db: DB, userId: string): Promise<Omit<Tallied,
     calls: n('calls'),
     mountains: n('mountains'),
     filed: n('filed'),
+    aftermaths: n('aftermaths'),
     wins: n('wins'),
   }
 }

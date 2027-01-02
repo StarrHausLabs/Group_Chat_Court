@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { judgeOfTheWeek, weekEnds } from '../court/calendar'
 import { PRODUCT_IDS, liveJudges } from '../court/judges'
 import { StoreError, ownedJudges } from '../court/purchases'
 import { createDb } from '../db/client'
@@ -21,8 +22,12 @@ judgeRoutes.get('/judges', async (c) => {
     if (!(err instanceof StoreError)) throw err
     return c.json(STORE_DOWN, 503)
   }
+  const live = await liveJudges(db)
   return c.json({
     owned,
-    products: (await liveJudges(db)).map((judge) => ({ judge, productId: PRODUCT_IDS[judge] })),
+    // Free for everyone until Monday. Never counted as owned, so it can still be bought.
+    week: judgeOfTheWeek(live),
+    weekEnds: weekEnds(),
+    products: live.map((judge) => ({ judge, productId: PRODUCT_IDS[judge] })),
   })
 })

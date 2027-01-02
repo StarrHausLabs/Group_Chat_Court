@@ -14,7 +14,7 @@ interface AddedDetailsProps {
 
 export function AddedDetails({ details, sideA, sideB }: AddedDetailsProps) {
   return (
-    <Section title="Added after jurors asked">
+    <Section title="New evidence">
       <Card list>
         {details.map((d) => (
           <View key={`${d.side}-${d.at}`} className="gap-1 py-3">

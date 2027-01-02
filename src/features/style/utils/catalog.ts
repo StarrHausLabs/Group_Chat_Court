@@ -5,6 +5,9 @@ export const THEMES: StyleItem<AppTheme>[] = [
   { id: 'drama', name: 'Courtroom Drama', blurb: 'Deep red, for the big objections.', productID: 'theme_drama', listPrice: '$0.99' },
   { id: 'midnight', name: 'Midnight', blurb: 'Navy and silver, calm after the verdict.', productID: 'theme_midnight', listPrice: '$0.99' },
   { id: 'soft', name: 'Soft Launch', blurb: 'Rose and cream, gentle on the eyes.', productID: 'theme_soft', listPrice: '$0.99' },
+  { id: 'evergreen', name: 'Evergreen', blurb: 'Forest green, for the mountain half of the name.', productID: 'theme_evergreen', listPrice: '$0.99' },
+  { id: 'grape', name: 'Grape Soda', blurb: 'Purple with a little fizz of mint.', productID: 'theme_grape', listPrice: '$0.99' },
+  { id: 'beach', name: 'Beach Recess', blurb: 'Sea blue and coral. Court is out for lunch.', productID: 'theme_beach', listPrice: '$0.99' },
 ];
 
 /** The Style Shop shows the free look as its own card. */
@@ -30,6 +33,9 @@ export const THEME_LOOKS = {
   drama: { day: 'drama-day', night: 'drama' },
   midnight: { day: 'midnight-day', night: 'midnight' },
   soft: { day: 'soft', night: 'soft-night' },
+  evergreen: { day: 'evergreen-day', night: 'evergreen' },
+  grape: { day: 'grape-day', night: 'grape' },
+  beach: { day: 'beach-day', night: 'beach' },
 } as const;
 
 /** The Uniwind theme to paint. On Auto, `phoneDark` picks between a paid theme's day and night. */

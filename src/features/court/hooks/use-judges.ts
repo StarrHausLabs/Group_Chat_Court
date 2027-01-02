@@ -6,7 +6,7 @@ import { usePurchases } from '@/features/purchases/hooks/use-purchases';
 import { apiGet } from '@/lib/api';
 import { ALL_ACCESS } from '@/lib/purchases';
 
-/** The three judges sold together. The server unlocks the same three. */
+/** The first three judges, sold together. The server unlocks the same three. */
 export const TRIO_PRODUCT = 'judge_trio';
 export const TRIO: Judge[] = ['sassy', 'comedian', 'rude'];
 

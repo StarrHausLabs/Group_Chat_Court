@@ -3,7 +3,7 @@
 
 declare module 'uniwind' {
     export interface UniwindConfig {
-        themes: readonly ['light', 'dark', 'drama', 'drama-day', 'midnight', 'midnight-day', 'soft', 'soft-night', 'tabloid', 'news', 'movie', 'comic', 'receipt', 'arcade', 'casefile']
+        themes: readonly ['light', 'dark', 'drama', 'drama-day', 'midnight', 'midnight-day', 'soft', 'soft-night', 'evergreen', 'evergreen-day', 'grape', 'grape-day', 'beach', 'beach-day', 'tabloid', 'news', 'movie', 'comic', 'receipt', 'arcade', 'casefile']
     }
 }
 

@@ -87,11 +87,11 @@ export default function JudgesScreen() {
       {trioPrice && trioLeft > 1 ? (
         <Card tone="violet-gold">
           <View testID="judge-trio" className="gap-1">
-            <SerifText className="text-3xl text-foreground">All 3 judges</SerifText>
+            <SerifText className="text-3xl text-foreground">The Judge Trio</SerifText>
             <Text className="text-base leading-6 text-foreground">{TRIO.map((j) => judgeName(j)).join(', ')}. Cheaper together.</Text>
           </View>
           <Button testID="buy-trio" isDisabled={s.busy !== null} onPress={() => (pressHaptic(), void s.shop.buy(TRIO_PRODUCT))}>
-            {s.busy === TRIO_PRODUCT ? 'One moment…' : `Unlock all 3 for ${trioPrice}`}
+            {s.busy === TRIO_PRODUCT ? 'One moment…' : `Unlock the trio for ${trioPrice}`}
           </Button>
         </Card>
       ) : null}

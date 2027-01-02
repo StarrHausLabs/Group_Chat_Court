@@ -4,7 +4,8 @@ import { useSettingsStore } from '@/features/settings/store/settings-store';
 
 const on = () => useSettingsStore.getState().vibrationOn;
 
-const KNOCK_GAP_MS = 90;
+/** When the library's gavel lands its second knock. The gavel sound uses the same gap. */
+const KNOCK_GAP_MS = 190;
 
 /** Every vibration in the app goes through here, so the one Vibration switch covers all of them. */
 export const buzz = {
@@ -15,7 +16,9 @@ export const buzz = {
     if (on()) Presets.System.impactMedium();
   },
   heavy: () => {
-    if (on()) Presets.System.impactHeavy();
+    if (!on()) return;
+    Presets.System.impactHeavy();
+    Presets.impact();
   },
   success: () => {
     if (on()) Presets.System.notificationSuccess();
@@ -23,9 +26,13 @@ export const buzz = {
   warning: () => {
     if (on()) Presets.System.notificationWarning();
   },
-  /** The gavel landing: one hard hit, and a second as it settles on the block. */
+  /**
+   * The gavel landing: two knocks on the block. Played both ways on purpose: iPhone drops the System
+   * taps when System Haptics is off in Settings, and the gavel pattern doesn't go through that switch.
+   */
   gavel: () => {
     if (!on()) return;
+    Presets.gavel();
     Presets.System.impactHeavy();
     setTimeout(() => Presets.System.impactHeavy(), KNOCK_GAP_MS);
   },

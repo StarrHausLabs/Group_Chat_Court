@@ -277,7 +277,7 @@ export default function RecordScreen() {
             right={<Switch testID="vibration-switch" accessibilityLabel="Vibration" isSelected={vibrationOn} onSelectedChange={(on) => (setVibrationOn(on), on ? buzz.gavel() : undefined)} />}
           />
         </Card>
-        <Text className="px-1 text-xs leading-4 text-muted">If your phone is on silent, the gavel stays silent too.</Text>
+        <Text className="px-1 text-xs leading-4 text-muted">If your phone is on silent, the gavel stays silent too. No buzz? On your iPhone, open Settings, then Accessibility, Touch, and turn on Vibration.</Text>
       </Section>
 
       <Section title="AI and privacy">

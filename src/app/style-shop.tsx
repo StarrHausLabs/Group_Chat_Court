@@ -14,7 +14,7 @@ import { useCourtPass } from '@/features/rewards/hooks/use-court-pass';
 import { CourtHoursPicker } from '@/features/style/components/court-hours';
 import { ThemeSwatch } from '@/features/style/components/theme-swatch';
 import { useStyleShopScreen } from '@/features/style/hooks/use-style-shop-screen';
-import { PAID_THEMES, THEME_LOOKS } from '@/features/style/utils/catalog';
+import { THEME_LOOKS } from '@/features/style/utils/catalog';
 import { SAMPLE_CASE } from '@/features/style/utils/sample-case';
 
 const NOW = Date.now();
@@ -63,7 +63,7 @@ export default function StyleShopScreen() {
               </Button>
             ) : null}
           </Card>
-          {PAID_THEMES.map((t) => {
+          {s.themes.map((t) => {
             const owned = s.owns(t);
             const inUse = s.theme === t.id && s.preview === null;
             const trying = s.preview === t.id;

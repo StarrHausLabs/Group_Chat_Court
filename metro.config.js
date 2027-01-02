@@ -25,6 +25,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 module.exports = withUniwindConfig(config, {
   cssEntryFile: './src/global.css',
   dtsFile: './src/uniwind-types.d.ts',
-  // Style Shop: three app themes in day and night versions, and seven share-card looks, all defined in global.css.
-  extraThemes: ['drama', 'drama-day', 'midnight', 'midnight-day', 'soft', 'soft-night', 'tabloid', 'news', 'movie', 'comic', 'receipt', 'arcade', 'casefile'],
+  // Style Shop: six app themes in day and night versions, and seven share-card looks, all defined in global.css.
+  extraThemes: ['drama', 'drama-day', 'midnight', 'midnight-day', 'soft', 'soft-night', 'evergreen', 'evergreen-day', 'grape', 'grape-day', 'beach', 'beach-day', 'tabloid', 'news', 'movie', 'comic', 'receipt', 'arcade', 'casefile'],
 });

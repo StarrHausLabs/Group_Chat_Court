@@ -5,7 +5,7 @@ export type Ruling = Choice | 'hung';
 
 export type CaseRole = 'plaintiff' | 'defendant' | 'juror';
 
-export type Judge = 'main' | 'sassy' | 'comedian' | 'rude' | 'detective' | 'mom' | 'grandma' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
+export type Judge = 'main' | 'sassy' | 'comedian' | 'rude' | 'detective' | 'mom' | 'grandma' | 'hillbilly' | 'hr' | 'reunion' | 'king' | 'sports' | 'therapist';
 
 /** Both stories in, one side only, still waiting on the other side, or null for older cases. */
 export type Sides = 'both' | 'one' | 'waiting' | null;

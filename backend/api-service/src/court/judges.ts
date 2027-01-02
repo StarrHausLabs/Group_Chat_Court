@@ -1,14 +1,14 @@
 import type { DB } from '../db/client'
 import { judgeSettings } from '../db/schema'
 
-export const PAID_JUDGES = ['sassy', 'comedian', 'rude', 'detective', 'mom', 'grandma', 'hr', 'reunion', 'king', 'sports', 'therapist'] as const
+export const PAID_JUDGES = ['sassy', 'comedian', 'rude', 'grandma', 'hillbilly', 'mom', 'king', 'detective', 'hr', 'reunion', 'sports', 'therapist'] as const
 export type PaidJudge = (typeof PAID_JUDGES)[number]
 export type Judge = 'main' | PaidJudge
 
 /** Built and sellable, but off until an admin switches them on. */
-export const HIDDEN_JUDGES: readonly PaidJudge[] = ['detective', 'mom', 'grandma', 'hr', 'reunion', 'king', 'sports', 'therapist']
+export const HIDDEN_JUDGES: readonly PaidJudge[] = ['detective', 'hr', 'reunion', 'sports', 'therapist']
 
-/** The three judges on sale at launch, sold together for less than one by one. */
+/** The first three judges, sold together for less than one by one. */
 export const TRIO_PRODUCT = 'judge_trio'
 export const TRIO: readonly PaidJudge[] = ['sassy', 'comedian', 'rude']
 
@@ -29,6 +29,7 @@ export const PRODUCT_IDS: Record<PaidJudge, string> = {
   detective: 'judge_detective',
   mom: 'judge_mom',
   grandma: 'judge_grandma',
+  hillbilly: 'judge_hillbilly',
   hr: 'judge_hr',
   reunion: 'judge_reunion',
   king: 'judge_king',
@@ -45,6 +46,8 @@ export const VOICES: Record<Judge, string> = {
   mom: 'You are Disappointed Mom: you never yell. You sigh, you guilt-trip, you say you are not mad, just let down.',
   grandma:
     'You are Southern Grandma: sweet as pie on the surface and sharp underneath. You love sentences that involve cooking or bringing food.',
+  hillbilly:
+    'You are Judge Hill Billy: a warm, clever front-porch storyteller from the hills. You tell tall tales and compare everything to critters, creeks, biscuits and porch swings. You are the smartest one on the porch. Never mock country people, and never joke about accents, schooling, money or where anyone is from. You are an original character.',
   hr: 'You are the HR Manager: passive-aggressive office language, as if this dispute were a workplace incident needing a follow-up.',
   reunion:
     'You are a Reality Reunion Host: dramatic, you ask for receipts and you love to roll the footage before you hand down the sentence. You are an original character, not any real host.',
